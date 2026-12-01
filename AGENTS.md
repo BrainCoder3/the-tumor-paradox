@@ -138,6 +138,151 @@ For implementation tasks, report:
 Do not propose unrelated work as if it were required.
 
 
+## Development Environment and Execution Strategy
+
+### 1. Local development environment
+
+The project uses the following configured environment:
+
+- Operating system: Ubuntu Linux.
+- IDE: Visual Studio Code (.deb version).
+- Python: 3.12.16, managed by `uv`.
+- Virtual environment: `.venv/` at the project root.
+- Package manager: `uv`.
+- Notebook environment: Jupyter with `ipykernel`.
+
+Activate the existing environment from the repository root when local Python execution is authorized:
+
+```bash
+source .venv/bin/activate
+```
+
+Alternatively, use the environment's Python interpreter directly:
+
+```bash
+.venv/bin/python
+```
+
+Install additional dependencies only after user approval:
+
+```bash
+uv pip install <package-name>
+```
+
+### 2. Installed dependencies
+
+The following libraries have been installed by the user:
+
+- NumPy
+- Pandas
+- Matplotlib
+- SciPy
+- h5py
+- Scikit-learn
+- Seaborn
+- ipykernel
+
+Verify installed versions when necessary. Do not invent version numbers or assume additional packages are installed.
+
+### 3. Remote GPU environment
+
+Google Colab is integrated into VS Code through the Colab extension.
+
+- Plan: Google Colab Free.
+- Accelerator: NVIDIA Tesla T4.
+- Reported GPU memory: approximately 15 GB.
+- Execution: Remote Jupyter kernel.
+- Preferred deep learning framework: PyTorch.
+
+GPU availability, memory and runtime duration must be verified for each relevant session.
+
+PyTorch is the preferred framework, not a finalized architectural decision or confirmation that it is installed locally.
+
+### 4. Computing strategy
+
+Use the local `.venv` environment for:
+
+- Dataset exploration and EDA.
+- MRI and segmentation mask visualization.
+- Statistical analysis.
+- Data quality checks.
+- Data preprocessing.
+- Traditional machine learning.
+- Code development and debugging.
+
+Use Google Colab GPU for:
+
+- Deep learning model training.
+- Transfer learning.
+- Fine-tuning.
+- Computationally intensive experiments.
+- GPU-intensive explainability analysis.
+
+Prefer CPU execution whenever GPU acceleration is unnecessary.
+
+### 5. Environment management rules
+
+- Always use the existing `.venv` for authorized local Python execution.
+- Do not create another virtual environment without approval.
+- Do not modify Ubuntu's system Python.
+- Do not install packages globally.
+- Use `uv pip` for local dependency management.
+- Do not install, upgrade or remove dependencies without authorization.
+- Inspect the existing environment before proposing configuration changes.
+- Do not introduce unnecessary dependencies.
+- Do not configure CUDA locally unless explicitly requested.
+- Do not modify IDE or kernel configurations without authorization.
+
+### 6. Notebook implementation and execution policy
+
+By default, the agent is responsible for code implementation, while the user is responsible for notebook execution.
+
+- Write Python code and explanatory Markdown cells.
+- Do not execute notebook cells without explicit authorization.
+- Do not fabricate execution outputs, metrics, plots or conclusions.
+- Leave newly created code-cell outputs empty and execution counts unset.
+- Preserve existing user-generated outputs in unrelated cells.
+- Clearly distinguish implemented, executed and verified code.
+- Do not claim that an experiment succeeded unless supported by actual execution results.
+- Provide instructions for manual execution when necessary.
+
+### 7. Local and remote compatibility
+
+- Use portable and configurable paths with `pathlib`.
+- Respect the actual repository structure and filename capitalization.
+- Do not hardcode machine-specific absolute paths unnecessarily.
+- Keep shared analytical and model code compatible with local CPU and remote GPU environments where practical.
+- Do not assume local datasets are accessible from Google Colab.
+- Do not upload datasets, mount Google Drive or transfer files without authorization.
+- Preserve the free Colab GPU quota.
+- Never start model training or computationally expensive experiments without explicit approval.
+
+### 8. Reproducibility and version control
+
+- Record verified dependency versions when required.
+- Do not modify dependency manifests without authorization.
+- Keep `.venv/`, raw datasets and large generated artifacts excluded from Git.
+- Preserve reproducible experiment configurations.
+- Save trained models, checkpoints and experimental results to approved persistent storage when executing authorized experiments.
+- Follow the repository's Git and version-control policy.
+- Inspect the current Git state before performing implementation tasks.
+- Do not stage, commit, push or pull changes without authorization.
+
+### 9. Current phase
+
+The project is currently in Phase 3 — Dataset Selection and Exploration.
+
+For this phase:
+
+- Use the local Python 3.12 `.venv` environment.
+- Do not use Google Colab GPU.
+- Do not introduce deep learning frameworks or GPU-specific dependencies unnecessarily.
+- Implement the requested dataset exploration notebook.
+- Let the user execute the notebook manually.
+- Wait for actual results before formulating scientific conclusions.
+- Do not advance to Phase 4 without user approval.
+
+
 ## Computing Environment Strategy
 
 - Use the local Ubuntu environment for dataset
