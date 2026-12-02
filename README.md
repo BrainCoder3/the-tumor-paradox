@@ -2,7 +2,7 @@
 
 Can AI be right without looking at the tumor? This research project compares whole-image and tumor-region classification on brain MRI to investigate shortcut learning, generalization to unseen patients and how model explanations align with tumor annotations.
 
-The project is working on **Phase 4 — Experimental Methodology**, starting with **4.1 — Dataset Validation and Final Selection**. [Project state](docs/PROJECT_STATE.md)
+The project is in **Phase 4 — Experimental Methodology**. Dataset validation and core experimental design are complete. **4.3 — Dataset Splitting Strategy** is the next active stage, and final cohort approval is pending. [Project state](docs/PROJECT_STATE.md)
 
 ## Documentation
 

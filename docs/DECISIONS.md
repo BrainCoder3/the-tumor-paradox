@@ -16,23 +16,27 @@ Prevent patient overlap between training, validation and testing sets.
 
 Status: Provisional
 
-Provisionally retain all 3,064 MRI slices from the original Cheng dataset, subject to full-dataset contour–mask validation and patient-level investigation of the 15 smaller slices.
+Retain the complete Cheng dataset as the proposed primary cohort. Phase 4.1 validation and interpretation are complete and support retaining all 3,064 validated slices from 233 decoded patient IDs. Excluding the 15 smaller slices would remove the entire contribution of one patient with a pituitary tumor. Final cohort approval remains pending.
 
-The saved exploration establishes the candidate cohort and identifies the remaining validation checks. [Phase 3 Scientific Dataset Exploration Report](analytics/phase_3/phase-3-scientific-dataset-exploration-report.md)
+Contour–mask agreement supports internal annotation consistency. Independent clinical accuracy would require an independent reference. [Phase 4.1 validation report](analytics/phase_4_1/report.md)
 
 Updated: 2026-12-02
 
 ## DEC-004 — Explainability
 
-Status: Proposed
+Status: Accepted
 
-Investigate model explanations using Grad-CAM and compare them with expert tumor annotations.
+Retain Grad-CAM as a primary explainability method and compare the resulting maps with expert tumor annotations. Grad-CAM can characterize spatial alignment with the annotated tumor. Establishing causal reliance on tumor information requires other evidence. [Phase 2 scientific background](phase_2_scientific_background_README.md#25--explainable-ai-and-grad-cam)
 
-## DEC-005 — Tumor-hidden experiment
+Updated: 2026-12-02
 
-Status: Optional
+## DEC-005 — Complementary experiments
 
-Investigate classification using information remaining outside the tumor region.
+Status: Deferred
+
+Defer tumor-only classification, tumor-hidden classification and controlled tumor occlusion until the four primary experiments are complete and available resources have been assessed. The primary comparisons can investigate shortcut-learning hypotheses only partially in the absence of controlled occlusion. [Approved primary configurations](#dec-010--whole-mri-and-tumor-roi-pooling-comparison) · [Phase 3 exploration report, §8](analytics/phase_3/phase-3-scientific-dataset-exploration-report.md#8-implications-for-the-research-hypotheses)
+
+Updated: 2026-12-02
 
 ## DEC-006 — Deep learning framework
 
@@ -60,25 +64,55 @@ Status: Agreed methodological direction
 
 Investigate CNNs that accept variable spatial input dimensions, including Adaptive Average Pooling (AAP) and Spatial Pyramid Pooling (SPP). Preserve native MRI and tumor region-of-interest (ROI) dimensions whenever feasible. Avoid requiring resizing solely for architectural compatibility.
 
-The dataset includes more than one native image size, and tumor crops can differ in extent. Variable-input architectures address input-dimension compatibility. Resolution invariance and resistance to shortcut learning still require empirical evaluation. [Phase 3 Scientific Dataset Exploration Report, §7](analytics/phase_3/phase-3-scientific-dataset-exploration-report.md#7-potential-biases-and-shortcut-learning-signals)
+The dataset includes more than one native image size, and tumor crops can differ in extent. Variable-input CNNs can accommodate different input sizes, while resolution invariance and resistance to shortcut learning require empirical evaluation. [Phase 4.1 validation report](analytics/phase_4_1/report.md#what-the-smaller-slices-tell-us)
 
 Date: 2026-12-02
 
 ## DEC-010 — Whole-MRI and tumor-ROI pooling comparison
 
-Status: Provisional
+Status: Accepted
 
-Consider comparing whole-MRI and tumor-ROI inputs with each of AAP and SPP. The proposed comparison would evaluate pooling choices alongside the accepted whole-image versus tumor-region comparison under comparable conditions and with the same patient partitions. [DEC-001](#dec-001--comparative-research-approach) · [DEC-002](#dec-002--patient-level-separation) · [Phase 3 Scientific Dataset Exploration Report, §10](analytics/phase_3/phase-3-scientific-dataset-exploration-report.md#10-recommendations-for-phase-4)
+The four configurations below are the primary experiments. They compare two pooling methods within each input representation and whole MRI with tumor ROI under each pooling method.
+
+| Model | Input | Pooling |
+|---|---|---|
+| A1 | Whole MRI | Adaptive Average Pooling (AAP) |
+| A2 | Whole MRI | Spatial Pyramid Pooling (SPP) |
+| B1 | Tumor ROI | Adaptive Average Pooling (AAP) |
+| B2 | Tumor ROI | Spatial Pyramid Pooling (SPP) |
+
+Use the same CNN backbone architecture for all four models and train each independently under comparable conditions with identical patient-level splits. Use the natural classification head for each pooling method without artificially equalizing parameter counts. Report parameter counts and computational costs, and account for differences in classifier capacity when interpreting AAP versus SPP results. [DEC-001](#dec-001--comparative-research-approach) · [DEC-002](#dec-002--patient-level-separation) · [Phase 3 exploration report, §10](analytics/phase_3/phase-3-scientific-dataset-exploration-report.md#10-recommendations-for-phase-4)
+
+Updated: 2026-12-02
+
+## DEC-011 — Tumor ROI extraction and margin selection
+
+Status: Accepted for ROI extraction. Margin candidates and optimization protocol are pending.
+
+Use the supplied tumor mask to define a tumor-centered rectangular crop. Add a relative margin proportional to the tumor bounding-box dimensions to preserve surrounding anatomical context. Preserve native image and ROI dimensions whenever feasible. The expert-annotated ROI experiment assumes tumor localization is available at inference time.
+
+Optimize the margin using only training and validation data. Exclude test performance from margin selection. Candidate margin percentages and the exact optimization procedure remain pending. A common margin for both pooling methods is proposed so that the amount of surrounding context is held constant in the ROI comparison. [Native-dimension decision](#dec-009--variable-spatial-input-dimensions) · [Phase 4.1 validation report](analytics/phase_4_1/report.md#interpretation-and-evidence)
+
+Date: 2026-12-02
+
+## DEC-012 — H6 on spatial feature representation
+
+Status: Proposed secondary hypothesis
+
+H6 proposes that SPP may retain spatial information that AAP averages across the feature map, which could affect classification. The pooling comparison provides a way to investigate this hypothesis within each input representation, with classifier-capacity differences considered when interpreting the results. H6 would supplement the original H1–H5 research hypotheses. [Approved model comparison](#dec-010--whole-mri-and-tumor-roi-pooling-comparison) · [Original research hypotheses](phase_1_problem_definition.md#3-research-hypotheses)
 
 Date: 2026-12-02
 
 ## Open Phase 4 decisions
 
-- Final CNN backbone.
+- Final approval of the full proposed cohort.
+- Deep learning framework and final CNN backbone.
 - Final pooling implementation and SPP pyramid levels.
 - Batching strategy for variable-size inputs.
 - Minimum supported ROI dimensions.
-- Final dataset selection.
+- Candidate ROI margin percentages, exact optimization procedure and whether to apply a common margin across pooling methods.
+- Patient-level splitting strategy for Phase 4.3.
+- Preprocessing methodology and evaluation metrics.
 - Mitigation of resolution-related shortcuts.
 
 ## Decision recording rules
