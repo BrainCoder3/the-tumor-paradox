@@ -23,6 +23,16 @@ Inspect the actual repository instead of assuming its structure.
 
 If sources conflict, report the conflict rather than silently resolving it.
 
+### Analytical reports and evidence
+
+- Use `docs/analytics/` for phase-specific analytical reports, figures, scientific interpretations, verified experimental results and limitations.
+- Before implementing a task, consult the relevant reports when previous findings or methodological decisions inform the work.
+- Ground scientific claims in saved notebook outputs and analytical reports. Distinguish observed results, interpretations, hypotheses and methodological recommendations.
+- Flag inconsistencies between reports, notebook outputs and other evidence. Leave conflicting sources intact unless a correction is authorized.
+- Never invent experimental results or treat unexecuted code as evidence of verified findings.
+- Create, regenerate, modify or delete analytical reports only with authorization. Preserve relative links between reports and their figures.
+- Link to analytical reports from progress and decision documents to avoid duplicating their contents.
+
 ## 3. Strict task scope
 
 - Execute only what the user explicitly requests.
@@ -270,17 +280,17 @@ By default, the agent is responsible for code implementation, while the user is 
 
 ### 9. Current phase
 
-The project is currently in Phase 3 — Dataset Selection and Exploration.
+The project is in Phase 4 — Experimental Methodology, subphase 4.1 — Dataset Validation and Final Selection. See [Project State](docs/PROJECT_STATE.md).
 
-For this phase:
+For dataset exploration and validation:
 
 - Use the local Python 3.12 `.venv` environment.
 - Do not use Google Colab GPU.
 - Do not introduce deep learning frameworks or GPU-specific dependencies unnecessarily.
-- Implement the requested dataset exploration notebook.
+- Implement dataset exploration or validation notebooks only when explicitly requested.
 - Let the user execute the notebook manually.
 - Wait for actual results before formulating scientific conclusions.
-- Do not advance to Phase 4 without user approval.
+- Do not advance to Phase 5 without user approval.
 
 
 ## Computing Environment Strategy

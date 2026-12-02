@@ -1,6 +1,6 @@
 # Our Provisional Roadmap
 
-## 1. Problem comprehension — Current stage
+## 1. Problem comprehension
 
 Define the problem, research questions, hypotheses and relevant concepts.
 
@@ -12,7 +12,7 @@ Study brain tumors, MRI, CNNs, shortcut learning and explainable AI.
 
 Investigate available datasets, tumor classes, patient identifiers and expert annotations.
 
-## 4. Experimental methodology
+## 4. Experimental methodology — Current stage
 
 Define inputs, preprocessing, patient-level splitting, evaluation metrics and controlled experiments.
 

@@ -1,33 +1,22 @@
-
 # Project State
 
 ## Current phase
 
-Phase 3 — Dataset Selection and Exploration
+Phase 4 — Experimental Methodology is in progress.
+
+Current subphase is **4.1 — Dataset Validation and Final Selection**.
 
 ## Completed
 
-- [X] Phase 1 — Problem Definition
-- [X] Phase 2 — Initial Scientific Background
-- [X] Downloaded the candidate dataset
-- [X] Created the dataset exploration notebook
+- [x] Phase 1 — Problem Definition
+- [x] Phase 2 — Scientific Background
+- [x] Phase 3 — Dataset Selection and Exploration. Follow-up dataset validation remains pending in subphase 4.1.
 
-## In progress
+## Next pending task
 
-- [ ] Phase 3 — Dataset Selection and Exploration
+- [ ] Validate contour–mask annotation agreement across the full dataset and investigate the 15 smaller (256 × 256) MRI slices at the patient level. Identify the patients represented and check whether they also contributed 512 × 512 slices.
 
-## Next tasks
-
-- [ ] Inspect the original MATLAB files
-- [ ] Verify dataset structure
-- [ ] Explore MRI images
-- [ ] Explore segmentation masks
-- [ ] Verify tumor labels
-- [ ] Analyze class distribution
-- [ ] Analyze patient distribution
-- [ ] Check data quality and annotation consistency
-- [ ] Investigate potential dataset biases
-- [ ] Validate the final dataset selection
+This follow-up validation is pending both implementation and execution. Final dataset selection remains provisional until the validation is reviewed.
 
 ## Pending decisions
 
@@ -49,12 +38,4 @@ Phase 3 — Dataset Selection and Exploration
 
 ## Last recorded progress
 
-The candidate dataset is available locally and the first exploration notebook has been created.
-
-Notebook contents and dataset integrity still require verification.
-
-## Next phase
-
-Phase 4 — Experimental Methodology
-
-Do not begin until Phase 3 is completed and approved.
+The candidate dataset is available locally. The Phase 3 report documents the saved exploration results, their interpretation and the follow-up checks for subphase 4.1. [Phase 3 Scientific Dataset Exploration Report](analytics/phase_3/phase-3-scientific-dataset-exploration-report.md)
