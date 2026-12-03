@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "global_seed": 42,
+  "normalization": {
+    "method": "per_slice_nonzero_foreground_zscore",
+    "min_foreground_std": 1e-8,
+    "output_dtype": "float32"
+  },
+  "roi": {
+    "margin_percent": [20, 30, 40],
+    "margin_calculation": "ceil_percent_per_side",
+    "bounds": "half_open_clipped_to_native_frame"
+  },
+  "augmentation": {
+    "order": ["horizontal_flip", "rotation", "contrast", "gaussian_noise"],
+    "horizontal_flip": {
+      "probability": 0.5,
+      "eligibility": "explicit_sample_anatomical_evidence"
+    },
+    "rotation": {
+      "probability": 0.3,
+      "degrees": [-10, 10],
+      "output_shape": "native",
+      "image_interpolation": "bilinear",
+      "mask_interpolation": "nearest",
+      "foreground_interpolation": "nearest",
+      "exterior_fill": 0
+    },
+    "contrast": {"probability": 0.3, "factor": [0.9, 1.1]},
+    "gaussian_noise": {"probability": 0.3, "mean": 0, "std": [0.01, 0.05]},
+    "background": "zero_outside_transformed_foreground"
+  },
+  "caching": {"enabled": false},
+  "methodology_status": {
+    "pipeline_design": "approved_for_implementation",
+    "roi_margin_candidates": "pending_selection",
+    "augmentation_order_and_numerical_parameters": "provisional_pending_development_validation"
+  }
+}
