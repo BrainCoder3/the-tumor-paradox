@@ -16,7 +16,7 @@ Prevent patient overlap between training, validation and testing sets.
 
 Status: Provisional
 
-Retain the complete Cheng dataset as the proposed primary cohort. Phase 4.1 validation and interpretation are complete and support retaining all 3,064 validated slices from 233 decoded patient IDs. Excluding the 15 smaller slices would remove the entire contribution of one patient with a pituitary tumor. Final cohort approval remains pending.
+The accepted Phase 4.3 partitions use the complete Cheng working cohort of 3,064 validated slices from 233 decoded patient IDs. Excluding the 15 smaller slices would remove the entire contribution of one patient with a pituitary tumor. Formal dataset selection remains a separate pending decision. [Accepted splitting decision](#dec-013--patient-level-splitting-and-accepted-manifests)
 
 Contour–mask agreement supports internal annotation consistency. Independent clinical accuracy would require an independent reference. [Phase 4.1 validation report](analytics/phase_4_1/report.md)
 
@@ -103,6 +103,20 @@ H6 proposes that SPP may retain spatial information that AAP averages across the
 
 Date: 2026-12-02
 
+## DEC-013 — Patient-level splitting and accepted manifests
+
+Status: Accepted
+
+Use a two-stage patient-level mixed-integer linear program. First partition the complete working cohort into 186 development patients with 2,445 slices and 47 independent test patients with 619 slices. Then partition development into five mutually exclusive validation folds with 38, 37, 37, 37, and 37 patients. For each iteration, train on the other four development folds and keep independent test patients outside both training and validation.
+
+Use exact partition patient counts, complete patient and slice coverage, patient isolation, and representation of each tumor class. Optimize normalized deviations from proportional targets in priority order. First minimize the sum of patient-class deviations, then the largest slice-class deviation, then the sum of slice-class and total-slice deviations. Preserve the achieved objectives as bounds for subsequent solves and apply the seed-42 tie-break. [Phase 4.3 analytical report](analytics/phase_4_3/report.md)
+
+The exported allocation passed integrity and fingerprint checks and matches the reviewed candidate. The development/test stage verified all three scientific optima. In the development folds, the patient-class optimum was verified and the two slice objectives were accepted as feasible after reaching their time limits. The full hierarchy remains unproven for the development folds. [Phase 4.3 analytical report](analytics/phase_4_3/report.md#the-solver-verified-feasibility-and-established-some-optima)
+
+The three local, Git-ignored files under `Data/` are the authoritative assignments and verification record for all future experiments, including A1–B2 and all ROI margin comparisons. Reuse the exported partitions across runs and keep the independent test group held out from model and margin selection. [Patient assignments](../Data/patient_splits.csv) · [Slice assignments](../Data/slice_splits.csv) · [Configuration and fingerprints](../Data/split_config.json)
+
+Date: 2026-12-02
+
 ## Open Phase 4 decisions
 
 - Final approval of the full proposed cohort.
@@ -111,7 +125,6 @@ Date: 2026-12-02
 - Batching strategy for variable-size inputs.
 - Minimum supported ROI dimensions.
 - Candidate ROI margin percentages, exact optimization procedure and whether to apply a common margin across pooling methods.
-- Patient-level splitting strategy for Phase 4.3.
 - Preprocessing methodology and evaluation metrics.
 - Mitigation of resolution-related shortcuts.
 
