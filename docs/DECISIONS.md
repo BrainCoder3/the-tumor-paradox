@@ -117,6 +117,20 @@ The three local, Git-ignored files under `Data/` are the authoritative assignmen
 
 Date: 2026-12-02
 
+## DEC-014 — Dataset integrity and reproducible execution
+
+Status: Accepted
+
+Fingerprint the complete byte contents of each original MATLAB file with SHA-256. Store each file's hash and size under its project-relative POSIX path. Compute the aggregate SHA-256 from the canonical, path-sorted inventory. Preserve the metadata fingerprint in the accepted split configuration for its existing purpose of identifying inventory metadata. The content fingerprint establishes integrity from baseline creation onward. Historical authenticity requires independent evidence. [Integrity utility](../dataset_integrity.py)
+
+Keep the content baseline separate from the accepted split configuration. The baseline records the exact SHA-256 of each accepted split manifest and the accepted candidate fingerprint. Preserve the original MRI files and annotations and treat the accepted partitions and baseline as immutable. Reuse byte-identical copies of the original dataset, all three split manifests and the baseline in local and future Colab experiments. [Accepted splitting decision](#dec-013--patient-level-splitting-and-accepted-manifests) · [Integrity baseline](../Data/dataset_integrity.json)
+
+Use the reusable Python standard-library utility to check content and split integrity before preprocessing, training and final evaluation. Call `verify_baseline(project_root)` in Python workflows where appropriate. Stop the pipeline on any verification failure and never regenerate the baseline or partitions automatically. Project-relative paths let the same records serve local and remote project roots. [Integrity utility](../dataset_integrity.py) · [Synthetic tests](../test_dataset_integrity.py)
+
+Keep secure backups of the original dataset, including annotations, the three accepted split manifests and the integrity baseline. Cloud uploads require authorization. Track backup completion separately from this decision. [Project state](PROJECT_STATE.md#authoritative-dataset-and-split-manifests)
+
+Date: 2026-12-03
+
 ## Open Phase 4 decisions
 
 - Final approval of the full proposed cohort.

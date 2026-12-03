@@ -15,7 +15,7 @@ Before performing a task, consult the relevant repository files:
 - `docs/provisional_roadmap.md`
 - `docs/phase_1_problem_definition.md`
 - `docs/phase_2_scientific_background_README.md`
-- `docs/PROJECT_STATE.md`
+- `docs/PROJECT_STATE.md` is the authoritative source for current project progress and the next pending task.
 - `docs/DECISIONS.md`
 - Existing source code and notebooks.
 
@@ -97,6 +97,14 @@ After completing an implementation task, inspect the resulting Git diff and repo
 - Distinguish relevant anatomical context from potentially spurious features.
 - Do not treat Grad-CAM as proof of causal reliance.
 - Do not select architectures, preprocessing methods or evaluation protocols prematurely.
+
+### Dataset integrity
+
+- Treat `Data/patient_splits.csv`, `Data/slice_splits.csv`, `Data/split_config.json` and `Data/dataset_integrity.json` as authoritative. Reuse these exact files and identical dataset contents in local and remote environments.
+- Preserve the original MRI files and annotations. Treat the accepted partitions and integrity baseline as immutable. Never regenerate either automatically.
+- Verify dataset contents and split manifests before preprocessing, training and final evaluation. Use `verify_baseline(project_root)` from `dataset_integrity.py` in Python workflows where appropriate. Stop the pipeline if verification fails.
+- Keep the split configuration's metadata fingerprint distinct from the baseline's complete MATLAB file-content fingerprint. The metadata fingerprint covers inventory fields such as paths and image dimensions. The content fingerprint incorporates the SHA-256 of every byte of each original MATLAB file.
+- Obtain authorization before uploading data or authoritative manifests to cloud storage.
 
 ## 7. Coding standards
 
@@ -278,19 +286,12 @@ By default, the agent is responsible for code implementation, while the user is 
 - Inspect the current Git state before performing implementation tasks.
 - Do not stage, commit, push or pull changes without authorization.
 
-### 9. Current phase
+### 9. Dataset exploration and validation
 
-The project is in Phase 4 — Experimental Methodology, subphase 4.1 — Dataset Validation and Final Selection. See [Project State](docs/PROJECT_STATE.md).
-
-For dataset exploration and validation:
-
-- Use the local Python 3.12 `.venv` environment.
-- Do not use Google Colab GPU.
+- Use the local Python 3.12 `.venv` environment for exploration and validation.
 - Do not introduce deep learning frameworks or GPU-specific dependencies unnecessarily.
 - Implement dataset exploration or validation notebooks only when explicitly requested.
-- Let the user execute the notebook manually.
 - Wait for actual results before formulating scientific conclusions.
-- Do not advance to Phase 5 without user approval.
 
 
 ## Computing Environment Strategy
