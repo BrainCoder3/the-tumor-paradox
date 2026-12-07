@@ -2,9 +2,7 @@
 
 ## Current phase
 
-Phase 4 — Experimental Methodology is in progress.
-
-The next scientific discussion is **Phase 4.4.1 — MRI Intensity Normalization**, within Phase 4.4 — Image Preprocessing and Input Construction.
+Phase 4 — Experimental Methodology is in progress. Phase 4.4 — Image Preprocessing and Input Construction was completed and scientifically approved on 2026-12-07 within the evaluated development scope. [Approved preprocessing policy](DECISIONS.md#dec-015--preprocessing-and-training-augmentation)
 
 ## Completed
 
@@ -16,6 +14,7 @@ The next scientific discussion is **Phase 4.4.1 — MRI Intensity Normalization*
 - [x] Phase 4.3 — Dataset splitting completed. The accepted export covers 186 development patients in five folds and 47 independent test patients. Manifest fingerprints, cohort coverage, and patient isolation were verified. The development-fold allocation is feasible, with the slice-balance optima unproven. [Phase 4.3 analytical report](analytics/phase_4_3/report.md) · [Accepted splitting decision](DECISIONS.md#dec-013--patient-level-splitting-and-accepted-manifests)
 - [x] Implemented the reusable dataset integrity utility. The user manually ran all 10 synthetic tests and reported that all passed. [`dataset_integrity.py`](../dataset_integrity.py) · [`test_dataset_integrity.py`](../test_dataset_integrity.py)
 - [x] Created the real integrity baseline for 3,064 MRI files from 233 patients. The saved dataset content SHA-256 is `5aa7dfce802eeead68878fe6fd2bec7824652bcb1a9c5209789ec5d0b29e9d01`. [`Data/dataset_integrity.json`](../Data/dataset_integrity.json)
+- [x] Implemented the preprocessing pipeline, manually executed the validation notebook, reviewed the analytical report, and approved Phase 4.4 within the evaluated scope. The user confirmed that all 29 automated tests passed during manual execution. An independent terminal log was unavailable. [Phase 4.4 analytical report](analytics/phase_4_4_preprocessing_validation_report.md) · [Preprocessing decision](DECISIONS.md#dec-015--preprocessing-and-training-augmentation)
 
 ## Phase 4.1 findings
 
@@ -27,21 +26,28 @@ The next scientific discussion is **Phase 4.4.1 — MRI Intensity Normalization*
 
 Use the accepted local files for all future patient, slice, and development-fold assignments, and use the content baseline to verify the original MATLAB files and all three split manifests. These files are Git-ignored. [Patient assignments](../Data/patient_splits.csv) · [Slice assignments](../Data/slice_splits.csv) · [Accepted split configuration](../Data/split_config.json) · [Integrity baseline](../Data/dataset_integrity.json) · [Dataset integrity decision](DECISIONS.md#dec-014--dataset-integrity-and-reproducible-execution)
 
-- [ ] Real dataset verification against the saved baseline is pending. A successful post-creation verification run has yet to be documented.
+- [x] Real dataset verification against the saved baseline passed. The saved Phase 4.4 run verified 3,064 original MATLAB files from 233 patients and the authoritative split manifests. The independent test cohort remains isolated from methodological analysis and selection. [Phase 4.4 analytical report, §4](analytics/phase_4_4_preprocessing_validation_report.md#4-environment-and-dataset-integrity)
 - [ ] Secure backup of the original dataset and authoritative manifests is approved. Backup completion is unverified.
+
+## Phase 4.4 findings and limits
+
+- The saved run confirmed **186 development patients and 2,445 slices**. All **2,445 slices** passed normalization checks, and all **7,335 unaugmented ROI crops** retained **100% of annotated tumor pixels**.
+- Across **22,005 evaluations at nine sampled rotation angles**, there were **zero geometric tumor truncations, empty masks, or mask-area-change flags** under the provisional 5% diagnostic threshold.
+- Exact pixel correspondence passed in **81/81** training ROI-to-whole-image comparisons. Exact coordinate mapping passed in **27/27** validation crop comparisons. All **seven implementation-check categories** passed in the saved notebook summary. [Phase 4.4 analytical report, §§5–11](analytics/phase_4_4_preprocessing_validation_report.md)
+- Development ROI widths, heights, and aspect ratios vary. Some crops have an axis below 32 pixels, and pituitary crops are disproportionately small. Online augmentation may add shape variability. Architecture feasibility must account for the resulting size range without silently excluding undersized samples. [Phase 4.4 analytical report, §7](analytics/phase_4_4_preprocessing_validation_report.md#7-roi-geometry-analysis)
+- Continuous-angle rotation safety, independent test-image behavior, actual training throughput, and caching benefit remain unverified. No model performance, shortcut-learning, or explainability conclusions were established. [Phase 4.4 analytical report, §14](analytics/phase_4_4_preprocessing_validation_report.md#14-limitations-and-threats-to-validity) · [Preprocessing decision](DECISIONS.md#dec-015--preprocessing-and-training-augmentation)
 
 ## Next pending task
 
-- [ ] Discuss MRI intensity normalization for whole-MRI and tumor-ROI inputs using the accepted Phase 4.3 assignments. [Accepted splitting decision](DECISIONS.md#dec-013--patient-level-splitting-and-accepted-manifests) · [ROI extraction decision](DECISIONS.md#dec-011--tumor-roi-extraction-and-margin-selection)
+- [ ] Confirm the next Phase 4 discussion before implementation. The roadmap identifies evaluation metrics and controlled experiments within Phase 4, with evaluation metrics still open. The repository defines no Phase 4.5 title, objective, deliverables, or dependencies. Phase 5 — Technical Architecture is the next numbered phase in the roadmap after Phase 4. [Provisional roadmap](provisional_roadmap.md#4-experimental-methodology--current-stage) · [Open decisions](DECISIONS.md#open-phase-4-decisions)
 
 ## Pending decisions
 
 - Final approval of the proposed full cohort
 - Deep learning framework
 - CNN backbone, SPP pyramid levels and pooling implementation
-- Batching strategy for variable-size inputs and minimum supported ROI dimensions
-- Candidate ROI margin percentages and optimization protocol. A common margin across AAP and SPP is proposed. [ROI extraction decision](DECISIONS.md#dec-011--tumor-roi-extraction-and-margin-selection)
-- Preprocessing methodology
+- Variable-size batching, minimum supported ROI dimensions, downsampling and Grad-CAM feature-map resolution
+- Architecture feasibility for the three ROI margin candidates and a development-only selection criterion. B1 and B2 will share the selected margin. [ROI extraction decision](DECISIONS.md#dec-011--tumor-roi-extraction-and-margin-selection)
 - Evaluation metrics
 - Mitigation of resolution-related shortcuts
 

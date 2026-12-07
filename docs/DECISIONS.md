@@ -68,6 +68,8 @@ The dataset includes more than one native image size, and tumor crops can differ
 
 Date: 2026-12-02
 
+**2026-12-07 update.** The approved preprocessing policy preserves native spatial dimensions with no resizing or padding. Architecture support for the observed shapes and for additional shape variability from online augmentation remains open. Some development ROI dimensions fall below 32 pixels, with pituitary crops disproportionately small and substantial variation in shape and aspect ratio. Assess minimum supported dimensions, downsampling, SPP levels, variable-size batching, and Grad-CAM resolution. Do not silently exclude undersized samples. [Phase 4.4 analytical report, §7](analytics/phase_4_4_preprocessing_validation_report.md#7-roi-geometry-analysis) · [Preprocessing decision](#dec-015--preprocessing-and-training-augmentation)
+
 ## DEC-010 — Whole-MRI and tumor-ROI pooling comparison
 
 Status: Accepted
@@ -87,13 +89,13 @@ Updated: 2026-12-02
 
 ## DEC-011 — Tumor ROI extraction and margin selection
 
-Status: Accepted for ROI extraction. Margin candidates and optimization protocol are pending.
+Status: Accepted for native ROI extraction and the candidate set. Final margin and selection criterion are pending.
 
-Use the supplied tumor mask to define a tumor-centered rectangular crop. Add a relative margin proportional to the tumor bounding-box dimensions to preserve surrounding anatomical context. Preserve native image and ROI dimensions whenever feasible. The expert-annotated ROI experiment assumes tumor localization is available at inference time.
+Use the expert tumor mask to define a native rectangular bounding box. Expand it with a relative margin proportional to its width and height, clip the bounds to the image frame, and retain native pixels. The expert-annotated ROI experiment assumes tumor localization is available at inference time. [Native-dimension decision](#dec-009--variable-spatial-input-dimensions) · [Phase 4.1 validation report](analytics/phase_4_1/report.md#interpretation-and-evidence)
 
-Optimize the margin using only training and validation data. Exclude test performance from margin selection. Candidate margin percentages and the exact optimization procedure remain pending. A common margin for both pooling methods is proposed so that the amount of surrounding context is held constant in the ROI comparison. [Native-dimension decision](#dec-009--variable-spatial-input-dimensions) · [Phase 4.1 validation report](analytics/phase_4_1/report.md#interpretation-and-evidence)
+The original 2026-12-02 decision accepted the crop design, left the candidate percentages open, and proposed a common margin. On 2026-12-07, **20%, 30%, and 40% per side** were approved as candidates. Retain all three until architecture feasibility and a development-only selection criterion are established. Exclude the independent test cohort from margin selection. **B1 and B2 must use the same selected margin** to hold context extent constant in the pooling comparison. All tested native crops retained the full annotated tumor, with differences in crop dimensions, context area and margin clipping. [Phase 4.4 analytical report, §7](analytics/phase_4_4_preprocessing_validation_report.md#7-roi-geometry-analysis)
 
-Date: 2026-12-02
+Date: 2026-12-02. Updated: 2026-12-07.
 
 ## DEC-012 — H6 on spatial feature representation
 
@@ -131,15 +133,34 @@ Keep secure backups of the original dataset, including annotations, the three ac
 
 Date: 2026-12-03
 
+## DEC-015 — Preprocessing and training augmentation
+
+Status: Accepted within the evaluated development scope.
+
+Use per-slice foreground Z-score normalization on the original nonzero pixels, preserve original zero-valued background during normalization, and output float32. Apply the same normalization to whole-MRI and ROI inputs before cropping. Use native expert-mask-guided rectangular ROIs under DEC-011. Preserve native spatial dimensions with no preprocessing resizing or padding. Keep authoritative patient assignments fixed and isolate the independent test cohort from methodological analysis and selection. [ROI decision](#dec-011--tumor-roi-extraction-and-margin-selection) · [Accepted partitions](#dec-013--patient-level-splitting-and-accepted-manifests) · [Validation report, §§5–7](analytics/phase_4_4_preprocessing_validation_report.md#5-development-dataset-inventory)
+
+Apply augmentation online during training only. Use the order horizontal flip when eligible, rotation, contrast adjustment, and Gaussian noise. Horizontal flipping remains disabled for the approved experiments because reliable anatomical orientation evidence is unavailable. Preserve synchronized full-frame MRI and mask geometry and the existing deterministic SHA-256 seed derivation from the experiment seed, training fold or final-training identifier, epoch, and stable sample identifier. [Augmentation implementation](../src/data/augmentation.py) · [Validation report, §§8–9](analytics/phase_4_4_preprocessing_validation_report.md#8-data-augmentation-validation)
+
+| Active transform | Probability | Approved range |
+|---|---:|---|
+| Rotation | 30% | −10° to +10° |
+| Contrast adjustment | 30% | Factor 0.9–1.1 |
+| Gaussian noise | 30% | Zero mean, SD 0.01–0.05 |
+
+Retain the rotation policy within the evaluated scope. The sweep covered nine discrete angles. Continuous-range geometric safety remains unverified. Interpolation and artificial zero-fill borders can introduce unintended signals. Tumor-mask area preservation alone leaves local contour and anatomical fidelity unresolved. Background geometry, class-associated ROI dimensions, annotation-dependent framing, anatomical context, and augmentation artifacts are possible model signals. The validation did not demonstrate model shortcuts, classifier performance, or explainability. [Validation report, §§8 and 14](analytics/phase_4_4_preprocessing_validation_report.md#8-data-augmentation-validation)
+
+Keep caching disabled until training-loop profiling establishes a reason to adopt it. Actual throughput and cache benefit, independent test-image behavior, and secure dataset backup remain unverified. The frozen validation configuration retains its pre-approval methodology-status metadata. Its 0.50 flip probability is conditional on explicit anatomical eligibility evidence, which is unavailable and must not be supplied for the approved experiments. This decision records the approval for the evaluated settings. [Validation configuration](../configs/preprocessing.json) · [Pipeline entry point](../src/data/pipeline.py) · [Phase 4.4 analytical report](analytics/phase_4_4_preprocessing_validation_report.md)
+
+Date: 2026-12-07
+
 ## Open Phase 4 decisions
 
 - Final approval of the full proposed cohort.
 - Deep learning framework and final CNN backbone.
 - Final pooling implementation and SPP pyramid levels.
-- Batching strategy for variable-size inputs.
-- Minimum supported ROI dimensions.
-- Candidate ROI margin percentages, exact optimization procedure and whether to apply a common margin across pooling methods.
-- Preprocessing methodology and evaluation metrics.
+- Batching strategy, minimum supported spatial dimensions, downsampling, and Grad-CAM resolution for variable-size inputs.
+- Architecture feasibility and the development-only criterion for selecting the shared B1/B2 ROI margin.
+- Evaluation metrics.
 - Mitigation of resolution-related shortcuts.
 
 ## Decision recording rules
