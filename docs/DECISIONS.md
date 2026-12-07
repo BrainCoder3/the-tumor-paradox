@@ -38,6 +38,8 @@ Defer tumor-only classification, tumor-hidden classification and controlled tumo
 
 Updated: 2026-12-02
 
+**2026-12-07 update.** DEC-019 approves a Phase 7 protocol for controlled occlusion on the two trained whole-MRI models. Execution remains deferred. The separately trained complementary classifiers remain deferred. [Approved occlusion protocol](#dec-019--controlled-occlusion-of-frozen-whole-mri-models)
+
 ## DEC-006 — Deep learning framework
 
 Status: Pending
@@ -153,6 +155,38 @@ Keep caching disabled until training-loop profiling establishes a reason to adop
 
 Date: 2026-12-07
 
+## DEC-016 — Classification evaluation and partition protocol
+
+Status: Accepted
+
+Use patient-level Macro F1 as the primary metric. Use patient accuracy, slice Macro F1 and slice accuracy as secondary metrics. Report per-class precision, recall and F1, counts and row-normalized confusion matrices, and monitor training and validation cross-entropy. Compute one patient prediction from the mean of their complete slice probabilities in authoritative class order. Validate five-fold development coverage and report individual folds, sample variation and metrics recomputed from pooled out-of-fold predictions. Reserve independent testing for all four frozen configurations after complete-development training using policies selected on development data. This protocol gives each patient equal weight at the primary granularity, preserves pairing and separates development selection from final evaluation. [Phase 4.5 methodology, §§2–3](analytics/phase_4_5_evaluation_methodology.md#2-classification-metrics-and-patient-aggregation) · [Accepted partitions](#dec-013--patient-level-splitting-and-accepted-manifests)
+
+Date: 2026-12-07
+
+## DEC-017 — Paired comparisons and patient bootstrap
+
+Status: Accepted
+
+Treat B1 − A1 and B2 − A2 as the principal localization contrasts. Include A2 − A1 and B2 − B1 for pooling, and report the difference between the two localization effects descriptively. Estimate patient Macro F1 and contrast uncertainty from 5,000 shared, class-stratified patient draws with replacement, seed 42 and marginal 95% percentile intervals. Shared draws preserve the within-patient pairing and fixed class counts. Interpret the intervals conditional on the fitted models and with limited precision in the 47-patient test cohort. [Phase 4.5 methodology, §4](analytics/phase_4_5_evaluation_methodology.md#4-paired-comparisons-and-uncertainty)
+
+Date: 2026-12-07
+
+## DEC-018 — Grad-CAM and spatial attribution metrics
+
+Status: Accepted methodology. Model-dependent implementation deferred to Phase 7.
+
+Use native-aligned ground-truth-class Grad-CAM against expert masks and evaluate correct and incorrect predictions separately. Use TAR and AE over the observed input domain, retain invalid counts and summarize within patients first. AE accounts for the uniform spatial baseline across differing visible tumor-area fractions. Use predicted-class maps when investigating incorrect predictions. Grad-CAM remains spatial evidence with causal interpretation limits. [Phase 4.5 methodology, §5](analytics/phase_4_5_evaluation_methodology.md#5-grad-cam-and-tumor-attribution) · [Explainability decision](#dec-004--explainability)
+
+Date: 2026-12-07
+
+## DEC-019 — Controlled occlusion of frozen whole-MRI models
+
+Status: Accepted methodology. Operator selection and experiment execution deferred to Phase 7.
+
+Apply identical post-normalization occlusion operators to the tumor and to a deterministic area-matched non-tumor foreground control, matching shape where feasible. Compare both perturbations with the original MRI using frozen A1 and A2 weights and identical eligible samples. Use paired patient-level changes in accuracy, Macro F1 and true-class probability. Select the operator and matching rules on development data before independent testing. The matched control helps interpret sensitivity to perturbation, with limits from artificial boundaries, distribution shift and remaining tumor-associated information. [Phase 4.5 methodology, §6](analytics/phase_4_5_evaluation_methodology.md#6-controlled-tumor-occlusion) · [Complementary experiment decision](#dec-005--complementary-experiments)
+
+Date: 2026-12-07
+
 ## Open Phase 4 decisions
 
 - Final approval of the full proposed cohort.
@@ -160,7 +194,6 @@ Date: 2026-12-07
 - Final pooling implementation and SPP pyramid levels.
 - Batching strategy, minimum supported spatial dimensions, downsampling, and Grad-CAM resolution for variable-size inputs.
 - Architecture feasibility and the development-only criterion for selecting the shared B1/B2 ROI margin.
-- Evaluation metrics.
 - Mitigation of resolution-related shortcuts.
 
 ## Decision recording rules

@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 4 — Experimental Methodology is in progress. Phase 4.4 — Image Preprocessing and Input Construction was completed and scientifically approved on 2026-12-07 within the evaluated development scope. [Approved preprocessing policy](DECISIONS.md#dec-015--preprocessing-and-training-augmentation)
+Phase 4 — Experimental Methodology is in progress. Phase 4.4 was scientifically approved within the evaluated development scope. Phase 4.5 — Evaluation Methodology and Evaluation Infrastructure was approved on 2026-12-07. The framework-independent implementation has passed static source compilation and awaits manual runtime verification. [Preprocessing policy](DECISIONS.md#dec-015--preprocessing-and-training-augmentation) · [Phase 4.5 methodology](analytics/phase_4_5_evaluation_methodology.md)
 
 ## Completed
 
@@ -15,6 +15,7 @@ Phase 4 — Experimental Methodology is in progress. Phase 4.4 — Image Preproc
 - [x] Implemented the reusable dataset integrity utility. The user manually ran all 10 synthetic tests and reported that all passed. [`dataset_integrity.py`](../dataset_integrity.py) · [`test_dataset_integrity.py`](../test_dataset_integrity.py)
 - [x] Created the real integrity baseline for 3,064 MRI files from 233 patients. The saved dataset content SHA-256 is `5aa7dfce802eeead68878fe6fd2bec7824652bcb1a9c5209789ec5d0b29e9d01`. [`Data/dataset_integrity.json`](../Data/dataset_integrity.json)
 - [x] Implemented the preprocessing pipeline, manually executed the validation notebook, reviewed the analytical report, and approved Phase 4.4 within the evaluated scope. The user confirmed that all 29 automated tests passed during manual execution. An independent terminal log was unavailable. [Phase 4.4 analytical report](analytics/phase_4_4_preprocessing_validation_report.md) · [Preprocessing decision](DECISIONS.md#dec-015--preprocessing-and-training-augmentation)
+- [x] Approved the Phase 4.5 evaluation methodology and implemented the framework-independent evaluation modules, versioned configuration and synthetic tests. Static compilation under Python 3.12.16 and the exact-byte split manifest hash checks passed. [Evaluation methodology](analytics/phase_4_5_evaluation_methodology.md) · [Evaluation configuration](../configs/evaluation.json) · [Synthetic tests](../test_evaluation.py)
 
 ## Phase 4.1 findings
 
@@ -39,7 +40,8 @@ Use the accepted local files for all future patient, slice, and development-fold
 
 ## Next pending task
 
-- [ ] Confirm the next Phase 4 discussion before implementation. The roadmap identifies evaluation metrics and controlled experiments within Phase 4, with evaluation metrics still open. The repository defines no Phase 4.5 title, objective, deliverables, or dependencies. Phase 5 — Technical Architecture is the next numbered phase in the roadmap after Phase 4. [Provisional roadmap](provisional_roadmap.md#4-experimental-methodology--current-stage) · [Open decisions](DECISIONS.md#open-phase-4-decisions)
+- [ ] Manually run `.venv/bin/python -m unittest -v test_evaluation` from the repository root and review the results. Runtime verification is pending.
+- [ ] Resolve any verification findings and obtain explicit approval to close Phase 4 and begin Phase 5 — Technical Architecture. Final working-cohort approval and resolution-related shortcut mitigation remain open methodological decisions. Secure backup completion is tracked separately above. [Evaluation methodology](analytics/phase_4_5_evaluation_methodology.md) · [Provisional roadmap](provisional_roadmap.md#4-experimental-methodology--current-stage) · [Open decisions](DECISIONS.md#open-phase-4-decisions)
 
 ## Pending decisions
 
@@ -48,7 +50,6 @@ Use the accepted local files for all future patient, slice, and development-fold
 - CNN backbone, SPP pyramid levels and pooling implementation
 - Variable-size batching, minimum supported ROI dimensions, downsampling and Grad-CAM feature-map resolution
 - Architecture feasibility for the three ROI margin candidates and a development-only selection criterion. B1 and B2 will share the selected margin. [ROI extraction decision](DECISIONS.md#dec-011--tumor-roi-extraction-and-margin-selection)
-- Evaluation metrics
 - Mitigation of resolution-related shortcuts
 
 ## Working environment

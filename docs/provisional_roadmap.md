@@ -16,6 +16,8 @@ Investigate available datasets, tumor classes, patient identifiers and expert an
 
 Define inputs, preprocessing, patient-level splitting, evaluation metrics and controlled experiments.
 
+Phase 4.5 approved the classification, patient aggregation, statistical, attribution and matched-occlusion protocols. The framework-independent implementation awaits manual synthetic testing and review. Phase 5 begins after explicit approval. [Phase 4.5 methodology](analytics/phase_4_5_evaluation_methodology.md) · [Current verification status](PROJECT_STATE.md#next-pending-task)
+
 ## 5. Technical architecture
 
 Choose frameworks, CNN architectures and organize the project repository.
@@ -26,7 +28,7 @@ Develop and train our classification models under comparable conditions.
 
 ## 7. Explainable AI
 
-Apply Grad-CAM and quantitatively compare highlighted regions with actual tumor annotations.
+Apply Grad-CAM and quantify spatial attribution against expert tumor annotations. Perform matched tumor and non-tumor occlusion on the trained whole-MRI models under the approved protocol. [Phase 4.5 methodology, §§5–6](analytics/phase_4_5_evaluation_methodology.md#5-grad-cam-and-tumor-attribution)
 
 ## 8. Results and scientific interpretation
 
