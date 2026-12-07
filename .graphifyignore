@@ -1,0 +1,14 @@
+.venv/
+.git/
+__pycache__/
+.ipynb_checkpoints/
+.env
+.env.*
+data/raw/
+checkpoints/
+outputs/
+*.pkl
+*.joblib
+*.pt
+*.pth
+*.onnx
