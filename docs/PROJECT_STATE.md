@@ -4,6 +4,8 @@
 
 Phase 5 — Technical Architecture is the active phase. The user closed and approved Phase 4 — Experimental Methodology within the validated scope on 2026-12-08, after confirming the complete manual regression run passed. The closure covers the accepted cohort and partitions, development-scope preprocessing validation, and synthetic runtime verification of the evaluation infrastructure. Independent test-image behavior and model performance remain unverified. [Roadmap](provisional_roadmap.md#5-technical-architecture--current-stage) · [Phase 4.5 verification record](analytics/phase_4_5_evaluation_methodology.md#manual-runtime-verification)
 
+The user approved the Phase 5 architecture design on 2026-12-08. The model factory, shared CNN design, AAP and SPP, native-shape collation, gradient accumulation and validation infrastructure are implemented. Runtime verification is pending manual execution. The final ROI margin remains pending Phase 6 selection and Phase 5 closure remains pending user approval. [Phase 5 architecture and validation](analytics/phase_5_architecture_validation.md)
+
 ## Completed
 
 - [x] Phase 1 — Problem Definition
@@ -40,14 +42,13 @@ Use the accepted local files for all future patient, slice, and development-fold
 
 ## Next pending task
 
-- [ ] Phase 5 — Define the framework and shared CNN backbone, and assess variable-size batching, minimum dimensions through each downsampling stage, AAP and SPP feasibility, SPP pyramid levels, and Grad-CAM feature-map resolution. Use the measured development ROI dimensions and account for small and elongated crops and online augmentation. Preserve native image and ROI dimensions, and keep independent test images isolated from methodology and architecture selection. [Phase 5 decisions](DECISIONS.md#open-phase-5-decisions) · [ROI geometry evidence](analytics/phase_4_4_preprocessing_validation_report.md#7-roi-geometry-analysis)
+- [ ] Manually run the Phase 5 synthetic checks with the complete regression suite after PyTorch is available. Record CPU results and any CUDA result or skip. [Manual runtime checks](analytics/phase_5_architecture_validation.md#manual-runtime-checks)
+- [ ] Resolve the integrity scope conflict before running real development ROI feasibility. The current preprocessing constructor opens independent test files for the full baseline hash check. The assessment code requires a verified development-only session that keeps those files closed. [Development feasibility procedure](analytics/phase_5_architecture_validation.md#development-only-roi-feasibility)
 
 ## Pending decisions
 
-- Deep learning framework
-- CNN backbone, SPP pyramid levels and pooling implementation
-- Variable-size batching, minimum supported ROI dimensions, downsampling and Grad-CAM feature-map resolution
-- Architectural feasibility of the 20%, 30% and 40% ROI margin candidates and a criterion for the later development-only selection. B1 and B2 will share the selected margin. [ROI extraction decision](DECISIONS.md#dec-011--tumor-roi-extraction-and-margin-selection)
+- Development-only integrity route and review of feasibility for the 20%, 30% and 40% ROI candidates.
+- Final shared B1/B2 ROI margin after Phase 6 pilots under the approved selection protocol. [ROI extraction decision](DECISIONS.md#dec-011--tumor-roi-extraction-and-margin-selection)
 - How to assess resolution-related shortcut risk under the approved native-dimension and held-out test policies. [Resolution decision](DECISIONS.md#dec-020--resolution-and-independent-test-isolation)
 
 ## Working environment

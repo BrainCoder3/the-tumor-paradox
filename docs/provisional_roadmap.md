@@ -18,13 +18,13 @@ The user approved Phase 4 within the validated scope on 2026-12-08. The approved
 
 ## 5. Technical architecture — Current stage
 
-Choose the framework and shared CNN backbone and organize the project repository. Assess native whole MRI and variable ROI shapes, minimum supported dimensions through downsampling, variable-size batching, AAP and SPP implementation, SPP pyramid levels, and feasible Grad-CAM map resolution. Carry all three ROI margin candidates into feasibility assessment and defer the final common B1/B2 margin to development-only architecture and model selection. [Phase 5 decisions](DECISIONS.md#open-phase-5-decisions) · [ROI geometry evidence](analytics/phase_4_4_preprocessing_validation_report.md#7-roi-geometry-analysis)
+The user approved the PyTorch design on 2026-12-08. The implemented architecture uses a shared four-block CNN design with independent weights for A1–B2, AAP or average SPP at 1 × 1 and 2 × 2, native-shape batches and a common pre-pooling Grad-CAM target. Manual runtime validation and user approval of Phase 5 closure are pending. Carry all three ROI margins into development feasibility once an approved integrity check can support that work with independent test files closed. [Phase 5 architecture and validation](analytics/phase_5_architecture_validation.md) · [Open Phase 5 items](DECISIONS.md#open-phase-5-verification-and-decisions)
 
 Retain the smaller-image patient in independent test and keep all independent test images isolated from methodology and architecture selection. Account for native matrix size as a potential confounder and shortcut signal. [Resolution decision](DECISIONS.md#dec-020--resolution-and-independent-test-isolation)
 
 ## 6. Implementation and training
 
-Develop and train our classification models under comparable conditions.
+After Phase 5 closure, use limited, paired development-fold pilots to select and freeze the common B1/B2 ROI margin under DEC-011. Develop and train the four primary configurations under comparable conditions after the required training policies are approved. [Approved margin-selection protocol](DECISIONS.md#dec-011--tumor-roi-extraction-and-margin-selection)
 
 ## 7. Explainable AI
 

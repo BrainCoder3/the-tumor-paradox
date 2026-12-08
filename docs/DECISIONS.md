@@ -42,13 +42,15 @@ Updated: 2026-12-02
 
 ## DEC-006 — Deep learning framework
 
-Status: Pending
+Status: Accepted on 2026-12-08.
+
+Use PyTorch for model development, CPU architecture validation and future authorized Colab GPU training. Keep the existing preprocessing and evaluation infrastructure framework-independent. PyTorch is the only essential new deep-learning dependency. [Phase 5 architecture and validation](analytics/phase_5_architecture_validation.md)
 
 ## DEC-007 — CNN architecture
 
-Status: Pending
+Status: Accepted on 2026-12-08. Implementation available. Runtime verification pending.
 
-Final CNN backbone selection remains open. See [DEC-009](#dec-009--variable-spatial-input-dimensions) for the agreed direction of investigation.
+Use one custom 2D CNN backbone design, with separately instantiated weights and training from scratch for A1, A2, B1 and B2. Four two-convolution blocks progress from 1 input channel through 16, 32, 64 and 128 channels. The first convolutions of blocks 1–3 use stride 2. All other convolutions use stride 1. Each convolution uses a 3 × 3 kernel, internal padding 1, dilation 1 and no bias, followed by eight-group affine GroupNorm and ReLU. Use default PyTorch initialization. The model exposes the final block output for Grad-CAM and returns three raw logits from the natural linear head in DEC-010. [Architecture specification and counts](analytics/phase_5_architecture_validation.md#architecture)
 
 ## DEC-008 — Location for scientific analysis reports
 
@@ -62,7 +64,7 @@ The Phase 3 report and its figures are already grouped in a phase-specific direc
 
 ## DEC-009 — Variable spatial input dimensions
 
-Status: Accepted for native input dimensions. Architecture feasibility remains open.
+Status: Accepted for native input dimensions and architecture design. Runtime feasibility remains pending.
 
 The original direction was to investigate CNNs accepting variable spatial dimensions through Adaptive Average Pooling (AAP) and Spatial Pyramid Pooling (SPP). The Phase 4 closure confirms native whole MRI and tumor ROI dimensions as a requirement for the four configurations.
 
@@ -73,6 +75,8 @@ Date: 2026-12-02
 **2026-12-07 update.** The approved preprocessing policy preserves native spatial dimensions with no resizing or padding. Architecture support for the observed shapes and for additional shape variability from online augmentation remains open. Some development ROI dimensions fall below 32 pixels, with pituitary crops disproportionately small and substantial variation in shape and aspect ratio. Assess minimum supported dimensions, downsampling, SPP levels, variable-size batching, and Grad-CAM resolution. Do not silently exclude undersized samples. [Phase 4.4 analytical report, §7](analytics/phase_4_4_preprocessing_validation_report.md#7-roi-geometry-analysis) · [Preprocessing decision](#dec-015--preprocessing-and-training-augmentation)
 
 **2026-12-08 update.** Carry these feasibility requirements into Phase 5 across the three approved ROI candidates. Assess feasibility using development data and synthetic shape checks. Keep independent test images isolated from architecture and methodology selection. [ROI margin decision](#dec-011--tumor-roi-extraction-and-margin-selection) · [Resolution and held-out policy](#dec-020--resolution-and-independent-test-isolation)
+
+The approved design downsamples by a factor of 8 with ceiling division. AAP uses a 1 × 1 adaptive average descriptor. SPP concatenates adaptive average descriptors in the order 1 × 1, then 2 × 2. Report 1 × 1 as the theoretical native minimum pending runtime checking, and use 9 pixels per axis as the proposed practical minimum for both pooling alternatives. Keep undersized samples visible in feasibility reports. Native-shape collation keeps manifest order and stacks compatible adjacent samples. Accumulate unweighted slice cross-entropy over an initial effective batch of 16 slices subject to GPU feasibility, dividing by actual slice count for incomplete windows. [Phase 5 validation design](analytics/phase_5_architecture_validation.md)
 
 ## DEC-010 — Whole-MRI and tumor-ROI pooling comparison
 
@@ -93,13 +97,13 @@ Updated: 2026-12-02
 
 ## DEC-011 — Tumor ROI extraction and margin selection
 
-Status: Accepted for native ROI extraction and the candidate set. Final margin and selection criterion are pending.
+Status: Accepted for native ROI extraction, the candidate set and the Phase 6 selection protocol. Final margin pending.
 
 Use the expert tumor mask to define a native rectangular bounding box. Expand it with a relative margin proportional to its width and height, clip the bounds to the image frame, and retain native pixels. The expert-annotated ROI experiment assumes tumor localization is available at inference time. [Native-dimension decision](#dec-009--variable-spatial-input-dimensions) · [Phase 4.1 validation report](analytics/phase_4_1/report.md#interpretation-and-evidence)
 
-The original 2026-12-02 decision accepted the crop design, left the candidate percentages open, and proposed a common margin. On 2026-12-07, **20%, 30%, and 40% per side** were approved as candidates. Retain all three until architecture feasibility and a development-only selection criterion are established. Exclude the independent test cohort from margin selection. **B1 and B2 must use the same selected margin** to hold context extent constant in the pooling comparison. All tested native crops retained the full annotated tumor, with differences in crop dimensions, context area and margin clipping. [Phase 4.4 analytical report, §7](analytics/phase_4_4_preprocessing_validation_report.md#7-roi-geometry-analysis)
+The original 2026-12-02 decision accepted the crop design, left the candidate percentages open, and proposed a common margin. On 2026-12-07, **20%, 30%, and 40% per side** were approved as candidates. Carry all three into architecture feasibility assessment. Exclude the independent test cohort from margin selection. **B1 and B2 must use the same selected margin** to hold context extent constant in the pooling comparison. All tested native crops retained the full annotated tumor, with differences in crop dimensions, context area and margin clipping. [Phase 4.4 analytical report, §7](analytics/phase_4_4_preprocessing_validation_report.md#7-roi-geometry-analysis)
 
-**2026-12-08 update.** Final margin selection remains deferred to development-only architecture feasibility and model selection. Keep the 20%, 30% and 40% candidates for that assessment and apply the eventual common choice to both B1 and B2. [Phase 5 roadmap](provisional_roadmap.md#5-technical-architecture--current-stage)
+**2026-12-08 update.** Retain all architecturally feasible margins for Phase 6 pilots. Use one predetermined accepted development validation fold, provisionally Fold 1. The authoritative manifests identify it as `fold_1`. Train limited-budget B1 and B2 pilots for each feasible margin on the other four development folds, with identical budgets, seeds and partitions and comparable training conditions. Choose the common margin that maximizes the mean of B1 and B2 patient-level Macro F1. For an exact tie, choose the smaller feasible margin. Freeze this margin for both ROI configurations before the primary experiments. Exact budgets, optimizer and checkpoint selection remain Phase 6 decisions. One fold can favor a margin specific to its patients or pilot conditions. Subsequent development estimates that reuse selection data are dependent on that selection. [Development feasibility protocol](analytics/phase_5_architecture_validation.md#development-only-roi-feasibility)
 
 Date: 2026-12-02. Updated: 2026-12-08.
 
@@ -201,12 +205,11 @@ Record image resolution as a potential confounder and shortcut signal. All 256 �
 
 Date: 2026-12-08
 
-## Open Phase 5 decisions
+## Open Phase 5 verification and decisions
 
-- Deep learning framework and final CNN backbone.
-- Final pooling implementation and SPP pyramid levels.
-- Batching strategy, minimum supported spatial dimensions, downsampling, and Grad-CAM resolution for variable-size inputs.
-- Architecture feasibility and the development-only criterion for selecting the shared B1/B2 ROI margin.
+- Manual synthetic regression and CPU/CUDA runtime checks.
+- An approved preprocessing verification route for development images that keeps independent test files closed, followed by ROI feasibility assessment. [Integrity conflict](analytics/phase_5_architecture_validation.md#development-only-roi-feasibility)
+- Phase 5 closure by the user and the final shared B1/B2 margin in Phase 6 under DEC-011.
 - How to assess resolution-related shortcut risk under the native-dimension and held-out test policies.
 
 ## Decision recording rules
