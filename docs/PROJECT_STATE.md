@@ -2,7 +2,9 @@
 
 ## Current phase
 
-Phase 5 — Technical Architecture is the active phase. The user closed and approved Phase 4 — Experimental Methodology within the validated scope on 2026-12-08, after confirming the complete manual regression run passed. The closure covers the accepted cohort and partitions, development-scope preprocessing validation, and synthetic runtime verification of the evaluation infrastructure. Independent test-image behavior and model performance remain unverified. [Roadmap](provisional_roadmap.md#5-technical-architecture--current-stage) · [Phase 4.5 verification record](analytics/phase_4_5_evaluation_methodology.md#manual-runtime-verification)
+Phase 6 — Implementation and Training is the active phase. Its first task is to define the common training protocol for A1, A2, B1 and B2. [Roadmap](provisional_roadmap.md#6-implementation-and-training--current-stage)
+
+The user closed and approved Phase 4 — Experimental Methodology within the validated scope on 2026-12-08, after confirming the complete manual regression run passed. The closure covers the accepted cohort and partitions, development-scope preprocessing validation, and synthetic runtime verification of the evaluation infrastructure. Independent test-image behavior and model performance remain unverified. [Phase 4.5 verification record](analytics/phase_4_5_evaluation_methodology.md#manual-runtime-verification)
 
 | Phase 5 item | Status |
 |---|---|
@@ -10,7 +12,7 @@ Phase 5 — Technical Architecture is the active phase. The user closed and appr
 | Implementation | Completed |
 | Technical validation | Completed within the evaluated scope |
 | Scientific documentation | Completed |
-| Formal Phase 5 closure | Pending final user approval |
+| Formal Phase 5 closure | Approved and closed on 2026-12-08 |
 | Final ROI margin | Pending Phase 6 |
 | Actual experimental training | Not started |
 
@@ -31,6 +33,7 @@ The user reported successful manual local runs of the 65- and 82-definition regr
 - [x] Phase 5 architecture and native-shape batching implemented for A1–B2, with the common Grad-CAM target and slice-weighted accumulation. [Architecture and parameter counts](analytics/phase_5_architecture_validation.md#architecture)
 - [x] Phase 5 partition-aware verification implemented and manually validated. The saved development run kept independent test files closed and established feasibility for all three ROI margins within the assessed scope. [Integrity and ROI evidence](analytics/phase_5_architecture_validation.md#partition-aware-integrity-verification)
 - [x] Phase 5 local regression and GPU validation recorded. The executed Colab notebook preserves the four synthetic smoke results, the targeted CUDA result and the effective batch size 16 experiment. [Local regression](analytics/phase_5_architecture_validation.md#manual-runtime-checks) · [GPU validation](analytics/phase_5_architecture_validation.md#google-colab-environment-and-gpu-smoke-tests)
+- [x] Phase 5 — Technical Architecture formally approved and closed by the user on 2026-12-08 within the evaluated scope. [Acceptance checklist](analytics/phase_5_architecture_validation.md#phase-5-acceptance-checklist)
 
 ## Phase 4.1 findings
 
@@ -55,7 +58,7 @@ Use the accepted local files for all future patient, slice, and development-fold
 
 ## Next pending task
 
-- [ ] User reviews the finalized scientific documentation and formally approves Phase 5 closure. Phase 6 remains pending explicit approval to transition. [Phase 5 acceptance checklist](analytics/phase_5_architecture_validation.md#phase-5-acceptance-checklist)
+- [ ] Define the common Phase 6 training protocol for A1, A2, B1 and B2 before implementation or training. [Phase 6 roadmap](provisional_roadmap.md#6-implementation-and-training--current-stage)
 
 ## Pending decisions
 

@@ -223,10 +223,12 @@ Date: 2026-12-08
 
 **2026-12-08 validation update.** The saved development feasibility run reported zero independent test files opened. The architecture's 256 × 256 compatibility check used synthetic input. Preserve the accepted partition and independent test reservation. Resolution invariance, resolution-related shortcuts and independent test-image behavior remain unevaluated. [Development integrity and isolation](analytics/phase_5_architecture_validation.md#partition-aware-integrity-verification) · [Native dimensions](analytics/phase_5_architecture_validation.md#native-dimension-compatibility)
 
-## Open Phase 5 verification and decisions
+## Phase 5 closure and Phase 6 entry
+
+The user formally approved and closed Phase 5 — Technical Architecture on 2026-12-08 within the evaluated scope. Phase 6 — Implementation and Training is now active. Its first task is to define the common training protocol for A1, A2, B1 and B2. [Phase 5 acceptance checklist](analytics/phase_5_architecture_validation.md#phase-5-acceptance-checklist) · [Phase 6 roadmap](provisional_roadmap.md#6-implementation-and-training--current-stage)
 
 - Technical validation is complete within the evaluated scope. The user reported successful local regression for the 65- and 82-definition suites, with exact pass and skip counts and durations unavailable. Saved evidence covers development integrity and ROI feasibility, four GPU smoke tests, the targeted CUDA test and synthetic GPU accumulation. [Phase 5 acceptance checklist](analytics/phase_5_architecture_validation.md#phase-5-acceptance-checklist)
-- Formal Phase 5 closure awaits the user's review and approval. The final shared B1/B2 margin, training policies and training-engine integration remain Phase 6 work. [Remaining Phase 6 decisions](analytics/phase_5_architecture_validation.md#remaining-phase-6-decisions)
+- The final shared B1/B2 margin, training policies and training-engine integration remain Phase 6 work. [Remaining Phase 6 decisions](analytics/phase_5_architecture_validation.md#remaining-phase-6-decisions)
 - The project still needs to address resolution-related shortcut risk under the accepted native-dimension and independent test policies. [DEC-020](#dec-020--resolution-and-independent-test-isolation)
 
 ## Decision recording rules

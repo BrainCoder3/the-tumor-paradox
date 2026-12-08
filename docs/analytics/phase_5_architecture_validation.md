@@ -2,7 +2,7 @@
 
 ## Executive summary
 
-The user approved the PyTorch architecture on 2026-12-08. The four classifiers, native-shape batching, gradient accumulation and development-scoped integrity verification are implemented. The planned Phase 5 technical validation is complete within the evaluated scope. Formal closure awaits the user's approval.
+The user approved the PyTorch architecture and formally closed Phase 5 — Technical Architecture on 2026-12-08. The four classifiers, native-shape batching, gradient accumulation and development-scoped integrity verification are implemented. The planned Phase 5 technical validation is complete within the evaluated scope. Phase 6 begins with definition of the common training protocol. [Project state](../PROJECT_STATE.md#current-phase)
 
 The saved development run verified 2,445 MRI files from 186 development patients and reported zero independent test files opened. At the three candidate ROI margins, 7,779 crop evaluations produced no empty or undersized crops, and all 48 representative forward checks passed. The saved Tesla T4 notebook shows that all four configurations passed forward/backward checks and processed a synthetic effective batch of 16 slices. The user reported successful local execution of the 65- and 82-definition regression suites. Exact local pass and skip counts and durations are unavailable. [Saved ROI output](../../phase_5_roi_feasibility.txt) · [Executed GPU notebook](../../notbooks/phase_5_gpu_validation.ipynb)
 
@@ -237,7 +237,7 @@ The split metadata fingerprint covers the accepted inventory metadata. The basel
 
 ## Remaining Phase 6 decisions
 
-Keep 20%, 30% and 40% as candidates. The closure brief specifies `fold_1` as the predetermined pilot validation fold. The earlier DEC-011 entry described Fold 1 as provisional. The validation procedure already excluded `fold_1` from augmentation sampling. Pilot execution remains pending approval to begin Phase 6. [DEC-011](../DECISIONS.md#dec-011--tumor-roi-extraction-and-margin-selection)
+Keep 20%, 30% and 40% as candidates. The closure brief specifies `fold_1` as the predetermined pilot validation fold. The earlier DEC-011 entry described Fold 1 as provisional. The validation procedure already excluded `fold_1` from augmentation sampling. Pilot execution follows definition and implementation of the common training protocol. [DEC-011](../DECISIONS.md#dec-011--tumor-roi-extraction-and-margin-selection)
 
 For each margin, use the other four accepted development folds for limited-budget B1 and B2 pilots, with comparable training conditions, budgets and seeds. Select the common margin maximizing `(MacroF1_B1(margin) + MacroF1_B2(margin)) / 2` on the patient-level validation metric. Resolve an exact tie by choosing the smaller feasible margin and freeze one margin for both ROI configurations before the primary experiments. Keep independent test data outside all selection. Pilot budget, optimizer, learning rate, scheduling, checkpoint policy and real-run verification of effective batch size 16 remain Phase 6 work. [Decision log](../DECISIONS.md#dec-011--tumor-roi-extraction-and-margin-selection)
 
@@ -249,6 +249,6 @@ For each margin, use the other four accepted development folds for limited-budge
 - [x] Development-scope integrity and all three ROI candidates validated within the evaluated scope.
 - [x] All four CUDA smoke tests, the Grad-CAM target test, and synthetic effective batch size 16 verified from saved outputs.
 - [x] Scientific report and evidence references finalized.
-- [ ] User reviews and formally approves Phase 5 closure.
+- [x] User formally approved and closed Phase 5 on 2026-12-08.
 
 The final ROI margin remains pending Phase 6. Experimental training has yet to start.
