@@ -4,9 +4,17 @@
 
 Phase 5 — Technical Architecture is the active phase. The user closed and approved Phase 4 — Experimental Methodology within the validated scope on 2026-12-08, after confirming the complete manual regression run passed. The closure covers the accepted cohort and partitions, development-scope preprocessing validation, and synthetic runtime verification of the evaluation infrastructure. Independent test-image behavior and model performance remain unverified. [Roadmap](provisional_roadmap.md#5-technical-architecture--current-stage) · [Phase 4.5 verification record](analytics/phase_4_5_evaluation_methodology.md#manual-runtime-verification)
 
-The user approved the Phase 5 architecture design on 2026-12-08. The model factory, shared CNN design, AAP and SPP, native-shape collation, gradient accumulation and validation infrastructure are implemented. The user manually ran the previous 65-case regression suite and reported that it passed. Exact pass and skip counts are unavailable. [Phase 5 architecture and validation](analytics/phase_5_architecture_validation.md)
+| Phase 5 item | Status |
+|---|---|
+| Architecture | Approved on 2026-12-08 |
+| Implementation | Completed |
+| Technical validation | Completed within the evaluated scope |
+| Scientific documentation | Completed |
+| Formal Phase 5 closure | Pending final user approval |
+| Final ROI margin | Pending Phase 6 |
+| Actual experimental training | Not started |
 
-The user approved partition-aware integrity verification on 2026-12-08. The development scope is implemented in the integrity utility and preprocessing pipeline, and the ROI feasibility entry point requires it. The new tests, real development assessment and CUDA validation await manual execution. The final ROI margin remains pending Phase 6 selection and Phase 5 closure remains pending user approval. [DEC-014](DECISIONS.md#dec-014--dataset-integrity-and-reproducible-execution) · [DEC-020](DECISIONS.md#dec-020--resolution-and-independent-test-isolation)
+The user reported successful manual local runs of the 65- and 82-definition regression suites. Exact local passed and skipped counts and durations are unavailable. Saved evidence records development integrity and ROI feasibility, four CUDA smoke tests, the Grad-CAM target test and synthetic effective batch size 16. [Phase 5 validation report](analytics/phase_5_architecture_validation.md) · [Acceptance checklist](analytics/phase_5_architecture_validation.md#phase-5-acceptance-checklist)
 
 ## Completed
 
@@ -20,6 +28,9 @@ The user approved partition-aware integrity verification on 2026-12-08. The deve
 - [x] Created the real integrity baseline for 3,064 MRI files from 233 patients. The saved dataset content SHA-256 is `5aa7dfce802eeead68878fe6fd2bec7824652bcb1a9c5209789ec5d0b29e9d01`. [`Data/dataset_integrity.json`](../Data/dataset_integrity.json)
 - [x] Phase 4.4 — Implemented the preprocessing pipeline, manually executed the validation notebook, reviewed the analytical report, and approved preprocessing within the evaluated development scope. The earlier manual run covered 29 tests across dataset integrity and preprocessing. [Phase 4.4 analytical report](analytics/phase_4_4_preprocessing_validation_report.md) · [Preprocessing decision](DECISIONS.md#dec-015--preprocessing-and-training-augmentation)
 - [x] Phase 4.5 — Approved the evaluation methodology on 2026-12-07 and implemented the framework-independent evaluation infrastructure. Static compilation under Python 3.12.16 and exact-byte split manifest hash checks passed. Following the argmax test fixture correction, the user confirmed that all **48 tests passed** in the complete manual regression suite (10 dataset integrity, 19 preprocessing, 19 evaluation). [Evaluation methodology and fixture correction](analytics/phase_4_5_evaluation_methodology.md#manual-runtime-verification)
+- [x] Phase 5 architecture and native-shape batching implemented for A1–B2, with the common Grad-CAM target and slice-weighted accumulation. [Architecture and parameter counts](analytics/phase_5_architecture_validation.md#architecture)
+- [x] Phase 5 partition-aware verification implemented and manually validated. The saved development run kept independent test files closed and established feasibility for all three ROI margins within the assessed scope. [Integrity and ROI evidence](analytics/phase_5_architecture_validation.md#partition-aware-integrity-verification)
+- [x] Phase 5 local regression and GPU validation recorded. The executed Colab notebook preserves the four synthetic smoke results, the targeted CUDA result and the effective batch size 16 experiment. [Local regression](analytics/phase_5_architecture_validation.md#manual-runtime-checks) · [GPU validation](analytics/phase_5_architecture_validation.md#google-colab-environment-and-gpu-smoke-tests)
 
 ## Phase 4.1 findings
 
@@ -44,13 +55,12 @@ Use the accepted local files for all future patient, slice, and development-fold
 
 ## Next pending task
 
-- [ ] Manually run the expanded 82-case synthetic regression suite and record passed and skipped counts. Record CUDA validation separately. [Manual runtime checks](analytics/phase_5_architecture_validation.md#manual-runtime-checks)
-- [ ] Manually initialize the development-verified pipeline and run real development ROI feasibility with independent test files closed. [Development feasibility procedure](analytics/phase_5_architecture_validation.md#development-only-roi-feasibility)
+- [ ] User reviews the finalized scientific documentation and formally approves Phase 5 closure. Phase 6 remains pending explicit approval to transition. [Phase 5 acceptance checklist](analytics/phase_5_architecture_validation.md#phase-5-acceptance-checklist)
 
 ## Pending decisions
 
-- Review feasibility evidence for the 20%, 30% and 40% ROI candidates after the manual assessment.
-- Final shared B1/B2 ROI margin after Phase 6 pilots under the approved selection protocol. [ROI extraction decision](DECISIONS.md#dec-011--tumor-roi-extraction-and-margin-selection)
+- Final shared B1/B2 ROI margin after the Phase 6 development pilots. Retain 20%, 30% and 40% as candidates and use the predetermined `fold_1` validation split. [ROI extraction decision](DECISIONS.md#dec-011--tumor-roi-extraction-and-margin-selection)
+- Pilot budget, optimizer, learning rate, scheduling, checkpoint selection and real training feasibility at the initial effective batch size of 16. [Remaining Phase 6 decisions](analytics/phase_5_architecture_validation.md#remaining-phase-6-decisions)
 - How to assess resolution-related shortcut risk under the approved native-dimension and held-out test policies. [Resolution decision](DECISIONS.md#dec-020--resolution-and-independent-test-isolation)
 
 ## Working environment

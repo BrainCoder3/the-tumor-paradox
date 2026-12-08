@@ -42,15 +42,19 @@ Updated: 2026-12-02
 
 ## DEC-006 — Deep learning framework
 
-Status: Accepted on 2026-12-08.
+Status: Accepted on 2026-12-08. CPU and CUDA compatibility validated within the recorded scope.
 
 Use PyTorch for model development, CPU architecture validation and future authorized Colab GPU training. Keep the existing preprocessing and evaluation infrastructure framework-independent. PyTorch is the only essential new deep-learning dependency. [Phase 5 architecture and validation](analytics/phase_5_architecture_validation.md)
 
+**2026-12-08 validation update.** The user reported successful local regression on PyTorch 2.15.0+cpu. The executed Colab notebook records successful synthetic CUDA validation on PyTorch 2.11.0+cu130 and a Tesla T4. Retain both environment records because the Python and PyTorch versions differ. [Local regression](analytics/phase_5_architecture_validation.md#manual-runtime-checks) · [Colab validation](analytics/phase_5_architecture_validation.md#google-colab-environment-and-gpu-smoke-tests)
+
 ## DEC-007 — CNN architecture
 
-Status: Accepted on 2026-12-08. Implementation available. Runtime verification pending.
+Status: Accepted on 2026-12-08. Implemented and validated within the evaluated scope.
 
 Use one custom 2D CNN backbone design, with separately instantiated weights and training from scratch for A1, A2, B1 and B2. Four two-convolution blocks progress from 1 input channel through 16, 32, 64 and 128 channels. The first convolutions of blocks 1–3 use stride 2. All other convolutions use stride 1. Each convolution uses a 3 × 3 kernel, internal padding 1, dilation 1 and no bias, followed by eight-group affine GroupNorm and ReLU. Use default PyTorch initialization. The model exposes the final block output for Grad-CAM and returns three raw logits from the natural linear head in DEC-010. [Architecture specification and counts](analytics/phase_5_architecture_validation.md#architecture)
+
+**2026-12-08 validation update.** The four synthetic CUDA smoke tests passed and the targeted CUDA test verified gradient propagation to the final block immediately before pooling. Model-dependent attribution remains deferred under DEC-018. [CUDA and Grad-CAM target validation](analytics/phase_5_architecture_validation.md#cuda-and-grad-cam-target-validation)
 
 ## DEC-008 — Location for scientific analysis reports
 
@@ -64,7 +68,7 @@ The Phase 3 report and its figures are already grouped in a phase-specific direc
 
 ## DEC-009 — Variable spatial input dimensions
 
-Status: Accepted for native input dimensions and architecture design. Runtime feasibility remains pending.
+Status: Accepted. Native-shape compatibility and synthetic accumulation feasibility validated within the evaluated scope.
 
 The original direction was to investigate CNNs accepting variable spatial dimensions through Adaptive Average Pooling (AAP) and Spatial Pyramid Pooling (SPP). The Phase 4 closure confirms native whole MRI and tumor ROI dimensions as a requirement for the four configurations.
 
@@ -76,7 +80,9 @@ Date: 2026-12-02
 
 **2026-12-08 update.** Carry these feasibility requirements into Phase 5 across the three approved ROI candidates. Assess feasibility using development data and synthetic shape checks. Keep independent test images isolated from architecture and methodology selection. [ROI margin decision](#dec-011--tumor-roi-extraction-and-margin-selection) · [Resolution and held-out policy](#dec-020--resolution-and-independent-test-isolation)
 
-The approved design downsamples by a factor of 8 with ceiling division. AAP uses a 1 × 1 adaptive average descriptor. SPP concatenates adaptive average descriptors in the order 1 × 1, then 2 × 2. Report 1 × 1 as the theoretical native minimum pending runtime checking, and use 9 pixels per axis as the proposed practical minimum for both pooling alternatives. Keep undersized samples visible in feasibility reports. Native-shape collation keeps manifest order and stacks compatible adjacent samples. Accumulate unweighted slice cross-entropy over an initial effective batch of 16 slices subject to GPU feasibility, dividing by actual slice count for incomplete windows. [Phase 5 validation design](analytics/phase_5_architecture_validation.md)
+The approved design downsamples by a factor of 8 with ceiling division. AAP uses a 1 × 1 adaptive average descriptor. SPP concatenates adaptive average descriptors in the order 1 × 1, then 2 × 2. Keep undersized samples visible in feasibility reports. Native-shape collation keeps manifest order and stacks compatible adjacent samples. Accumulate unweighted slice cross-entropy over an initial effective batch of 16 slices, dividing by actual slice count for incomplete windows. [Phase 5 validation design](analytics/phase_5_architecture_validation.md)
+
+**2026-12-08 validation update.** The synthetic suite includes the mathematical 1 × 1 input minimum. Keep nine pixels per axis as the practical minimum. All assessed development ROI crops exceeded it. The synthetic T4 experiment supported an effective batch of 16 for A1–B2. Retain 16 as the initial Phase 6 choice, subject to real training feasibility. [Development ROI feasibility](analytics/phase_5_architecture_validation.md#development-only-roi-feasibility) · [GPU accumulation](analytics/phase_5_architecture_validation.md#effective-batch-size-and-gpu-memory)
 
 ## DEC-010 — Whole-MRI and tumor-ROI pooling comparison
 
@@ -95,9 +101,11 @@ Use the same CNN backbone architecture for all four models and train each indepe
 
 Updated: 2026-12-02
 
+**2026-12-08 validation update.** The saved CUDA smoke test verified 294,099 trainable parameters for A1/B1 and 295,635 for A2/B2. The approved natural heads were retained. The pooling comparison and any performance interpretation await the experimental runs. [Model construction and counts](analytics/phase_5_architecture_validation.md#model-construction-and-parameter-counts)
+
 ## DEC-011 — Tumor ROI extraction and margin selection
 
-Status: Accepted for native ROI extraction, the candidate set and the Phase 6 selection protocol. Final margin pending.
+Status: Accepted for native ROI extraction, the candidate set and the Phase 6 selection protocol. All three candidates passed Phase 5 feasibility within the evaluated development scope. Final margin pending.
 
 Use the expert tumor mask to define a native rectangular bounding box. Expand it with a relative margin proportional to its width and height, clip the bounds to the image frame, and retain native pixels. The expert-annotated ROI experiment assumes tumor localization is available at inference time. [Native-dimension decision](#dec-009--variable-spatial-input-dimensions) · [Phase 4.1 validation report](analytics/phase_4_1/report.md#interpretation-and-evidence)
 
@@ -106,6 +114,8 @@ The original 2026-12-02 decision accepted the crop design, left the candidate pe
 **2026-12-08 update.** Retain all architecturally feasible margins for Phase 6 pilots. Use one predetermined accepted development validation fold, provisionally Fold 1. The authoritative manifests identify it as `fold_1`. Train limited-budget B1 and B2 pilots for each feasible margin on the other four development folds, with identical budgets, seeds and partitions and comparable training conditions. Choose the common margin that maximizes the mean of B1 and B2 patient-level Macro F1. For an exact tie, choose the smaller feasible margin. Freeze this margin for both ROI configurations before the primary experiments. Exact budgets, optimizer and checkpoint selection remain Phase 6 decisions. One fold can favor a margin specific to its patients or pilot conditions. Subsequent development estimates that reuse selection data are dependent on that selection. [Development feasibility protocol](analytics/phase_5_architecture_validation.md#development-only-roi-feasibility)
 
 Date: 2026-12-02. Updated: 2026-12-08.
+
+**2026-12-08 closure-preparation update.** Carry all three margins into Phase 6. The user specifies `fold_1` as the predetermined pilot validation fold in the closure brief, clarifying the provisional wording above. Retain the approved patient-level scoring rule, exact-tie rule and shared B1/B2 margin. Pilot execution and final selection remain pending. [Saved feasibility results and pilot protocol](analytics/phase_5_architecture_validation.md#remaining-phase-6-decisions)
 
 ## DEC-012 — H6 on spatial feature representation
 
@@ -145,7 +155,9 @@ Date: 2026-12-03
 
 Update dated 2026-12-08. The user approved partition-aware integrity verification for Phase 5 under [DEC-020](#dec-020--resolution-and-independent-test-isolation). Use `verify_baseline(project_root, scope="development")` and `PreprocessingPipeline(project_root, verification_scope="development")` for development workflows that require independent test files to stay closed. Development verification checks the exact bytes of all three manifests, the accepted candidate fingerprint, partition coverage and patient isolation, and the saved aggregate against its canonical inventory. It checks each development file's size and SHA-256 against its original record and checks the held-out inventory using filesystem metadata. The saved aggregate still identifies the immutable full baseline. Current held-out bytes are unverified in this scope.
 
-The development pipeline uses the verified manifest snapshot and permits only verified development records through raw and processed loading. The default full scope remains available for authorized workflows that require all MRI contents to be verified. Verification failures stop preprocessing in either scope. Implementation is in place. The new synthetic tests and real development feasibility assessment await manual execution. [Phase 5 verification status and procedure](analytics/phase_5_architecture_validation.md#manual-runtime-checks)
+The development pipeline uses the verified manifest snapshot and permits only verified development records through raw and processed loading. The default full scope remains available for authorized workflows that require all MRI contents to be verified. Verification failures stop preprocessing in either scope.
+
+**2026-12-08 validation update.** The user reported a successful expanded local regression run that included the partition-aware tests. The saved manual development run verified 2,445 MRI files from 186 patients and opened zero independent test files. The run checked the aggregate against the canonical saved inventory. Held-out MRI contents remain unverified in Phase 5. [Local regression](analytics/phase_5_architecture_validation.md#manual-runtime-checks) · [Development integrity results](analytics/phase_5_architecture_validation.md#partition-aware-integrity-verification)
 
 ## DEC-015 — Preprocessing and training augmentation
 
@@ -209,12 +221,13 @@ Record image resolution as a potential confounder and shortcut signal. All 256 �
 
 Date: 2026-12-08
 
+**2026-12-08 validation update.** The saved development feasibility run reported zero independent test files opened. The architecture's 256 × 256 compatibility check used synthetic input. Preserve the accepted partition and independent test reservation. Resolution invariance, resolution-related shortcuts and independent test-image behavior remain unevaluated. [Development integrity and isolation](analytics/phase_5_architecture_validation.md#partition-aware-integrity-verification) · [Native dimensions](analytics/phase_5_architecture_validation.md#native-dimension-compatibility)
+
 ## Open Phase 5 verification and decisions
 
-- The user reported that the previous 65-case regression suite passed. Exact pass and skip counts are unavailable. The expanded regression and CUDA validation await manual execution. [Manual runtime checks](analytics/phase_5_architecture_validation.md#manual-runtime-checks)
-- The approved development verification route is implemented. Real development ROI feasibility awaits manual execution. [Development feasibility procedure](analytics/phase_5_architecture_validation.md#development-only-roi-feasibility)
-- Phase 5 closure by the user and the final shared B1/B2 margin in Phase 6 under DEC-011.
-- How to assess resolution-related shortcut risk under the native-dimension and held-out test policies.
+- Technical validation is complete within the evaluated scope. The user reported successful local regression for the 65- and 82-definition suites, with exact pass and skip counts and durations unavailable. Saved evidence covers development integrity and ROI feasibility, four GPU smoke tests, the targeted CUDA test and synthetic GPU accumulation. [Phase 5 acceptance checklist](analytics/phase_5_architecture_validation.md#phase-5-acceptance-checklist)
+- Formal Phase 5 closure awaits the user's review and approval. The final shared B1/B2 margin, training policies and training-engine integration remain Phase 6 work. [Remaining Phase 6 decisions](analytics/phase_5_architecture_validation.md#remaining-phase-6-decisions)
+- The project still needs to address resolution-related shortcut risk under the accepted native-dimension and independent test policies. [DEC-020](#dec-020--resolution-and-independent-test-isolation)
 
 ## Decision recording rules
 
