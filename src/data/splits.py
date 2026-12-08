@@ -1,6 +1,7 @@
 """Select patient-isolated subsets from the authoritative Phase 4.3 manifests."""
 
 import csv
+import io
 import json
 import re
 from collections import Counter
@@ -8,7 +9,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from dataset_integrity import CSV_COLUMNS, IntegrityError, IntegritySummary
+from dataset_integrity import (
+    CSV_COLUMNS, DevelopmentIntegritySummary, IntegrityError, IntegritySummary,
+    validate_partition_folds,
+)
 
 from .loader import CLASS_NAMES
 
@@ -54,8 +58,8 @@ class Partitions:
                 for name, rows in partitions.items()}
 
 
-def _rows(data_dir: Path, name: str) -> list[dict[str, str]]:
-    with (data_dir / name).open(encoding="utf-8", newline="") as stream:
+def _rows(manifest_bytes, name: str) -> list[dict[str, str]]:
+    with io.StringIO(manifest_bytes(name).decode("utf-8"), newline="") as stream:
         reader = csv.DictReader(stream, strict=True)
         if tuple(reader.fieldnames or ()) != CSV_COLUMNS[name]:
             raise IntegrityError(f"Unexpected columns in {name}.")
@@ -68,32 +72,26 @@ def _rows(data_dir: Path, name: str) -> list[dict[str, str]]:
 def read_verified_partitions(root: Path, verification: IntegritySummary) -> Partitions:
     """Resolve patients and slice dimensions after a successful immutable baseline check."""
     data_dir = root / "Data"
-    try:
-        config = json.loads((data_dir / "split_config.json").read_bytes())
-        count = config["number_of_folds"]
-        if type(count) is not int or not 2 <= count <= verification.patients:
-            raise IntegrityError("The accepted split must define at least two valid development folds.")
-        folds = tuple(f"fold_{index}" for index in range(1, count + 1))
+    if isinstance(verification, DevelopmentIntegritySummary):
+        manifest_bytes = verification.manifest_bytes
+    else:
+        def manifest_bytes(name):
+            return (data_dir / name).read_bytes()
 
+    try:
+        config = json.loads(manifest_bytes("split_config.json"))
         patients = {}
-        for row in _rows(data_dir, "patient_splits.csv"):
-            pid, split, fold = row["patient_id"], row["split"], row["fold"]
+        for row in _rows(manifest_bytes, "patient_splits.csv"):
+            pid = row["patient_id"]
             if not pid or pid in patients or row["tumor_class"] not in CLASS_NAMES.values():
                 raise IntegrityError(f"Duplicate patient or invalid patient assignment for {pid!r}.")
-            if not ((split == "development" and fold in folds) or (split == "test" and fold == "")):
-                raise IntegrityError(f"Invalid cohort or fold for patient {pid!r}.")
             patients[pid] = row
-
-        stage_a = Counter(row["split"] for row in patients.values())
-        stage_b = Counter(row["fold"] for row in patients.values() if row["split"] == "development")
-        if (set(stage_a) != {"development", "test"} or set(stage_b) != set(folds)
-                or stage_a != config["stage_a_patient_counts"] or stage_b != config["stage_b_patient_counts"]):
-            raise IntegrityError("Patient assignments disagree with the accepted cohort or fold counts.")
+        folds = validate_partition_folds(config, patients)
 
         development, test = [], []
         slice_counts: Counter[str] = Counter()
         paths: set[str] = set()
-        for row in _rows(data_dir, "slice_splits.csv"):
+        for row in _rows(manifest_bytes, "slice_splits.csv"):
             path, pid = row["relative_path"], row["patient_id"]
             patient = patients.get(pid)
             if path in paths or patient is None or any(

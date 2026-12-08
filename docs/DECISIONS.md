@@ -143,6 +143,10 @@ Keep secure backups of the original dataset, including annotations, the three ac
 
 Date: 2026-12-03
 
+Update dated 2026-12-08. The user approved partition-aware integrity verification for Phase 5 under [DEC-020](#dec-020--resolution-and-independent-test-isolation). Use `verify_baseline(project_root, scope="development")` and `PreprocessingPipeline(project_root, verification_scope="development")` for development workflows that require independent test files to stay closed. Development verification checks the exact bytes of all three manifests, the accepted candidate fingerprint, partition coverage and patient isolation, and the saved aggregate against its canonical inventory. It checks each development file's size and SHA-256 against its original record and checks the held-out inventory using filesystem metadata. The saved aggregate still identifies the immutable full baseline. Current held-out bytes are unverified in this scope.
+
+The development pipeline uses the verified manifest snapshot and permits only verified development records through raw and processed loading. The default full scope remains available for authorized workflows that require all MRI contents to be verified. Verification failures stop preprocessing in either scope. Implementation is in place. The new synthetic tests and real development feasibility assessment await manual execution. [Phase 5 verification status and procedure](analytics/phase_5_architecture_validation.md#manual-runtime-checks)
+
 ## DEC-015 — Preprocessing and training augmentation
 
 Status: Accepted within the evaluated development scope.
@@ -207,8 +211,8 @@ Date: 2026-12-08
 
 ## Open Phase 5 verification and decisions
 
-- Manual synthetic regression and CPU/CUDA runtime checks.
-- An approved preprocessing verification route for development images that keeps independent test files closed, followed by ROI feasibility assessment. [Integrity conflict](analytics/phase_5_architecture_validation.md#development-only-roi-feasibility)
+- The user reported that the previous 65-case regression suite passed. Exact pass and skip counts are unavailable. The expanded regression and CUDA validation await manual execution. [Manual runtime checks](analytics/phase_5_architecture_validation.md#manual-runtime-checks)
+- The approved development verification route is implemented. Real development ROI feasibility awaits manual execution. [Development feasibility procedure](analytics/phase_5_architecture_validation.md#development-only-roi-feasibility)
 - Phase 5 closure by the user and the final shared B1/B2 margin in Phase 6 under DEC-011.
 - How to assess resolution-related shortcut risk under the native-dimension and held-out test policies.
 

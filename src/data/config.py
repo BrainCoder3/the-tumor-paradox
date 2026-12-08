@@ -67,10 +67,11 @@ def _range(value: object, field: str, low: float, high: float) -> tuple[float, f
     return lower, upper
 
 
-def load_config(path: Path) -> PreprocessingConfig:
+def load_config(path: Path, *, payload: bytes | None = None) -> PreprocessingConfig:
     """Validate schema v1 and fingerprint the exact JSON bytes used."""
     try:
-        payload = path.read_bytes()
+        if payload is None:
+            payload = path.read_bytes()
         document = json.loads(payload, object_pairs_hook=_unique_object)
     except (OSError, UnicodeError, json.JSONDecodeError) as error:
         raise ConfigurationError(f"Cannot read preprocessing configuration {path}: {error}") from error

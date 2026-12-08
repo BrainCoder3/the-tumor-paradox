@@ -12,7 +12,7 @@ from unittest.mock import patch
 import h5py
 import numpy as np
 
-from dataset_integrity import IntegrityError, create_baseline, verify_baseline
+from dataset_integrity import BASELINE, IntegrityError, create_baseline, verify_baseline
 from src.data.augmentation import AugmentationParameters, apply_augmentation, sample_parameters, sample_seed
 from src.data.config import ConfigurationError, load_config
 from src.data.loader import CLASS_NAMES, SliceLoadError, load_mat_slice
@@ -271,9 +271,9 @@ class PipelineTests(unittest.TestCase):
         (self.data / "split_config.json").write_text(json.dumps(config), encoding="utf-8")
         self.integrity = create_baseline(self.root)
 
-    def pipeline(self, config_path=CONFIG_PATH):
+    def pipeline(self, config_path=CONFIG_PATH, **options):
         with patch("src.data.pipeline.EXPECTED_DATASET_SHA256", self.integrity.dataset_content_sha256):
-            return PreprocessingPipeline(self.root, config_path=config_path)
+            return PreprocessingPipeline(self.root, config_path=config_path, **options)
 
     def test_patient_isolation_fold_selection_and_development_coverage(self):
         pipeline = self.pipeline()
@@ -323,6 +323,116 @@ class PipelineTests(unittest.TestCase):
             stream.write(b"altered")
         with self.assertRaisesRegex(IntegrityError, "MRI SHA-256 mismatch"):
             self.pipeline()
+
+    def test_development_pipeline_preserves_fold_views_and_native_preprocessing(self):
+        full = self.pipeline()
+        expected_held_out = self.data / "raw" / "synthetic" / "5.mat"
+        references = []
+        for fold in full.folds:
+            for subset in ("train", "validation"):
+                for inputs in ({}, {"input_kind": "roi", "margin_percent": 30}):
+                    options = dict(fold=fold, augment=False, **inputs)
+                    view = full.dataset(subset, **options)
+                    references.append((subset, options, view.records, view[0].image))
+
+        original_open = Path.open
+        original_hdf5 = h5py.File
+
+        def guard_path(path, *args, **kwargs):
+            self.assertNotEqual(path.resolve(), expected_held_out)
+            return original_open(path, *args, **kwargs)
+
+        def guard_decoder(stream, mode):
+            self.assertNotIsInstance(stream, Path)
+            self.assertNotEqual(stream.name, expected_held_out.name)
+            return original_hdf5(stream, mode)
+
+        with patch.object(Path, "open", guard_path), patch("h5py.File", side_effect=guard_decoder):
+            development = self.pipeline(verification_scope="development")
+            self.assertEqual(development.partition_summary(), full.partition_summary())
+            for subset, options, records, expected_image in references:
+                actual = development.dataset(subset, **options)
+                self.assertEqual(actual.records, records)
+                sample = actual[0]
+                self.assertEqual(sample.metadata.sample_id, records[0].sample_id)
+                self.assertEqual(sample.metadata.patient_id, records[0].patient_id)
+                self.assertEqual(sample.metadata.original_shape, records[0].shape)
+                self.assertEqual(actual.load_raw(0).image.shape, records[0].shape)
+                np.testing.assert_array_equal(sample.image, expected_image)
+
+    def test_development_pipeline_rejects_test_views_and_direct_or_forged_requests(self):
+        held_out = self.pipeline().dataset("test").records[0]
+        pipeline = self.pipeline(verification_scope="development")
+        view = pipeline.dataset("development")
+        with patch("h5py.File", side_effect=AssertionError("A rejected record reached HDF5")) as decode:
+            with self.assertRaisesRegex(IntegrityError, "test views require full verification"):
+                pipeline.dataset("test")
+            for record in (held_out, replace(held_out, split="development", fold="fold_1"),
+                           replace(view.records[0], patient_id=held_out.patient_id)):
+                with self.subTest(record=record):
+                    forged_view = replace(view, records=(record,))
+                    with self.assertRaisesRegex(IntegrityError, "outside the verified development records"):
+                        pipeline._load(record, include_mask=False)
+                    with self.assertRaisesRegex(IntegrityError, "outside the verified development records"):
+                        forged_view.load_raw(0)
+                    with self.assertRaisesRegex(IntegrityError, "outside the verified development records"):
+                        forged_view[0]
+            decode.assert_not_called()
+
+    def test_development_pipeline_rejects_path_redirection_after_verification(self):
+        mri_root = self.data / "raw" / "synthetic"
+        path, held_out, backup = (mri_root / name for name in ("1.mat", "5.mat", "backup"))
+        for redirect, issue in (
+            (path.symlink_to, "regular file"), (path.hardlink_to, "hard link"),
+            (lambda source: source.rename(path), "changed since verification"),
+        ):
+            with self.subTest(issue=issue):
+                pipeline = self.pipeline(verification_scope="development")
+                view = pipeline.dataset("development")
+                path.rename(backup)
+                redirect(held_out)
+                try:
+                    with patch("h5py.File") as decode, self.assertRaisesRegex(IntegrityError, issue):
+                        view.load_raw(0)
+                    decode.assert_not_called()
+                finally:
+                    if held_out.exists():
+                        path.unlink()
+                    else:
+                        path.rename(held_out)
+                    backup.rename(path)
+
+    def test_development_pipeline_uses_verified_manifest_snapshot(self):
+        slice_manifest = self.data / "slice_splits.csv"
+
+        def change_manifest_after_verification(*args, **kwargs):
+            verification = verify_baseline(*args, **kwargs)
+            slice_manifest.write_bytes(b"rows replaced after verification")
+            return verification
+
+        with patch("src.data.pipeline.verify_baseline", side_effect=change_manifest_after_verification):
+            pipeline = self.pipeline(verification_scope="development")
+        self.assertEqual(len(pipeline.dataset("development")), 4)
+        self.assertEqual(pipeline.dataset("development").load_raw(0).patient_id, "001")
+
+    def test_development_decoder_rejects_hdf5_external_links(self):
+        path = self.data / "raw" / "synthetic" / "1.mat"
+        with h5py.File(path, "r+") as handle:
+            del handle["cjdata/image"]
+            handle["cjdata/image"] = h5py.ExternalLink("5.mat", "/cjdata/image")
+        (self.root / BASELINE).unlink()
+        self.integrity = create_baseline(self.root)
+        pipeline = self.pipeline(verification_scope="development")
+        with self.assertRaisesRegex(SliceLoadError, "must point to an object in the same MRI file"):
+            pipeline.dataset("development").load_raw(0)
+
+    def test_development_pipeline_rejects_held_out_file_as_config(self):
+        held_out = self.data / "raw" / "synthetic" / "5.mat"
+        alias = self.root / "redirection.json"
+        alias.hardlink_to(held_out)
+        for path, issue in ((held_out, "requires a JSON config"), (alias, "hard link")):
+            with self.subTest(path=path), self.assertRaisesRegex(IntegrityError, issue):
+                self.pipeline(config_path=path, verification_scope="development")
 
     def test_matching_whole_roi_realizations_and_separate_metadata(self):
         config_path = self.root / "forced_augmentations.json"

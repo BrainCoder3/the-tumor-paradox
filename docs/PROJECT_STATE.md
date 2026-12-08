@@ -4,7 +4,9 @@
 
 Phase 5 — Technical Architecture is the active phase. The user closed and approved Phase 4 — Experimental Methodology within the validated scope on 2026-12-08, after confirming the complete manual regression run passed. The closure covers the accepted cohort and partitions, development-scope preprocessing validation, and synthetic runtime verification of the evaluation infrastructure. Independent test-image behavior and model performance remain unverified. [Roadmap](provisional_roadmap.md#5-technical-architecture--current-stage) · [Phase 4.5 verification record](analytics/phase_4_5_evaluation_methodology.md#manual-runtime-verification)
 
-The user approved the Phase 5 architecture design on 2026-12-08. The model factory, shared CNN design, AAP and SPP, native-shape collation, gradient accumulation and validation infrastructure are implemented. Runtime verification is pending manual execution. The final ROI margin remains pending Phase 6 selection and Phase 5 closure remains pending user approval. [Phase 5 architecture and validation](analytics/phase_5_architecture_validation.md)
+The user approved the Phase 5 architecture design on 2026-12-08. The model factory, shared CNN design, AAP and SPP, native-shape collation, gradient accumulation and validation infrastructure are implemented. The user manually ran the previous 65-case regression suite and reported that it passed. Exact pass and skip counts are unavailable. [Phase 5 architecture and validation](analytics/phase_5_architecture_validation.md)
+
+The user approved partition-aware integrity verification on 2026-12-08. The development scope is implemented in the integrity utility and preprocessing pipeline, and the ROI feasibility entry point requires it. The new tests, real development assessment and CUDA validation await manual execution. The final ROI margin remains pending Phase 6 selection and Phase 5 closure remains pending user approval. [DEC-014](DECISIONS.md#dec-014--dataset-integrity-and-reproducible-execution) · [DEC-020](DECISIONS.md#dec-020--resolution-and-independent-test-isolation)
 
 ## Completed
 
@@ -42,12 +44,12 @@ Use the accepted local files for all future patient, slice, and development-fold
 
 ## Next pending task
 
-- [ ] Manually run the Phase 5 synthetic checks with the complete regression suite after PyTorch is available. Record CPU results and any CUDA result or skip. [Manual runtime checks](analytics/phase_5_architecture_validation.md#manual-runtime-checks)
-- [ ] Resolve the integrity scope conflict before running real development ROI feasibility. The current preprocessing constructor opens independent test files for the full baseline hash check. The assessment code requires a verified development-only session that keeps those files closed. [Development feasibility procedure](analytics/phase_5_architecture_validation.md#development-only-roi-feasibility)
+- [ ] Manually run the expanded 82-case synthetic regression suite and record passed and skipped counts. Record CUDA validation separately. [Manual runtime checks](analytics/phase_5_architecture_validation.md#manual-runtime-checks)
+- [ ] Manually initialize the development-verified pipeline and run real development ROI feasibility with independent test files closed. [Development feasibility procedure](analytics/phase_5_architecture_validation.md#development-only-roi-feasibility)
 
 ## Pending decisions
 
-- Development-only integrity route and review of feasibility for the 20%, 30% and 40% ROI candidates.
+- Review feasibility evidence for the 20%, 30% and 40% ROI candidates after the manual assessment.
 - Final shared B1/B2 ROI margin after Phase 6 pilots under the approved selection protocol. [ROI extraction decision](DECISIONS.md#dec-011--tumor-roi-extraction-and-margin-selection)
 - How to assess resolution-related shortcut risk under the approved native-dimension and held-out test policies. [Resolution decision](DECISIONS.md#dec-020--resolution-and-independent-test-isolation)
 

@@ -1,6 +1,6 @@
 # Phase 5 — Technical architecture and validation
 
-The user approved the design on 2026-12-08. The architecture, batching, and validation code are implemented. Runtime verification and Phase 5 closure are pending. Real development geometry assessment additionally requires a verified preprocessing session that keeps independent test files closed.
+The user approved the design on 2026-12-08. The architecture, batching, and validation code are implemented. The user reported that the previous 65-case regression suite passed. Exact pass and skip counts are unavailable. The user subsequently approved partition-aware verification, which is implemented. Manual execution of the new integrity tests and real development assessment, CUDA validation, and Phase 5 closure are pending. [DEC-014](../DECISIONS.md#dec-014--dataset-integrity-and-reproducible-execution)
 
 ## Architecture
 
@@ -66,15 +66,13 @@ Use identical sample order and corresponding augmentation draws for paired confi
 
 ## Manual runtime checks
 
-The repository `.venv` has Python 3.12.16, NumPy 2.5.5, SciPy 1.18.1 and h5py 3.16.0. PyTorch was absent at implementation. For local CPU validation, the repository's interpreter can use the official CPU wheel index. [PyTorch wheel installation](https://pytorch.org/get-started/previous-versions/)
+At initial architecture implementation, the repository `.venv` had Python 3.12.16, NumPy 2.5.5, SciPy 1.18.1 and h5py 3.16.0. The user subsequently reported installing PyTorch 2.15.0+cpu in that environment and confirmed local CUDA was unavailable. From the project root, run the expanded synthetic regression suite with the existing interpreter.
 
 ```bash
-uv pip install --python .venv/bin/python torch --index-url https://download.pytorch.org/whl/cpu
-.venv/bin/python -B -c 'import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())'
 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 .venv/bin/python -B -m unittest -v test_dataset_integrity test_preprocessing test_evaluation test_architecture
 ```
 
-The first three modules contain 10, 19 and 19 existing synthetic tests, respectively. `test_architecture` adds **17 cases** with subtests for model IDs and dimensions.
+The previous run covered 10 integrity, 19 preprocessing, 19 evaluation and 17 architecture cases. The expanded suite defines **82 cases**. It adds 10 integrity tests for scope, manifests, file fingerprints, inventory, and path isolation, six preprocessing tests for verified loading and unchanged development views, and one architecture test for the development-scope requirement. The original architecture cases cover the following behaviors.
 
 | Cases | Scope |
 |---:|---|
@@ -93,9 +91,10 @@ python -B -m unittest -v test_architecture.ModelTests.test_cuda_forward_and_back
 
 | Verification | Status |
 |---|---|
-| Runtime parameter counts, synthetic CPU shapes, pooling, gradients and full regression | Pending manual execution |
+| Previous synthetic regression | User reported success for the 65-case suite. Exact passed and skipped counts unavailable. |
+| Expanded synthetic regression with partition-aware integrity tests | Pending manual execution |
 | CUDA smoke and effective batch feasibility | Pending GPU availability and manual execution |
-| Development ROI feasibility | Pending an approved verification route and manual execution |
+| Real development verification and ROI feasibility | Approved route implemented. Pending manual execution. |
 | Final shared B1/B2 margin | Pending Phase 6 selection under DEC-011 |
 | Phase 5 closure | Pending user approval |
 
@@ -103,16 +102,26 @@ python -B -m unittest -v test_architecture.ModelTests.test_cuda_forward_and_back
 
 The three exact split manifest hashes match the saved integrity record. Their metadata identifies `fold_1` through `fold_5`, with 186 development patients and 2,445 development slices. `fold_1` has 38 patients and 500 slices. The other four folds contain 148 patients and 1,945 slices. These observations concern manifest metadata. Current MATLAB contents require a fresh verification before real preprocessing.
 
-[`PreprocessingPipeline(project_root)`](../../src/data/pipeline.py) calls [`verify_baseline(project_root)`](../../dataset_integrity.py), which opens and hashes the full MRI inventory, including all 619 independent test files. Selecting `dataset("development")` happens after this check. Phase 5 requires those files to stay closed. The assessment therefore accepts an already verified development-only preprocessing session. The current repository lacks a compatible session constructor. A development-scoped integrity route requires separate approval before this assessment can open real development files.
+The default [`PreprocessingPipeline(project_root)`](../../src/data/pipeline.py) still verifies all MRI contents before building a view. A development view selected from that default pipeline comes after the content check for all 619 independent test files. Phase 5 feasibility requires `verification_scope="development"`, which verifies the exact split manifests, the accepted candidate, partition membership and coverage, and the saved canonical inventory SHA-256 before hashing the development files only. [Integrity API](../../dataset_integrity.py) · [DEC-020](../DECISIONS.md#dec-020--resolution-and-independent-test-isolation)
 
-Once such a route is approved and available, start the `.venv` interpreter from the project root and obtain `pipeline` from that verified development-only route using the checked-in preprocessing config and no flip eligibility evidence. Then run the following in that interpreter.
+The filesystem inventory check still requires all manifest paths, including held-out paths, to exist as regular files and rejects unexpected MATLAB files and symbolic links within the MRI inventory. Held-out sizes and hashes are outside the check. The development pipeline loads only records from the verified manifest snapshot and checks path and file identity before MRI decoding. Its restriction applies at the application level. Operating-system permissions are managed separately. A custom development preprocessing config must be a regular JSON file outside `Data/raw` with a link-free path.
 
-```python
+Run the following from the project root with the checked-in preprocessing config and no flip eligibility evidence. The pipeline first prints the scope-specific verification result. The feasibility assessment reuses that session.
+
+```bash
+OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 .venv/bin/python -B - <<'PY'
+from pathlib import Path
 from pprint import pprint
 from src.architecture_validation import assess_development_roi_feasibility
+from src.data.pipeline import PreprocessingPipeline
 
+pipeline = PreprocessingPipeline(Path.cwd(), verification_scope="development")
+print(pipeline.integrity, flush=True)
 pprint(assess_development_roi_feasibility(pipeline), sort_dicts=False)
+PY
 ```
+
+Expected verification output for the accepted cohort includes 186 development patients, 2,445 development files verified, 47 independent test patients, and zero independent test MRI files opened. These are expected counts. A successful development run confirms the current development bytes against the saved baseline. The saved aggregate is checked from canonical baseline records, and the current held-out contents remain unverified.
 
 For each configured margin, the assessment inventories all unaugmented development crops. It samples one slice per `fold_1` training patient using NumPy PCG64 seeded from the approved config, then runs the actual preprocessing augmentation at epoch 0. It keeps manifest order and uses the same sampled slices and draws across margins. Each scope reports slice and patient coverage, axis and aspect-ratio quantiles, final grid counts, undersized slice dimensions and classes, and any empty crops. It retains the identity of each problematic slice. For each scope and margin it runs disposable CPU models at the smallest short axis, median crop area, largest crop area and greatest elongation, using synthetic tensors of the observed shapes. The report records each pooling path's forward check outcome or failure reason. Other grids are calculated analytically. The finite augmentation sample estimates observed feasibility for those draws. Continuous-angle safety, failures in rare shapes, and later training behavior require separate evidence.
 

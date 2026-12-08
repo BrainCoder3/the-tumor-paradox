@@ -6,7 +6,10 @@ from typing import Literal
 
 import numpy as np
 
-from dataset_integrity import IntegrityError, verify_baseline
+from dataset_integrity import (
+    DevelopmentIntegritySummary, IntegrityError, IntegritySummary, VerificationScope,
+    open_project_file_without_links, verify_baseline,
+)
 
 from .augmentation import AugmentationParameters, apply_augmentation, make_geometry, sample_parameters
 from .config import load_config
@@ -27,22 +30,43 @@ class PreprocessingPipeline:
     Optional horizontal_flip_evidence maps sample IDs to external evidence
     already reviewed for anatomical eligibility. The Cheng release supplies
     no such evidence. This setting must be shared across paired experiments.
+
+    Development scope restricts the pipeline's own file access. It is an
+    application-level restriction, with filesystem permissions managed separately.
     """
 
     def __init__(
         self, project_root: str | Path, *, config_path: Path | None = None,
         horizontal_flip_evidence: Mapping[str, str] | None = None,
+        verification_scope: VerificationScope = "full",
     ):
         self.project_root = Path(project_root).resolve()
-        self.config = load_config(config_path if config_path is not None
-                                  else self.project_root / "configs" / "preprocessing.json")
-        self.integrity = verify_baseline(self.project_root)
+        if config_path is None:
+            config_path = self.project_root / "configs" / "preprocessing.json"
+        if type(verification_scope) is str and verification_scope == "full":
+            self.config = load_config(config_path)
+            self._integrity = verify_baseline(self.project_root)
+        else:
+            self._integrity = verify_baseline(self.project_root, scope=verification_scope)
+            config_path = config_path.absolute()
+            if (config_path.suffix.lower() != ".json"
+                    or config_path.is_relative_to(self.project_root / "Data" / "raw")):
+                raise IntegrityError("Development preprocessing requires a JSON config outside Data/raw.")
+            anchor = Path(config_path.anchor)
+            with open_project_file_without_links(anchor, config_path.relative_to(anchor).as_posix()) as stream:
+                self.config = load_config(config_path, payload=stream.read())
         if self.integrity.dataset_content_sha256 != EXPECTED_DATASET_SHA256:
             raise IntegrityError("Verified dataset SHA-256 differs from the accepted Cheng content SHA-256.")
         self._partitions = read_verified_partitions(self.project_root, self.integrity)
+        if isinstance(self.integrity, DevelopmentIntegritySummary):
+            self._development_records = {row.sample_id: row for row in self._partitions.select("development")}
         self._flip_evidence = dict(horizontal_flip_evidence or {})
         if any(not isinstance(value, str) or not value.strip() for value in self._flip_evidence.values()):
             raise ValueError("Each horizontal flip evidence entry must identify an external source.")
+
+    @property
+    def integrity(self) -> IntegritySummary:
+        return self._integrity
 
     @property
     def folds(self) -> tuple[str, ...]:
@@ -61,6 +85,8 @@ class PreprocessingPipeline:
         Use augment=False for deterministic evaluation of a training subset.
         Validation, development inventory and explicit test views are deterministic.
         """
+        if self.integrity.scope == "development" and subset == "test":
+            raise IntegrityError("Independent test views require full verification.")
         records = self._partitions.select(subset, fold=fold)
         if input_kind == "roi":
             if type(margin_percent) is not int or margin_percent not in self.config.margins:
@@ -80,10 +106,15 @@ class PreprocessingPipeline:
         return PreprocessedDataset(self, records, subset, run_id, epoch, margin_percent)
 
     def _load(self, record: SliceRecord, *, include_mask: bool) -> RawSlice:
-        return load_mat_slice(
-            self.project_root / record.sample_id, include_mask=include_mask,
-            expected_patient=record.patient_id, expected_class=record.tumor_class, expected_shape=record.shape,
-        )
+        path = self.project_root / record.sample_id
+        options = dict(include_mask=include_mask, expected_patient=record.patient_id,
+                       expected_class=record.tumor_class, expected_shape=record.shape)
+        if isinstance(self.integrity, DevelopmentIntegritySummary):
+            if self._development_records.get(record.sample_id) != record:
+                raise IntegrityError(f"Sample is outside the verified development records: {record.sample_id!r}.")
+            with self.integrity.open_slice(record.sample_id) as stream:
+                return load_mat_slice(path, stream=stream, **options)
+        return load_mat_slice(path, **options)
 
     def _process(self, dataset: PreprocessedDataset, record: SliceRecord) -> ProcessedSample:
         raw = self._load(record, include_mask=dataset.margin_percent is not None)

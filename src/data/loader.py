@@ -1,7 +1,9 @@
 """Read the Cheng release's MATLAB 7.3 cjdata format in MATLAB row/column order."""
 
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
+from typing import BinaryIO
 
 import h5py
 import numpy as np
@@ -57,10 +59,24 @@ def decode_label(values: NDArray) -> int:
     return int(value)
 
 
-def _field(group: h5py.Group, name: str) -> h5py.Dataset:
-    dataset = group.get(name)
+def _member(group: h5py.Group, name: str, *, internal_only: bool):
+    if internal_only:
+        # The caller supplies a direct child name. Inspect the link before opening its target.
+        key = name.encode("ascii")
+        links = group.id.links
+        if not links.exists(key):
+            return None
+        if links.get_info(key).type != h5py.h5l.TYPE_HARD:
+            raise ValueError(f"HDF5 link {name!r} must point to an object in the same MRI file.")
+    return group.get(name)
+
+
+def _field(group: h5py.Group, name: str, *, internal_only: bool = False) -> h5py.Dataset:
+    dataset = _member(group, name, internal_only=internal_only)
     if not isinstance(dataset, h5py.Dataset) or dataset.shape is None:
         raise ValueError(f"Missing or invalid cjdata.{name} dataset.")
+    if internal_only and (dataset.external or dataset.is_virtual):
+        raise ValueError(f"cjdata.{name} must store its data inside the verified MRI file.")
     return dataset
 
 
@@ -77,25 +93,28 @@ def validate_binary_mask(values: NDArray, shape: tuple[int, int]) -> BinaryImage
 
 def load_mat_slice(
     path: Path, *, include_mask: bool, expected_patient: str, expected_class: str,
-    expected_shape: tuple[int, int],
+    expected_shape: tuple[int, int], stream: BinaryIO | None = None,
 ) -> RawSlice:
     """Read model pixels and manifest metadata, optionally decoding the expert mask.
 
     The HDF5 axes are transposed to restore the validated MATLAB row/column order.
     That storage correction supplies no evidence of anatomical axes.
+    A verified stream constrains HDF5 reads to that open file and its own objects.
     """
     try:
-        with h5py.File(path, "r") as handle:
-            group = handle.get("cjdata")
+        internal_only = stream is not None
+        read_field = partial(_field, internal_only=True) if internal_only else _field
+        with h5py.File(stream if internal_only else path, "r") as handle:
+            group = _member(handle, "cjdata", internal_only=internal_only)
             if not isinstance(group, h5py.Group):
                 raise ValueError("Expected a cjdata group.")
-            pid = _field(group, "PID")
+            pid = read_field(group, "PID")
             patient = decode_patient_id(np.asarray(pid[()]), pid.attrs.get("MATLAB_class"))
-            label = decode_label(np.asarray(_field(group, "label")[()]))
+            label = decode_label(np.asarray(read_field(group, "label")[()]))
             if (patient, CLASS_NAMES[label]) != (expected_patient, expected_class):
                 raise ValueError("Decoded patient or class disagrees with the slice manifest.")
 
-            stored = np.asarray(_field(group, "image")[()])
+            stored = np.asarray(read_field(group, "image")[()])
             if stored.ndim != 2 or stored.T.shape != expected_shape or not stored.size:
                 raise ValueError(f"Expected MATLAB image dimensions {expected_shape}, got {stored.T.shape}.")
             if stored.dtype.kind not in "iuf" or not np.isfinite(stored).all():
@@ -108,7 +127,7 @@ def load_mat_slice(
 
             mask = None
             if include_mask:
-                mask = validate_binary_mask(np.asarray(_field(group, "tumorMask")[()]).T, image.shape)
+                mask = validate_binary_mask(np.asarray(read_field(group, "tumorMask")[()]).T, image.shape)
         return RawSlice(image, patient, label, mask)
     except (OSError, RuntimeError, TypeError, ValueError) as error:
         raise SliceLoadError(f"{path.name}: {error}") from error

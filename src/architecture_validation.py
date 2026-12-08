@@ -136,9 +136,10 @@ def _summarize(dataset: "PreprocessedDataset", indices: range | list[int],
 def assess_development_roi_feasibility(pipeline: "PreprocessingPipeline") -> dict:
     """Assess verified development geometry plus one augmented training slice per patient.
 
-    Requires an already verified development-only session. The current project-root
-    constructor opens all MRI files for SHA-256 verification and is unsuitable here.
+    Requires a pipeline initialized with development verification.
     """
+    if pipeline.integrity.scope != "development":
+        raise ValueError("ROI feasibility requires a development-verified pipeline.")
     if ASSESSMENT_FOLD not in pipeline.folds:
         raise ValueError(f"Expected the accepted validation-fold identifier {ASSESSMENT_FOLD!r}.")
 
@@ -160,6 +161,7 @@ def assess_development_roi_feasibility(pipeline: "PreprocessingPipeline") -> dic
         torch.random.default_generator.manual_seed(pipeline.config.global_seed)
         models = (build_model("B1").eval(), build_model("B2").eval())
     return {
+        "verification_scope": pipeline.integrity.scope,
         "accepted_folds": pipeline.folds,
         "augmentation_excluded_fold": ASSESSMENT_FOLD,
         "augmentation_epoch": ASSESSMENT_EPOCH,

@@ -264,11 +264,18 @@ class BatchingTests(unittest.TestCase):
 
 
 class FeasibilityTests(unittest.TestCase):
+    def test_assessment_requires_development_verification_before_creating_views(self):
+        pipeline = Mock(integrity=SimpleNamespace(scope="full"))
+        with self.assertRaisesRegex(ValueError, "requires a development-verified pipeline"):
+            assess_development_roi_feasibility(pipeline)
+        pipeline.dataset.assert_not_called()
+
     def test_assessment_rejects_held_out_records_before_loading(self):
         held_out = SliceRecord("slice-test", "patient-test", "glioma", (256, 256), "test", None)
         development, training = Mock(), Mock()
         development.records = (held_out,)
         pipeline = Mock(folds=("fold_1", "fold_2"), config=SimpleNamespace(margins=(20, 30, 40)))
+        pipeline.integrity = SimpleNamespace(scope="development")
         pipeline.dataset.side_effect = [development, training]
         with self.assertRaisesRegex(ValueError, "exclusively development"):
             assess_development_roi_feasibility(pipeline)
@@ -299,8 +306,10 @@ class FeasibilityTests(unittest.TestCase):
         pipeline = Mock(folds=("fold_1", "fold_2"), config=SimpleNamespace(
             margins=(20, 30, 40), global_seed=42, sha256="synthetic",
         ))
+        pipeline.integrity = SimpleNamespace(scope="development")
         pipeline.dataset.side_effect = [View(records, (small, normal)), View(records[:1], (None,))] * 3
         report = assess_development_roi_feasibility(pipeline)
+        self.assertEqual(report["verification_scope"], "development")
         self.assertEqual(tuple(report["margins_percent_per_side"]), (20, 30, 40))
         for result in report["margins_percent_per_side"].values():
             unaugmented = result["unaugmented"]
