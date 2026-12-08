@@ -24,7 +24,7 @@ Retain the smaller-image patient in independent test and keep all independent te
 
 ## 6. Implementation and training — Current stage
 
-The user approved and closed Phases 6.1 and 6.2.1 on 2026-12-08. Phase 6.2.2 is active and awaits manual verification of the configuration and reproducibility foundation. [Approved training protocol](phase_6_1_training_protocol.md) · [Project state](PROJECT_STATE.md#current-phase)
+The user approved and closed Phases 6.1, 6.2.1 and 6.2.2. Phase 6.2.3 is active and awaits manual verification of the core training and validation engine. [Approved training protocol](phase_6_1_training_protocol.md) · [Project state](PROJECT_STATE.md#current-phase)
 
 | Phase | Status and scope |
 |---|---|
@@ -41,8 +41,8 @@ The user approved and closed Phases 6.1 and 6.2.1 on 2026-12-08. Phase 6.2.2 is 
 | Subdivision | Status |
 |---|---|
 | 6.2.1 — Protocol Documentation and Repository Inspection | Completed and approved |
-| 6.2.2 — Configuration and Reproducibility | Active, manual synthetic verification pending |
-| 6.2.3 — Core Training and Validation Engine | Pending |
+| 6.2.2 — Configuration and Reproducibility | Completed and approved |
+| 6.2.3 — Core Training and Validation Engine | Active, implemented, manual synthetic verification pending |
 | 6.2.4 — Checkpointing and Experiment Persistence | Pending |
 | 6.2.5 — Experiment Runner and Execution Notebook | Pending |
 | 6.2.6 — Synthetic Testing and Implementation Review | Pending |

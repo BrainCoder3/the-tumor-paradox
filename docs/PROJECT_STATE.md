@@ -2,7 +2,7 @@
 
 ## Current phase
 
-The user formally approved and closed Phase 6.1 — Common Training Protocol and Phase 6.2.1 — Protocol Documentation and Repository Inspection on 2026-12-08. Phase 6.2.2 — Configuration and Reproducibility is active. The common configuration, stage resolution, optimizer and scheduler factories, and reproducibility utilities are implemented. The synthetic runtime tests await manual execution and Phase 6.2.2 awaits formal closure. Experimental training has not started. [Approved training protocol](phase_6_1_training_protocol.md) · [Phase 6.2.2 decision](DECISIONS.md#dec-027--training-configuration-and-reproducibility-foundation) · [Roadmap](provisional_roadmap.md#6-implementation-and-training--current-stage)
+Phase 6.2.3 — Core Training and Validation Engine is active. The shared engine is implemented and its dataset-free CPU tests await manual execution. Development-only real-data integration remains pending. Experimental training has not started. [Approved training protocol](phase_6_1_training_protocol.md) · [Phase 6.2.3 decision](DECISIONS.md#dec-028--core-training-and-validation-engine) · [Roadmap](provisional_roadmap.md#6-implementation-and-training--current-stage)
 
 The user closed and approved Phase 4 — Experimental Methodology within the validated scope on 2026-12-08, after confirming the complete manual regression run passed. The closure covers the accepted cohort and partitions, development-scope preprocessing validation, and synthetic runtime verification of the evaluation infrastructure. Independent test-image behavior and model performance remain unverified. [Phase 4.5 verification record](analytics/phase_4_5_evaluation_methodology.md#manual-runtime-verification)
 
@@ -36,6 +36,7 @@ The user reported successful manual local runs of the 65- and 82-definition regr
 - [x] Phase 5 — Technical Architecture formally approved and closed by the user on 2026-12-08 within the evaluated scope. [Acceptance checklist](analytics/phase_5_architecture_validation.md#phase-5-acceptance-checklist)
 - [x] Phase 6.1 — Common Training Protocol formally approved and closed by the user on 2026-12-08. [Approved training protocol](phase_6_1_training_protocol.md)
 - [x] Phase 6.2.1 — Protocol Documentation and Repository Inspection formally approved and closed by the user on 2026-12-08. [Phase 6.2 subdivisions](provisional_roadmap.md#phase-62-subdivisions)
+- [x] Phase 6.2.2 — Configuration and Reproducibility formally approved and closed by the user after reporting 31 successful CPU unit tests. [Phase 6.2.2 decision](DECISIONS.md#dec-027--training-configuration-and-reproducibility-foundation)
 
 ## Phase 4.1 findings
 
@@ -67,8 +68,7 @@ Use the accepted local files for all future patient, slice, and development-fold
 
 ## Next pending task
 
-- [ ] Manually execute the dataset-free CPU tests for Phase 6.2.2 and review the results for formal closure. [Configuration and optimizer tests](../test_training_config.py) · [Reproducibility tests](../test_training_reproducibility.py)
-- [ ] Begin Phase 6.2.3 — Core Training and Validation Engine after verification and explicit user approval. [Phase 6.2 subdivisions](provisional_roadmap.md#phase-62-subdivisions)
+- [ ] Manually execute and review the Phase 6.2.3 CPU tests before requesting formal closure. [Engine tests](../test_training_engine.py)
 
 ## Pending decisions
 

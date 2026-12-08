@@ -279,11 +279,19 @@ Use manually launched, serial Colab runs, distinct experiment and attempt identi
 
 ### DEC-027 — Training configuration and reproducibility foundation
 
-Status: Accepted on 2026-12-08. Foundation implemented. Manual synthetic verification and real-data feasibility checks are pending.
+Status: Accepted on 2026-12-08. Phase 6.2.2 was formally closed after the user reported 31 successful CPU unit tests. Real-data feasibility checks are pending.
 
 Use at most four slices per physical training micro-batch and per physical validation batch. Keep 16 slices per effective training window, with comparable ordered membership across configurations. The physical limits are initial engineering choices informed by the Phase 5 synthetic T4 check. Begin with zero data-loader workers, persistent workers and pinned memory disabled, and validation in manifest order. Reconsider parallel loading or pinned memory only after development-only profiling and explicit approval. [Phase 5 synthetic evidence](analytics/phase_5_architecture_validation.md#effective-batch-size-and-gpu-memory) · [DEC-021 through DEC-026](#dec-021--optimization-and-effective-batch-policy)
 
 Use versioned JSON, validated immutable configuration objects, and a canonical SHA-256 scientific configuration fingerprint. Pair PyTorch default initialization by fold and use independent deterministic streams for initialization, epoch ordering and the loader. Retain the existing per-sample augmentation stream. Configuration resolution requires development-only scope and references to final margin or duration approvals when applicable. Run identity, environment and data compatibility are verified separately before resume. These choices support paired comparisons and reproducible configuration identity. [Common training protocol](phase_6_1_training_protocol.md) · [Training configuration](../configs/training.json)
+
+### DEC-028 — Core training and validation engine
+
+Status: Implementation approved on 2026-12-08. Engine implemented. Manual synthetic verification and real-data integration are pending.
+
+Form common ordered 16-slice effective windows before grouping adjacent native shapes, cap physical training and validation batches at four, and normalize each training window by its actual slice count. Extend the existing accumulation helper to supply detached logits for same-pass training metrics while retaining its default detached-mean return. Training metrics describe augmented samples seen while weights are changing. This preserves paired optimization and monitors training without another inference pass. [Common training protocol](phase_6_1_training_protocol.md#7-common-epoch-and-evaluation-contracts) · [DEC-027](#dec-027--training-configuration-and-reproducibility-foundation)
+
+Evaluate the held-out development fold in manifest order without augmentation. Verify exact slice coverage and reuse probability-mean patient aggregation and fixed-order metrics. Raise on invalid numerical values or membership. An invalid loss or accumulated gradient prevents the affected optimizer step, and failures after a step may leave partial in-memory updates. Return typed in-memory results carrying actual membership, metrics and prediction records. Advance the cosine scheduler through a separate operation after successful training, required validation and future selection decisions. Durable recovery belongs to the persistence subphase. [Common training protocol](phase_6_1_training_protocol.md#8-execution-persistence-and-recovery) · [DEC-025](#dec-025--shared-engine-and-evaluation-artifacts)
 
 ## Decision recording rules
 
