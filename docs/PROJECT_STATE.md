@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 6 — Implementation and Training is the active phase. Its first task is to define the common training protocol for A1, A2, B1 and B2. [Roadmap](provisional_roadmap.md#6-implementation-and-training--current-stage)
+The user formally approved and closed Phase 6.1 — Common Training Protocol and Phase 6.2.1 — Protocol Documentation and Repository Inspection on 2026-12-08. Phase 6.2.2 — Configuration and Reproducibility is active. The common configuration, stage resolution, optimizer and scheduler factories, and reproducibility utilities are implemented. The synthetic runtime tests await manual execution and Phase 6.2.2 awaits formal closure. Experimental training has not started. [Approved training protocol](phase_6_1_training_protocol.md) · [Phase 6.2.2 decision](DECISIONS.md#dec-027--training-configuration-and-reproducibility-foundation) · [Roadmap](provisional_roadmap.md#6-implementation-and-training--current-stage)
 
 The user closed and approved Phase 4 — Experimental Methodology within the validated scope on 2026-12-08, after confirming the complete manual regression run passed. The closure covers the accepted cohort and partitions, development-scope preprocessing validation, and synthetic runtime verification of the evaluation infrastructure. Independent test-image behavior and model performance remain unverified. [Phase 4.5 verification record](analytics/phase_4_5_evaluation_methodology.md#manual-runtime-verification)
 
@@ -34,6 +34,8 @@ The user reported successful manual local runs of the 65- and 82-definition regr
 - [x] Phase 5 partition-aware verification implemented and manually validated. The saved development run kept independent test files closed and established feasibility for all three ROI margins within the assessed scope. [Integrity and ROI evidence](analytics/phase_5_architecture_validation.md#partition-aware-integrity-verification)
 - [x] Phase 5 local regression and GPU validation recorded. The executed Colab notebook preserves the four synthetic smoke results, the targeted CUDA result and the effective batch size 16 experiment. [Local regression](analytics/phase_5_architecture_validation.md#manual-runtime-checks) · [GPU validation](analytics/phase_5_architecture_validation.md#google-colab-environment-and-gpu-smoke-tests)
 - [x] Phase 5 — Technical Architecture formally approved and closed by the user on 2026-12-08 within the evaluated scope. [Acceptance checklist](analytics/phase_5_architecture_validation.md#phase-5-acceptance-checklist)
+- [x] Phase 6.1 — Common Training Protocol formally approved and closed by the user on 2026-12-08. [Approved training protocol](phase_6_1_training_protocol.md)
+- [x] Phase 6.2.1 — Protocol Documentation and Repository Inspection formally approved and closed by the user on 2026-12-08. [Phase 6.2 subdivisions](provisional_roadmap.md#phase-62-subdivisions)
 
 ## Phase 4.1 findings
 
@@ -56,14 +58,22 @@ Use the accepted local files for all future patient, slice, and development-fold
 - Development ROI widths, heights, and aspect ratios vary. Some crops have an axis below 32 pixels, and pituitary crops are disproportionately small. Online augmentation may add shape variability. Architecture feasibility must account for the resulting size range without silently excluding undersized samples. [Phase 4.4 analytical report, §7](analytics/phase_4_4_preprocessing_validation_report.md#7-roi-geometry-analysis)
 - Continuous-angle rotation safety, independent test-image behavior, actual training throughput, and caching benefit remain unverified. No model performance, shortcut-learning, or explainability conclusions were established. [Phase 4.4 analytical report, §14](analytics/phase_4_4_preprocessing_validation_report.md#14-limitations-and-threats-to-validity) · [Preprocessing decision](DECISIONS.md#dec-015--preprocessing-and-training-augmentation)
 
+## Phase 6 prerequisites and experiment status
+
+- All six ROI pilots and all twenty primary experiments are pending. Final ROI margin selection, full-development training and independent test evaluation are pending. [Development experiments](phase_6_1_training_protocol.md#4-development-experiments) · [Final training](phase_6_1_training_protocol.md#5-final-full-development-training)
+- Remote dataset provisioning, Google Drive authorization and capacity, and secure backup completion remain unresolved or unverified. Remote development verification must retain the held-out filesystem inventory while keeping independent test MRI contents closed. [Integration prerequisites](phase_6_1_training_protocol.md#9-outstanding-integration-prerequisites)
+- Real-data effective batch size 16, GPU memory and throughput, numerical stability and convergence, and strict GPU determinism remain unverified. Persistence reliability, epoch-boundary recovery and interrupted finalization also require integration checks. [Integration prerequisites](phase_6_1_training_protocol.md#9-outstanding-integration-prerequisites)
+- Interpretation must account for the limited independent patient population, single seed, selection dependence, natural head-capacity differences, expert ROI availability and native matrix-size confounding. [Scientific limitations](phase_6_1_training_protocol.md#10-scientific-limitations)
+
 ## Next pending task
 
-- [ ] Define the common Phase 6 training protocol for A1, A2, B1 and B2 before implementation or training. [Phase 6 roadmap](provisional_roadmap.md#6-implementation-and-training--current-stage)
+- [ ] Manually execute the dataset-free CPU tests for Phase 6.2.2 and review the results for formal closure. [Configuration and optimizer tests](../test_training_config.py) · [Reproducibility tests](../test_training_reproducibility.py)
+- [ ] Begin Phase 6.2.3 — Core Training and Validation Engine after verification and explicit user approval. [Phase 6.2 subdivisions](provisional_roadmap.md#phase-62-subdivisions)
 
 ## Pending decisions
 
 - Final shared B1/B2 ROI margin after the Phase 6 development pilots. Retain 20%, 30% and 40% as candidates and use the predetermined `fold_1` validation split. [ROI extraction decision](DECISIONS.md#dec-011--tumor-roi-extraction-and-margin-selection)
-- Pilot budget, optimizer, learning rate, scheduling, checkpoint selection and real training feasibility at the initial effective batch size of 16. [Remaining Phase 6 decisions](analytics/phase_5_architecture_validation.md#remaining-phase-6-decisions)
+- Common optimization settings, pilot and primary budgets and checkpoint policies were approved in Phase 6.1. Feasibility remains open. Any necessary scientific budget revision requires explicit user approval before the affected experiments. [Approved optimization](phase_6_1_training_protocol.md#2-optimization-and-accumulation) · [Development budgets](phase_6_1_training_protocol.md#4-development-experiments)
 - How to assess resolution-related shortcut risk under the approved native-dimension and held-out test policies. [Resolution decision](DECISIONS.md#dec-020--resolution-and-independent-test-isolation)
 
 ## Working environment

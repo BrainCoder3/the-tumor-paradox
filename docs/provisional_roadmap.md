@@ -24,12 +24,30 @@ Retain the smaller-image patient in independent test and keep all independent te
 
 ## 6. Implementation and training — Current stage
 
-Phase 6 begins with definition of the common training protocol for A1, A2, B1 and B2.
+The user approved and closed Phases 6.1 and 6.2.1 on 2026-12-08. Phase 6.2.2 is active and awaits manual verification of the configuration and reproducibility foundation. [Approved training protocol](phase_6_1_training_protocol.md) · [Project state](PROJECT_STATE.md#current-phase)
 
-1. Define the common training protocol, including the training loop, pilot budget, optimizer, learning rate, scheduling and checkpoint selection.
-2. Implement the training protocol and verify the initial effective batch size of 16 under real development training conditions.
-3. Run limited, paired B1/B2 pilots on the four accepted development training folds with `fold_1` held out for validation. Select and freeze the common ROI margin under DEC-011.
-4. Train and evaluate the four primary configurations under comparable conditions and the approved patient-level development protocol. Reserve independent test for the approved final evaluation procedure. [Margin-selection protocol](DECISIONS.md#dec-011--tumor-roi-extraction-and-margin-selection) · [Evaluation protocol](DECISIONS.md#dec-016--classification-evaluation-and-partition-protocol)
+| Phase | Status and scope |
+|---|---|
+| 6.1 — Common Training Protocol | Completed and approved on 2026-12-08 |
+| 6.2 — Training Engine Implementation | Active, with the configuration and reproducibility foundation implemented |
+| 6.3 — Real-Data Integration and Validation | Pending development-only integration, feasibility and recovery checks |
+| 6.4 — ROI Margin Pilot Experiments | Pending six paired B1/B2 pilots with `fold_1` held out |
+| 6.5 — ROI Margin Selection and Freezing | Pending verified pilot results and selection of one shared margin |
+| 6.6 — Primary Experiments | Pending twenty runs and verified selected-checkpoint predictions |
+| 6.7 — Development Results Analysis | Pending complete out-of-fold results across configurations |
+
+### Phase 6.2 subdivisions
+
+| Subdivision | Status |
+|---|---|
+| 6.2.1 — Protocol Documentation and Repository Inspection | Completed and approved |
+| 6.2.2 — Configuration and Reproducibility | Active, manual synthetic verification pending |
+| 6.2.3 — Core Training and Validation Engine | Pending |
+| 6.2.4 — Checkpointing and Experiment Persistence | Pending |
+| 6.2.5 — Experiment Runner and Execution Notebook | Pending |
+| 6.2.6 — Synthetic Testing and Implementation Review | Pending |
+
+Final full-development training and independent test evaluation follow the separately authorized procedure after the development experiments. [Final training policy](phase_6_1_training_protocol.md#5-final-full-development-training) · [Evaluation protocol](DECISIONS.md#dec-016--classification-evaluation-and-partition-protocol)
 
 ## 7. Explainable AI
 

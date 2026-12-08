@@ -84,6 +84,8 @@ The approved design downsamples by a factor of 8 with ceiling division. AAP uses
 
 **2026-12-08 validation update.** The synthetic suite includes the mathematical 1 × 1 input minimum. Keep nine pixels per axis as the practical minimum. All assessed development ROI crops exceeded it. The synthetic T4 experiment supported an effective batch of 16 for A1–B2. Retain 16 as the initial Phase 6 choice, subject to real training feasibility. [Development ROI feasibility](analytics/phase_5_architecture_validation.md#development-only-roi-feasibility) · [GPU accumulation](analytics/phase_5_architecture_validation.md#effective-batch-size-and-gpu-memory)
 
+**2026-12-08 Phase 6.1 training-order clarification.** Keep validation in fixed manifest order. For training, deterministically shuffle the accepted subset before collation using the common seed, fold or common final-training identifier, and epoch. Form effective windows from that sequence, then preserve the incoming order within native-shape collation. Corresponding configurations and margins share the index sequence. The manifest files and assignments remain immutable. [DEC-024](#dec-024--matched-reproducibility-and-precision) · [Approved protocol](phase_6_1_training_protocol.md#6-reproducibility)
+
 ## DEC-010 — Whole-MRI and tumor-ROI pooling comparison
 
 Status: Accepted
@@ -116,6 +118,8 @@ The original 2026-12-02 decision accepted the crop design, left the candidate pe
 Date: 2026-12-02. Updated: 2026-12-08.
 
 **2026-12-08 closure-preparation update.** Carry all three margins into Phase 6. The user specifies `fold_1` as the predetermined pilot validation fold in the closure brief, clarifying the provisional wording above. Retain the approved patient-level scoring rule, exact-tie rule and shared B1/B2 margin. Pilot execution and final selection remain pending. [Saved feasibility results and pilot protocol](analytics/phase_5_architecture_validation.md#remaining-phase-6-decisions)
+
+**2026-12-08 Phase 6.1 approval.** Run the six B1/B2 pilots for 15 fixed epochs on the predetermined split. Score each margin using the two epoch-15 checkpoints and complete and verify all pilots before freezing one margin for both primary ROI configurations and both final ROI models. [Common optimization](#dec-021--optimization-and-effective-batch-policy) · [Pilot and primary selection](#dec-022--development-experiments-and-checkpoint-selection) · [Final training](#dec-023--final-full-development-training)
 
 ## DEC-012 — H6 on spatial feature representation
 
@@ -187,6 +191,8 @@ Use patient-level Macro F1 as the primary metric. Use patient accuracy, slice Ma
 
 Date: 2026-12-07
 
+**2026-12-08 Phase 6.1 approval.** Use patient Macro F1 from the final pilot checkpoints for shared margin selection and use the approved primary checkpoint hierarchy with a fresh deterministic validation pass for exported predictions. Derive one fixed final training duration from the selected primary checkpoint epochs and freeze the four final models before authorized independent testing. [Pilot and primary selection](#dec-022--development-experiments-and-checkpoint-selection) · [Final training](#dec-023--final-full-development-training) · [Evaluation artifacts and coverage](#dec-025--shared-engine-and-evaluation-artifacts)
+
 ## DEC-017 — Paired comparisons and patient bootstrap
 
 Status: Accepted
@@ -225,11 +231,59 @@ Date: 2026-12-08
 
 ## Phase 5 closure and Phase 6 entry
 
-The user formally approved and closed Phase 5 — Technical Architecture on 2026-12-08 within the evaluated scope. Phase 6 — Implementation and Training is now active. Its first task is to define the common training protocol for A1, A2, B1 and B2. [Phase 5 acceptance checklist](analytics/phase_5_architecture_validation.md#phase-5-acceptance-checklist) · [Phase 6 roadmap](provisional_roadmap.md#6-implementation-and-training--current-stage)
+The user formally approved and closed Phase 5 — Technical Architecture on 2026-12-08 within the evaluated scope. Phase 6 began with definition of the common training protocol for A1, A2, B1 and B2. [Phase 5 acceptance checklist](analytics/phase_5_architecture_validation.md#phase-5-acceptance-checklist) · [Phase 6 roadmap](provisional_roadmap.md#6-implementation-and-training--current-stage)
 
 - Technical validation is complete within the evaluated scope. The user reported successful local regression for the 65- and 82-definition suites, with exact pass and skip counts and durations unavailable. Saved evidence covers development integrity and ROI feasibility, four GPU smoke tests, the targeted CUDA test and synthetic GPU accumulation. [Phase 5 acceptance checklist](analytics/phase_5_architecture_validation.md#phase-5-acceptance-checklist)
-- The final shared B1/B2 margin, training policies and training-engine integration remain Phase 6 work. [Remaining Phase 6 decisions](analytics/phase_5_architecture_validation.md#remaining-phase-6-decisions)
+- The Phase 5 closure left the final shared B1/B2 margin, training policies and training-engine integration to Phase 6. [Phase 5 record of open decisions](analytics/phase_5_architecture_validation.md#remaining-phase-6-decisions)
 - The project still needs to address resolution-related shortcut risk under the accepted native-dimension and independent test policies. [DEC-020](#dec-020--resolution-and-independent-test-isolation)
+
+## Phase 6.1 closure and approved training decisions
+
+On 2026-12-08 the user formally approved and closed Phase 6.1 and approved the Phase 6.2 roadmap. The user's Phase 6.2.1 brief records the approval from the preceding ChatGPT discussion. Implementation, real-data verification and experimental training remain pending. [Consolidated protocol](phase_6_1_training_protocol.md) · [Current phase](PROJECT_STATE.md#current-phase)
+
+### DEC-021 — Optimization and effective batch policy
+
+Status: Accepted on 2026-12-08. Implementation and real-data verification pending.
+
+Use the common AdamW settings and selective weight decay, the epoch-stepped cosine schedule, raw-logit unweighted slice cross-entropy and slice-weighted native-shape accumulation. Preserve the short final window and initially use 16 effective slices. Additional dropout and initial gradient clipping are disabled. These rules hold optimization conditions and effective sample weighting comparable across representations. The synthetic Phase 5 check supports feasibility within its recorded scope. [User-approved protocol, §2](phase_6_1_training_protocol.md#2-optimization-and-accumulation) · [Phase 5 accumulation evidence](analytics/phase_5_architecture_validation.md#effective-batch-size-and-gpu-memory)
+
+### DEC-022 — Development experiments and checkpoint selection
+
+Status: Accepted on 2026-12-08. Feasibility, execution and selection pending.
+
+Use six 15-epoch pilots with epoch-15 scoring on `fold_1`. Freeze the common margin using the paired mean patient Macro F1 and exact-tie rule in DEC-011. Run 20 primary experiments, with 30 maximum epochs, a 20-epoch minimum and patience 10 on strict patient Macro F1 improvement. Select primary checkpoints by full-precision patient Macro F1, then slice mean cross-entropy, then earliest epoch. Reload and deterministically evaluate the retained checkpoint for export. Fixed pilot exposure controls the margin comparison, and the primary ordering makes checkpoint selection reproducible while keeping patience tied to the primary metric. The at-most-690-epoch development workload is subject to feasibility and any budget revision requires explicit approval before the affected experiments. [User-approved protocol, §4](phase_6_1_training_protocol.md#4-development-experiments)
+
+### DEC-023 — Final full-development training
+
+Status: Accepted on 2026-12-08. Final duration and execution pending.
+
+Confirm one fixed duration from the ceiling of the median selected checkpoint epoch across the 20 verified primary runs. Train four fresh models on the complete development cohort using that duration and cosine horizon, the frozen ROI margin, and final-epoch selection. Freeze all four before separately authorized independent testing. The rule gives every configuration the same practical, development-derived duration while keeping held-out patients outside model selection. The larger training set and new cosine horizon change the optimization trajectory. [User-approved protocol, §5](phase_6_1_training_protocol.md#5-final-full-development-training)
+
+### DEC-024 — Matched reproducibility and precision
+
+Status: Accepted on 2026-12-08. Matching and deterministic compatibility checks pending.
+
+Use seed 42, matched initialization with PyTorch defaults and explicit tensor-equality checks, and deterministic epoch-wise training order before native-shape collation. Share augmentation draws through the existing fold- or final-training-based SHA-256 and PCG64 path. Preserve DEC-015 preprocessing, use FP32 and best-effort CUDA determinism, and record runtime warnings. Mixed precision requires profiling and explicit approval. Matching controls avoidable differences across the paired comparisons. A single seed leaves seed-to-seed variability unmeasured. [User-approved protocol, §6](phase_6_1_training_protocol.md#6-reproducibility) · [DEC-015](#dec-015--preprocessing-and-training-augmentation)
+
+### DEC-025 — Shared engine and evaluation artifacts
+
+Status: Accepted on 2026-12-08. Training-engine implementation and integration pending.
+
+Use one engine for all four configurations and reuse existing modules. Compute training diagnostics from existing forward passes, verify deterministic validation coverage and use the existing patient probability aggregation, metrics and prediction contracts. Require complete out-of-fold slice and patient records per configuration and record actual training and validation memberships. Monitor numerical validity and stop explicitly on numerical, integrity, coverage, input or persistence failures. Common code and verified coverage support paired interpretation and traceability to the retained checkpoints. [User-approved protocol, §7](phase_6_1_training_protocol.md#7-common-epoch-and-evaluation-contracts) · [Phase 4.5 evaluation contracts](analytics/phase_4_5_evaluation_methodology.md#7-software-and-prediction-contracts)
+
+### DEC-026 — Experiment execution, persistence and recovery
+
+Status: Accepted on 2026-12-08. Access, provisioning and recovery verification pending.
+
+Use manually launched, serial Colab runs, distinct experiment and attempt identities, and a filesystem registry. Separate integration from scientific runs and use authorized persistent storage. Persist rolling selected and recovery checkpoints with consistent epoch history and status. Resume from verified epoch boundaries and require durable checkpoints, verified evaluation and complete artifacts for completion. Record configuration, software, hardware, partition memberships and recovery provenance. This keeps interrupted runs recoverable and results traceable to their data, environment and checkpoint. [User-approved protocol, §8](phase_6_1_training_protocol.md#8-execution-persistence-and-recovery) · [Integration prerequisites](phase_6_1_training_protocol.md#9-outstanding-integration-prerequisites)
+
+### DEC-027 — Training configuration and reproducibility foundation
+
+Status: Accepted on 2026-12-08. Foundation implemented. Manual synthetic verification and real-data feasibility checks are pending.
+
+Use at most four slices per physical training micro-batch and per physical validation batch. Keep 16 slices per effective training window, with comparable ordered membership across configurations. The physical limits are initial engineering choices informed by the Phase 5 synthetic T4 check. Begin with zero data-loader workers, persistent workers and pinned memory disabled, and validation in manifest order. Reconsider parallel loading or pinned memory only after development-only profiling and explicit approval. [Phase 5 synthetic evidence](analytics/phase_5_architecture_validation.md#effective-batch-size-and-gpu-memory) · [DEC-021 through DEC-026](#dec-021--optimization-and-effective-batch-policy)
+
+Use versioned JSON, validated immutable configuration objects, and a canonical SHA-256 scientific configuration fingerprint. Pair PyTorch default initialization by fold and use independent deterministic streams for initialization, epoch ordering and the loader. Retain the existing per-sample augmentation stream. Configuration resolution requires development-only scope and references to final margin or duration approvals when applicable. Run identity, environment and data compatibility are verified separately before resume. These choices support paired comparisons and reproducible configuration identity. [Common training protocol](phase_6_1_training_protocol.md) · [Training configuration](../configs/training.json)
 
 ## Decision recording rules
 
