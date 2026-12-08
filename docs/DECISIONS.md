@@ -14,13 +14,13 @@ Prevent patient overlap between training, validation and testing sets.
 
 ## DEC-003 — Cheng Brain Tumor Dataset
 
-Status: Provisional
+Status: Accepted
 
-The accepted Phase 4.3 partitions use the complete Cheng working cohort of 3,064 validated slices from 233 decoded patient IDs. Excluding the 15 smaller slices would remove the entire contribution of one patient with a pituitary tumor. Formal dataset selection remains a separate pending decision. [Accepted splitting decision](#dec-013--patient-level-splitting-and-accepted-manifests)
+The 2026-12-02 decision was provisional while the accepted Phase 4.3 partitions already used the complete validated cohort. On 2026-12-08 the user approved all 233 patients and 3,064 MRI slices, including the independent test patient whose entire contribution consists of 15 slices at 256 × 256. Preserve all accepted patient and slice assignments, including the five development folds and the independent test partition. [Accepted splitting decision](#dec-013--patient-level-splitting-and-accepted-manifests) · [Resolution and held-out policy](#dec-020--resolution-and-independent-test-isolation)
 
 Contour–mask agreement supports internal annotation consistency. Independent clinical accuracy would require an independent reference. [Phase 4.1 validation report](analytics/phase_4_1/report.md)
 
-Updated: 2026-12-02
+Updated: 2026-12-08
 
 ## DEC-004 — Explainability
 
@@ -62,15 +62,17 @@ The Phase 3 report and its figures are already grouped in a phase-specific direc
 
 ## DEC-009 — Variable spatial input dimensions
 
-Status: Agreed methodological direction
+Status: Accepted for native input dimensions. Architecture feasibility remains open.
 
-Investigate CNNs that accept variable spatial input dimensions, including Adaptive Average Pooling (AAP) and Spatial Pyramid Pooling (SPP). Preserve native MRI and tumor region-of-interest (ROI) dimensions whenever feasible. Avoid requiring resizing solely for architectural compatibility.
+The original direction was to investigate CNNs accepting variable spatial dimensions through Adaptive Average Pooling (AAP) and Spatial Pyramid Pooling (SPP). The Phase 4 closure confirms native whole MRI and tumor ROI dimensions as a requirement for the four configurations.
 
 The dataset includes more than one native image size, and tumor crops can differ in extent. Variable-input CNNs can accommodate different input sizes, while resolution invariance and resistance to shortcut learning require empirical evaluation. [Phase 4.1 validation report](analytics/phase_4_1/report.md#what-the-smaller-slices-tell-us)
 
 Date: 2026-12-02
 
 **2026-12-07 update.** The approved preprocessing policy preserves native spatial dimensions with no resizing or padding. Architecture support for the observed shapes and for additional shape variability from online augmentation remains open. Some development ROI dimensions fall below 32 pixels, with pituitary crops disproportionately small and substantial variation in shape and aspect ratio. Assess minimum supported dimensions, downsampling, SPP levels, variable-size batching, and Grad-CAM resolution. Do not silently exclude undersized samples. [Phase 4.4 analytical report, §7](analytics/phase_4_4_preprocessing_validation_report.md#7-roi-geometry-analysis) · [Preprocessing decision](#dec-015--preprocessing-and-training-augmentation)
+
+**2026-12-08 update.** Carry these feasibility requirements into Phase 5 across the three approved ROI candidates. Assess feasibility using development data and synthetic shape checks. Keep independent test images isolated from architecture and methodology selection. [ROI margin decision](#dec-011--tumor-roi-extraction-and-margin-selection) · [Resolution and held-out policy](#dec-020--resolution-and-independent-test-isolation)
 
 ## DEC-010 — Whole-MRI and tumor-ROI pooling comparison
 
@@ -97,7 +99,9 @@ Use the expert tumor mask to define a native rectangular bounding box. Expand it
 
 The original 2026-12-02 decision accepted the crop design, left the candidate percentages open, and proposed a common margin. On 2026-12-07, **20%, 30%, and 40% per side** were approved as candidates. Retain all three until architecture feasibility and a development-only selection criterion are established. Exclude the independent test cohort from margin selection. **B1 and B2 must use the same selected margin** to hold context extent constant in the pooling comparison. All tested native crops retained the full annotated tumor, with differences in crop dimensions, context area and margin clipping. [Phase 4.4 analytical report, §7](analytics/phase_4_4_preprocessing_validation_report.md#7-roi-geometry-analysis)
 
-Date: 2026-12-02. Updated: 2026-12-07.
+**2026-12-08 update.** Final margin selection remains deferred to development-only architecture feasibility and model selection. Keep the 20%, 30% and 40% candidates for that assessment and apply the eventual common choice to both B1 and B2. [Phase 5 roadmap](provisional_roadmap.md#5-technical-architecture--current-stage)
+
+Date: 2026-12-02. Updated: 2026-12-08.
 
 ## DEC-012 — H6 on spatial feature representation
 
@@ -187,14 +191,23 @@ Apply identical post-normalization occlusion operators to the tumor and to a det
 
 Date: 2026-12-07
 
-## Open Phase 4 decisions
+## DEC-020 — Resolution and independent test isolation
 
-- Final approval of the full proposed cohort.
+Status: Accepted at Phase 4 closure.
+
+Retain the complete accepted cohort and its immutable patient and slice assignments. Preserve native image and ROI dimensions. Keep the held-out patient with all 15 native 256 × 256 slices in independent test and reserve independent test images for authorized final evaluation. Use development data for methodology, architecture and model selection, including the final shared ROI margin. [Cohort decision](#dec-003--cheng-brain-tumor-dataset) · [Partition decision](#dec-013--patient-level-splitting-and-accepted-manifests) · [Evaluation protocol](#dec-016--classification-evaluation-and-partition-protocol)
+
+Record image resolution as a potential confounder and shortcut signal. All 256 × 256 slices come from that one held-out patient with a pituitary tumor, and every development slice is 512 × 512. Native matrix size is therefore entangled with patient identity, class and partition in this cohort. The smaller-image subgroup cannot isolate a resolution effect, physical pixel spacing is unverified for those images, and model use of matrix size remains untested. [Phase 4.1 validation report](analytics/phase_4_1/report.md#what-the-smaller-slices-tell-us) · [Phase 4.3 split report](analytics/phase_4_3/report.md#one-patient-accounts-for-the-native-size-difference-between-cohorts)
+
+Date: 2026-12-08
+
+## Open Phase 5 decisions
+
 - Deep learning framework and final CNN backbone.
 - Final pooling implementation and SPP pyramid levels.
 - Batching strategy, minimum supported spatial dimensions, downsampling, and Grad-CAM resolution for variable-size inputs.
 - Architecture feasibility and the development-only criterion for selecting the shared B1/B2 ROI margin.
-- Mitigation of resolution-related shortcuts.
+- How to assess resolution-related shortcut risk under the native-dimension and held-out test policies.
 
 ## Decision recording rules
 

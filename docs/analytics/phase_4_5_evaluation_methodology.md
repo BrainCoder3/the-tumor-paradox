@@ -1,6 +1,6 @@
 # Phase 4.5 — Evaluation Methodology and Evaluation Infrastructure
 
-**Methodology approved on 2026-12-07.** The framework-independent implementation is available for manual synthetic testing. The protocols below describe future experiments. [Project state](../PROJECT_STATE.md) · [Decision log](../DECISIONS.md#dec-016--classification-evaluation-and-partition-protocol)
+**Methodology approved on 2026-12-07.** At Phase 4 closure on 2026-12-08, the user confirmed successful manual runtime verification of the framework-independent implementation in the full synthetic regression suite. The model-dependent protocols below describe future experiments. [Verification record](#manual-runtime-verification) · [Decision log](../DECISIONS.md#dec-016--classification-evaluation-and-partition-protocol)
 
 ## 1. Scientific objectives
 
@@ -47,6 +47,8 @@ Average the probabilities from every expected slice and count the patient once. 
 ## 3. Development cross-validation and independent testing
 
 Reuse the immutable Phase 4.3 manifests. The development cohort has 186 patients and 2,445 slices across five accepted validation folds. The isolated independent cohort has 47 patients and 619 slices. For each development iteration, train on four folds and predict only the remaining fold. Assign each prediction the identifier of the fold held out for its producing model. Validate it against the sample's accepted fold and require exactly one out-of-fold prediction for each development slice for each configuration. Prediction metadata checks cannot establish which patients were used for training. Future run records must establish that independently. [Authoritative split decision](../DECISIONS.md#dec-013--patient-level-splitting-and-accepted-manifests) · [Split verification report](phase_4_3/report.md)
+
+Keep all 233 patients and 3,064 slices in the accepted partitions, preserving native dimensions. All 15 images at 256 × 256 belong to one patient with a pituitary tumor in independent test. Every development slice is 512 × 512. Image matrix size is a potential confounder and shortcut signal, and any smaller-image result is inseparable from the characteristics of that one patient in this split. Keep independent test images outside methodology and architecture selection. Assess architecture feasibility using development ROI dimensions and defer the shared B1/B2 margin to development-only architecture and model selection. [Resolution decision](../DECISIONS.md#dec-020--resolution-and-independent-test-isolation) · [ROI margin decision](../DECISIONS.md#dec-011--tumor-roi-extraction-and-margin-selection)
 
 ```mermaid
 flowchart LR
@@ -139,10 +141,17 @@ Each derived patient record retains its identifier, model, true and predicted cl
 
 For every future prediction and result artifact, record its dataset content SHA-256, accepted split candidate fingerprint and manifest hashes, preprocessing configuration SHA-256, evaluation configuration SHA-256, Git commit ID, experiment seed, complete training configuration and relevant environment versions. Record the bootstrap method, resample count, confidence level and seed with paired results. The split inventory metadata hash and the complete MRI-content hash have different scopes. The evaluation configuration hash reflects the exact JSON bytes. [Integrity baseline and workflow](../DECISIONS.md#dec-014--dataset-integrity-and-reproducible-execution) · [Evaluation configuration](../../configs/evaluation.json)
 
-The Phase 4.5 code and synthetic tests await manual execution and review. From the repository root:
+### Manual runtime verification
 
-```bash
-.venv/bin/python -m unittest -v test_evaluation
-```
+On 2026-12-08 the user confirmed that all 48 tests passed in the full manual regression run following the evaluation fixture correction.
 
-CNN architecture, PyTorch integration, training loops, inference, checkpoint selection, training visualization, actual Grad-CAM generation, actual occlusion, independent test evaluation and model performance reporting remain deferred. Phase 5 requires explicit approval after the evaluation tests are manually run and reviewed. [Project state](../PROJECT_STATE.md#next-pending-task)
+| Suite | Tests passed |
+|---|---:|
+| Dataset integrity | 10 |
+| Preprocessing | 19 |
+| Evaluation | 19 |
+| **Total** | **48** |
+
+The original `test_invalid_probabilities_and_disagreeing_argmax` fixture derived `predicted_class=1` from `(0.49, 0.51, 0)`. The failing subtest replaced only the probabilities with `(0, 1, 0)`, a valid normalized vector that also has argmax `1`. The validator correctly accepted that record. The corrected test gives the valid vector an explicit `predicted_class=0` and asserts the specific argmax error. The malformed-probability cases retain their rejection assertions. The correction is confined to the test fixture. [Corrected synthetic test](../../test_evaluation.py) · [Prediction validator](../../src/evaluation/aggregation.py)
+
+Phase 4 is complete within the validated methodology and implementation scope. Phase 5 takes up technical architecture and native-shape feasibility. Training, inference, checkpoint selection, training visualization, model-dependent Grad-CAM, actual occlusion, independent test evaluation and model performance reporting remain future work. [Project state](../PROJECT_STATE.md#next-pending-task)

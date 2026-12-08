@@ -109,9 +109,13 @@ class AggregationTests(unittest.TestCase):
         self.assertEqual(second.sample_ids, ("b1",))
 
     def test_invalid_probabilities_and_disagreeing_argmax(self):
-        for values in ((1, 0), (1, 0, np.nan), (-0.1, 1.1, 0), (0.2, 0.2, 0.2), (0, 1, 0), ("0", "1", "0")):
+        for values in ((1, 0), (1, 0, np.nan), (-0.1, 1.1, 0), (0.2, 0.2, 0.2), ("0", "1", "0")):
             with self.subTest(values=values), self.assertRaises(ValueError):
                 self.aggregate([replace(self.rows[0], probabilities=values), *self.rows[1:]])
+
+        mismatch = replace(self.rows[0], probabilities=(0, 1, 0), predicted_class=0)
+        with self.assertRaisesRegex(ValueError, "disagrees with the probability argmax"):
+            self.aggregate([mismatch, *self.rows[1:]])
 
     def test_rejects_inconsistent_patient_labels(self):
         with self.assertRaisesRegex(ValueError, "class"):

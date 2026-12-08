@@ -12,15 +12,15 @@ Study brain tumors, MRI, CNNs, shortcut learning and explainable AI.
 
 Investigate available datasets, tumor classes, patient identifiers and expert annotations.
 
-## 4. Experimental methodology — Current stage
+## 4. Experimental methodology — Completed
 
-Define inputs, preprocessing, patient-level splitting, evaluation metrics and controlled experiments.
+The user approved Phase 4 within the validated scope on 2026-12-08. The approved methodology covers the full cohort, immutable patient partitions, native-dimension preprocessing, classification, patient aggregation, paired statistics, attribution and matched occlusion. The user manually ran the full regression suite and confirmed all 48 tests passed after the evaluation fixture correction. [Project state](PROJECT_STATE.md#current-phase) · [Verification record](analytics/phase_4_5_evaluation_methodology.md#manual-runtime-verification)
 
-Phase 4.5 approved the classification, patient aggregation, statistical, attribution and matched-occlusion protocols. The framework-independent implementation awaits manual synthetic testing and review. Phase 5 begins after explicit approval. [Phase 4.5 methodology](analytics/phase_4_5_evaluation_methodology.md) · [Current verification status](PROJECT_STATE.md#next-pending-task)
+## 5. Technical architecture — Current stage
 
-## 5. Technical architecture
+Choose the framework and shared CNN backbone and organize the project repository. Assess native whole MRI and variable ROI shapes, minimum supported dimensions through downsampling, variable-size batching, AAP and SPP implementation, SPP pyramid levels, and feasible Grad-CAM map resolution. Carry all three ROI margin candidates into feasibility assessment and defer the final common B1/B2 margin to development-only architecture and model selection. [Phase 5 decisions](DECISIONS.md#open-phase-5-decisions) · [ROI geometry evidence](analytics/phase_4_4_preprocessing_validation_report.md#7-roi-geometry-analysis)
 
-Choose frameworks, CNN architectures and organize the project repository.
+Retain the smaller-image patient in independent test and keep all independent test images isolated from methodology and architecture selection. Account for native matrix size as a potential confounder and shortcut signal. [Resolution decision](DECISIONS.md#dec-020--resolution-and-independent-test-isolation)
 
 ## 6. Implementation and training
 
