@@ -24,12 +24,12 @@ Retain the smaller-image patient in independent test and keep all independent te
 
 ## 6. Implementation and training — Current stage
 
-The user approved and closed Phases 6.1, 6.2.1 and 6.2.2. Phase 6.2.3 is active and awaits manual verification of the core training and validation engine. [Approved training protocol](phase_6_1_training_protocol.md) · [Project state](PROJECT_STATE.md#current-phase)
+The user approved and closed Phases 6.1 and 6.2.1 through 6.2.3. Phase 6.2.4 is active and awaits manual verification of checkpointing and experiment persistence. [Approved training protocol](phase_6_1_training_protocol.md) · [Project state](PROJECT_STATE.md#current-phase)
 
 | Phase | Status and scope |
 |---|---|
 | 6.1 — Common Training Protocol | Completed and approved on 2026-12-08 |
-| 6.2 — Training Engine Implementation | Active, with the configuration and reproducibility foundation implemented |
+| 6.2 — Training Engine Implementation | Active, with the core engine approved and local persistence implemented |
 | 6.3 — Real-Data Integration and Validation | Pending development-only integration, feasibility and recovery checks |
 | 6.4 — ROI Margin Pilot Experiments | Pending six paired B1/B2 pilots with `fold_1` held out |
 | 6.5 — ROI Margin Selection and Freezing | Pending verified pilot results and selection of one shared margin |
@@ -42,8 +42,8 @@ The user approved and closed Phases 6.1, 6.2.1 and 6.2.2. Phase 6.2.3 is active 
 |---|---|
 | 6.2.1 — Protocol Documentation and Repository Inspection | Completed and approved |
 | 6.2.2 — Configuration and Reproducibility | Completed and approved |
-| 6.2.3 — Core Training and Validation Engine | Active, implemented, manual synthetic verification pending |
-| 6.2.4 — Checkpointing and Experiment Persistence | Pending |
+| 6.2.3 — Core Training and Validation Engine | Completed and approved |
+| 6.2.4 — Checkpointing and Experiment Persistence | Active, implemented, manual synthetic verification pending |
 | 6.2.5 — Experiment Runner and Execution Notebook | Pending |
 | 6.2.6 — Synthetic Testing and Implementation Review | Pending |
 

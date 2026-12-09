@@ -287,11 +287,19 @@ Use versioned JSON, validated immutable configuration objects, and a canonical S
 
 ### DEC-028 — Core training and validation engine
 
-Status: Implementation approved on 2026-12-08. Engine implemented. Manual synthetic verification and real-data integration are pending.
+Status: Implementation approved on 2026-12-08. Phase 6.2.3 was formally closed after the user reported 44 successful combined CPU unit tests and targeted regression checks. Real-data integration is pending.
 
 Form common ordered 16-slice effective windows before grouping adjacent native shapes, cap physical training and validation batches at four, and normalize each training window by its actual slice count. Extend the existing accumulation helper to supply detached logits for same-pass training metrics while retaining its default detached-mean return. Training metrics describe augmented samples seen while weights are changing. This preserves paired optimization and monitors training without another inference pass. [Common training protocol](phase_6_1_training_protocol.md#7-common-epoch-and-evaluation-contracts) · [DEC-027](#dec-027--training-configuration-and-reproducibility-foundation)
 
 Evaluate the held-out development fold in manifest order without augmentation. Verify exact slice coverage and reuse probability-mean patient aggregation and fixed-order metrics. Raise on invalid numerical values or membership. An invalid loss or accumulated gradient prevents the affected optimizer step, and failures after a step may leave partial in-memory updates. Return typed in-memory results carrying actual membership, metrics and prediction records. Advance the cosine scheduler through a separate operation after successful training, required validation and future selection decisions. Durable recovery belongs to the persistence subphase. [Common training protocol](phase_6_1_training_protocol.md#8-execution-persistence-and-recovery) · [DEC-025](#dec-025--shared-engine-and-evaluation-artifacts)
+
+### DEC-029 — Checkpointing and experiment persistence
+
+Status: Implementation approved on 2026-12-08. Local persistence is implemented. Manual synthetic verification, real-data integration and remote persistence validation are pending.
+
+Rank primary checkpoints by full-precision patient Macro F1, then lower slice loss, then earlier epoch. Reset primary patience only after a strict patient Macro F1 improvement. Select the approved last epoch for pilots and final full-development training. Verify completed epoch results and evaluate selection and termination before the runner steps the existing scheduler. Capture recovery state after that step and restore RNG after reconstruction. [DEC-022](#dec-022--development-experiments-and-checkpoint-selection) · [DEC-023](#dec-023--final-full-development-training) · [DEC-028](#dec-028--core-training-and-validation-engine)
+
+Use distinct attempts, immutable artifact generations, SHA-256 integrity checks and one atomically replaced local commit index. Keep earlier checkpoint, history and status generations available together and require explicit acceptance before recovering from a corrupt current generation. Verify scientific, dataset and implementation compatibility on resume, and record approval for reviewed environment changes. Persist finalization against the selected checkpoint digest so interrupted exports can resume from durable training. Use an explicit trusted local root with file locking and directory synchronization. Remote Google Drive and CUDA recovery semantics require separate integration verification. [DEC-026](#dec-026--experiment-execution-persistence-and-recovery) · [Integration prerequisites](phase_6_1_training_protocol.md#9-outstanding-integration-prerequisites)
 
 ## Decision recording rules
 
