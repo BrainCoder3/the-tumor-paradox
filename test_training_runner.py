@@ -656,22 +656,29 @@ class NotebookContractTests(unittest.TestCase):
         cells = notebook["cells"]
         self.assertEqual(len({cell["id"] for cell in cells}), len(cells))
         self.assertEqual([cell["id"] for cell in cells if cell["cell_type"] == "markdown"], [
-            "introduction", "environment-title", "paths-title", "selection-title", "preflight-title",
-            "execution-title", "resume", "history-title", "results-title", "checklist-title",
+            "introduction", "environment-title", "preflight-title", "selection-title", "execution-title",
+            "history-title", "resume", "historical-title",
         ])
         modules = {}
         for cell in cells:
             if cell["cell_type"] == "code":
+                tree = ast.parse("".join(cell["source"]))
+                if "historical-evidence" in cell["metadata"].get("tags", ()):
+                    self.assertEqual(len(tree.body), 1)
+                    self.assertIsInstance(tree.body[0], ast.If)
+                    self.assertIs(tree.body[0].test.value, False)
+                    continue
                 self.assertEqual(cell["outputs"], [])
                 self.assertIsNone(cell["execution_count"])
-                modules[cell["id"]] = ast.parse("".join(cell["source"]))
+                modules[cell["id"]] = tree
         selection = modules["selection"]
         settings = {node.targets[0].id: node.value.value for node in selection.body
                     if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
                     and isinstance(node.value, ast.Constant)}
         self.assertIs(settings["EXECUTE_EXPERIMENT"], False)
         self.assertIsNone(settings["AUTHORIZATION"])
-        self.assertIsNone(settings["RECOVERY_APPROVAL"])
+        self.assertIsNone(settings["APPROVAL_REFERENCE"])
+        self.assertIsNone(settings["ENVIRONMENT_APPROVAL"])
         execution = modules["execution"]
         guard = next(node for node in execution.body if isinstance(node, ast.If))
         self.assertEqual(guard.test.id, "EXECUTE_EXPERIMENT")
@@ -679,7 +686,7 @@ class NotebookContractTests(unittest.TestCase):
                  if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                  and node.func.attr == "run_experiment"]
         self.assertEqual([key for key, _ in calls], ["execution"])
-        self.assertIn(calls[0][1], list(ast.walk(guard.body[0])))
+        self.assertTrue(any(calls[0][1] in ast.walk(statement) for statement in guard.body))
         for module in modules.values():
             self.assertTrue(all(not isinstance(node, ast.Attribute)
                                 or node.attr not in {"_run_synthetic_experiment", "mount", "verify_baseline", "train_epoch"}

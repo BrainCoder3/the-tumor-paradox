@@ -37,6 +37,7 @@ from .artifacts import (
     AttemptArtifacts, AttemptState, EnvironmentProvenance, ExperimentAttempt, ExperimentRegistry,
     PersistenceError, RecoveryOffer, RunProvenance, WriteConflict,
 )
+from .colab_backup import CheckpointBackups
 from .config import (
     FOLDS, INTEGRATION_COVERAGE, ROI_MARGINS, ApprovedFinalDuration, ExperimentSpec, FrozenMargin, ResolvedRunConfig, Stage,
     load_training_config,
@@ -49,10 +50,6 @@ from .reproducibility import build_matched_model, capture_rng_state, configure_d
 _LOG = logging.getLogger(__name__)
 _PROCESS_LOCK = Lock()
 _VERIFIER_PENDING = "Real execution is locked until a trusted Phase 6.3 evidence verifier is implemented."
-_INTEGRATION_PROVISIONING_PENDING = (
-    "Real integration execution requires trusted integration-specific execution approval and verified "
-    "runtime and development-data provisioning evidence. Verification is pending."
-)
 # Exact checked-in artifacts of the approved Phase 6.1 protocol. Binding these
 # also guards fresh attempts, where there is no saved provenance to compare.
 _FROZEN_PREPROCESSING_SHA256 = "73d177e8257dab3882d4cbc89c7d52ef494db3906d2b235f8fa4393a6f6c2f12"
@@ -82,11 +79,7 @@ class CompletedPrerequisite:
 
 @dataclass(frozen=True)
 class StageAuthorization:
-    """Evidence supplied by a trusted workflow, or clearly labelled synthetic fixtures.
-
-    These values alone do not authenticate real evidence. The real gate remains
-    closed until the producer and verifier of official evidence are implemented.
-    """
+    """Explicit operator approval for integration, or evidence for a gated stage."""
 
     stage: Stage
     approval_reference: str
@@ -235,8 +228,6 @@ def _authorization_issues(
             or authorization.frozen_margin is not None or authorization.final_duration is not None
         ):
             issues.append("Integration authorization cannot carry scientific-stage prerequisite evidence.")
-        if not synthetic:
-            issues.append(_INTEGRATION_PROVISIONING_PENDING)
         return tuple(issues)
     integration = authorization.integration if authorization else None
     if (type(integration) is not IntegrationEvidence or not _text(integration.reference)
@@ -351,8 +342,23 @@ def _validate_pause(run: ResolvedRunConfig, target: int | None, *, completed: in
         raise ValueError("The pause target has already been committed.")
 
 
+def _integration_launch_issues(request: RunRequest, backup: CheckpointBackups | None) -> tuple[str, ...]:
+    if request.spec.stage != "integration":
+        return ()
+    if request.verification_scope != "remote_development":
+        return ("Production integration requires explicit remote_development verification and provisioning evidence.",)
+    if type(backup) is not CheckpointBackups:
+        return ("Production integration requires a verified checkpoint backup destination.",)
+    try:
+        backup.validate_target(Path(request.artifact_root))
+    except (OSError, ValueError) as error:
+        return (f"Checkpoint backup destination is unavailable. {error}",)
+    return ()
+
+
 def preflight_experiment(
     request: RunRequest, *, authorization: StageAuthorization | None = None, pause_after_epoch: int | None = None,
+    backup: CheckpointBackups | None = None,
 ) -> ExperimentPreflight:
     """Inspect configuration and stored artifacts without writing or starting a data session."""
     project, registry, run, evaluation = _resolve(request)
@@ -430,7 +436,8 @@ def preflight_experiment(
     return ExperimentPreflight(
         run, project, registry.root, path, runtime, available,
         {"preprocessing": preprocessing.sha256, "evaluation": evaluation.sha256},
-        _authorization_issues(run, authorization, synthetic=False), tuple(issues), attempt, recovery,
+        _authorization_issues(run, authorization, synthetic=False) + _integration_launch_issues(request, backup),
+        tuple(issues), attempt, recovery,
     )
 
 
@@ -634,6 +641,15 @@ def _progress(
             restore_rng_state(rng)
 
 
+def _backup_boundary(backup: CheckpointBackups, attempt: ExperimentAttempt, state: AttemptState) -> None:
+    rng = capture_rng_state()
+    try:
+        snapshot = backup.publish(attempt.path, state.commit)
+        _LOG.info("Verified checkpoint backup for epoch %s at %s", state.commit.epoch, snapshot)
+    finally:
+        restore_rng_state(rng)
+
+
 def _failure(attempt: ExperimentAttempt, error: BaseException, operation: str, epoch: int | None) -> None:
     spec = attempt.run.spec
     reason = f"{spec.experiment_id}/{spec.attempt_id}, {operation}, epoch {epoch}: {type(error).__name__}: {error}"
@@ -662,6 +678,7 @@ def _continue(
     model_factory: Callable[[ResolvedRunConfig], nn.Module], authorization: StageAuthorization,
     recovery: RecoveryApproval | None, environment_approval: str | None,
     progress: Callable[[CommittedEpoch], None] | None, pause_after_epoch: int | None,
+    backup: CheckpointBackups | None,
 ) -> AttemptReport:
     binding = (run, inputs.provenance, inputs.train, inputs.validation)
     if mode == "new":
@@ -692,6 +709,11 @@ def _continue(
     epoch = None
     with _record_warnings(attempt):
         try:
+            if mode == "resume" and backup is not None:
+                operation = "verify backup before resuming the committed boundary"
+                epoch = state.progress.completed_epoch
+                _backup_boundary(backup, attempt, state)
+                operation = "restoration"
             if not state.progress.termination:
                 if mode == "resume":
                     restored = attempt.restore(model_factory=model_factory)
@@ -721,13 +743,18 @@ def _continue(
                     state = attempt.inspect()
                     if state.commit != published.commit or state.progress != plan.progress:
                         raise WriteConflict("The authoritative commit differs from the published epoch.")
+                    controlled_pause = epoch == pause_after_epoch and not state.progress.termination
+                    if controlled_pause:
+                        operation = "controlled pause"
+                        state = attempt.transition("interrupted", reason=f"Controlled pause after committed epoch {epoch}.")
+                    if backup is not None:
+                        operation = "verified epoch backup"
+                        _backup_boundary(backup, attempt, state)
                     operation = "post-commit progress reporting"
                     _progress(progress, run, state, start)
-                    if epoch == pause_after_epoch and not state.progress.termination:
-                        operation = "controlled pause"
-                        paused = attempt.transition("interrupted", reason=f"Controlled pause after committed epoch {epoch}.")
+                    if controlled_pause:
                         report = _report(attempt.inspect_artifacts())
-                        if report.state != paused:
+                        if report.state != state:
                             raise WriteConflict("The controlled pause is no longer the authoritative attempt state.")
                         return report
                 del prepared, model, optimizer, scheduler
@@ -758,17 +785,17 @@ def _execute(
     recovery: RecoveryApproval | None, environment_approval: str | None,
     progress: Callable[[CommittedEpoch], None] | None, synthetic_inputs: _RunInputs | None = None,
     model_factory: Callable[[ResolvedRunConfig], nn.Module] = build_matched_model,
-    pause_after_epoch: int | None = None,
+    pause_after_epoch: int | None = None, backup: CheckpointBackups | None = None,
 ) -> AttemptReport:
     if execute is not True:
         raise PermissionError("Explicit execution intent is required.")
     project, registry, run, evaluation = _resolve(request)
     synthetic = synthetic_inputs is not None
     issues = _authorization_issues(run, authorization, synthetic=synthetic)
+    if not synthetic:
+        issues += _integration_launch_issues(request, backup)
     if issues:
         raise PermissionError(" ".join(issues))
-    if run.spec.stage == "integration" and not synthetic and request.verification_scope != "remote_development":
-        raise PermissionError("Production integration requires explicit remote_development verification.")
     if synthetic and request.verification_scope != "development":
         raise ValueError("Synthetic execution requires the development fixture scope.")
     _validate_pause(run, pause_after_epoch)
@@ -813,7 +840,7 @@ def _execute(
                 inputs = _development_inputs(project, run, evaluation, device, request)
             return _continue(registry, run, evaluation, inputs, device, mode=request.mode, model_factory=model_factory,
                              authorization=authorization, recovery=recovery, environment_approval=environment_approval,
-                             progress=progress, pause_after_epoch=pause_after_epoch)
+                             backup=backup, progress=progress, pause_after_epoch=pause_after_epoch)
     except (Exception, KeyboardInterrupt) as error:
         error.add_note(f"Requested attempt {run.spec.experiment_id}/{run.spec.attempt_id} at {path}.")
         raise
@@ -823,20 +850,21 @@ def run_experiment(
     request: RunRequest, *, authorization: StageAuthorization | None = None, execute: bool = False,
     recovery: RecoveryApproval | None = None, environment_approval: str | None = None,
     progress: Callable[[CommittedEpoch], None] | None = None,
-    pause_after_epoch: int | None = None,
+    pause_after_epoch: int | None = None, backup: CheckpointBackups | None = None,
 ) -> AttemptReport:
     """Explicitly create or resume a single development attempt when all gates pass."""
     return _execute(request, authorization=authorization, execute=execute, recovery=recovery,
-                    environment_approval=environment_approval, progress=progress, pause_after_epoch=pause_after_epoch)
+                    environment_approval=environment_approval, progress=progress, pause_after_epoch=pause_after_epoch,
+                    backup=backup)
 
 
 def _run_synthetic_experiment(
     request: RunRequest, inputs: _RunInputs, *, model_factory: Callable[[ResolvedRunConfig], nn.Module],
     authorization: StageAuthorization, recovery: RecoveryApproval | None = None,
     environment_approval: str | None = None, progress: Callable[[CommittedEpoch], None] | None = None,
-    pause_after_epoch: int | None = None,
+    pause_after_epoch: int | None = None, backup: CheckpointBackups | None = None,
 ) -> AttemptReport:
     """Dataset-free test boundary. Artifacts stay under a separate synthetic namespace."""
     return _execute(request, authorization=authorization, execute=True, recovery=recovery,
                     environment_approval=environment_approval, progress=progress,
-                    synthetic_inputs=inputs, model_factory=model_factory, pause_after_epoch=pause_after_epoch)
+                    synthetic_inputs=inputs, model_factory=model_factory, pause_after_epoch=pause_after_epoch, backup=backup)

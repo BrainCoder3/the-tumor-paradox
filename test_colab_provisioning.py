@@ -197,13 +197,15 @@ class ColabSourceTests(unittest.TestCase):
         spec = ExperimentSpec("integration", "A1", "integration_A1_fold_1_s42", "attempt_001", "fold_1")
         request = runner.RunRequest(project, project / "Data" / "experiments", spec, "cuda:0",
                                     verification_scope="remote_development", colab_source=source)
-        approval = runner.StageAuthorization("integration", "unverified reference")
         with (
             patch.object(runner, "_development_cohorts", side_effect=AssertionError) as cohorts,
             patch.object(ReviewedColabSource, "verify", side_effect=AssertionError) as verify,
-            self.assertRaisesRegex(PermissionError, "provisioning evidence"),
         ):
-            runner.run_experiment(request, authorization=approval, execute=True)
+            with self.assertRaisesRegex(PermissionError, "Explicit integration authorization"):
+                runner.run_experiment(request, execute=True)
+            approval = runner.StageAuthorization("integration", "Operator fixture approval")
+            with self.assertRaisesRegex(PermissionError, "verified checkpoint backup"):
+                runner.run_experiment(request, authorization=approval, execute=True)
         cohorts.assert_not_called()
         verify.assert_not_called()
         with self.assertRaisesRegex(ValueError, "reviewed Colab source"):

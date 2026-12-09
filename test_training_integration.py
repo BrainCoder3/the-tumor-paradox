@@ -23,6 +23,7 @@ from src.training.artifacts import (
     RunProvenance, WriteConflict,
 )
 from src.training.checkpoints import TrainingProgress, ValidationScore, advance_selection, read_checkpoint
+from src.training.colab_backup import CheckpointBackups
 from src.training.config import ApprovedFinalDuration, ExperimentSpec, FrozenMargin, ResolvedRunConfig, load_training_config
 from src.training.engine import EpochError
 from src.training.reproducibility import (
@@ -158,6 +159,43 @@ class IntegrationTests(unittest.TestCase):
                 progress = advance_selection(run, previous, 2, ValidationScore(*second))
                 self.assertEqual((progress.selected.epoch, progress.selected.reason, progress.termination),
                                  (2, "fixed_terminal_epoch", "epoch_budget"))
+
+    def test_backup_failure_leaves_a_committed_epoch_and_retry_precedes_more_training(self):
+        request = self.request()
+        destination = self.root.parent / "backups"
+        destination.mkdir()
+        backup = CheckpointBackups(destination)
+        reported = []
+        before_failure = []
+
+        def fail_after_commit(attempt_path, commit):
+            self.assertEqual(self.inspect(request).state.commit, commit)
+            self.assertEqual(commit.epoch, 1)
+            before_failure.append(capture_rng_state())
+            random.random()
+            np.random.random()
+            torch.rand(1)
+            raise OSError("synthetic backup failure")
+
+        with patch.object(backup, "publish", side_effect=fail_after_commit):
+            with self.assertRaisesRegex(OSError, "synthetic backup failure"):
+                self.run_fixture(request, backup=backup, progress=reported.append)
+        after_failure = capture_rng_state()
+        self.assertEqual(after_failure.python, before_failure[0].python)
+        np.testing.assert_array_equal(after_failure.numpy[1], before_failure[0].numpy[1])
+        self.assertEqual(after_failure.numpy[2:], before_failure[0].numpy[2:])
+        self.assertTrue(torch.equal(after_failure.torch_cpu, before_failure[0].torch_cpu))
+        self.assertEqual(reported, [])
+        saved = self.inspect(request).state
+        self.assertEqual((saved.status, saved.progress.completed_epoch), ("failed", 1))
+        self.assertEqual([view[4] for view in self.source.views if view[5]], [0])
+
+        with patch.object(backup, "publish", wraps=backup.publish) as publish:
+            completed = self.run_fixture(replace(request, mode="resume"), backup=backup, progress=reported.append)
+        self.assertEqual([call.args[1].epoch for call in publish.call_args_list], [1, 2])
+        self.assertEqual([event.epoch for event in reported], [2])
+        self.assertEqual([view[4] for view in self.source.views if view[5]], [0, 1])
+        self.assertEqual(completed.state.status, "completed")
 
     def test_complete_lifecycle_and_verified_resources(self):
         request = self.request("B2")
@@ -391,7 +429,7 @@ class IntegrationTests(unittest.TestCase):
         notebook = json.loads(path.read_text())
         code = {}
         for cell in notebook["cells"]:
-            if cell["cell_type"] == "code":
+            if cell["cell_type"] == "code" and "historical-evidence" not in cell["metadata"].get("tags", ()):
                 self.assertEqual(cell["outputs"], [])
                 self.assertIsNone(cell["execution_count"])
                 code[cell["id"]] = ast.parse("".join(cell["source"]))
@@ -405,7 +443,8 @@ class IntegrationTests(unittest.TestCase):
                          ("integration", "A1", "fold_1"))
         self.assertIs(settings["EXECUTE_EXPERIMENT"], False)
         self.assertIsNone(settings["AUTHORIZATION"])
-        self.assertIsNone(settings["PAUSE_AFTER_EPOCH"])
+        self.assertEqual(settings["PAUSE_AFTER_EPOCH"], 1)
+        self.assertEqual(settings["MODE"], "new")
         guard = next(node for node in code["execution"].body if isinstance(node, ast.If))
         self.assertEqual(guard.test.id, "EXECUTE_EXPERIMENT")
         calls = [
@@ -414,8 +453,8 @@ class IntegrationTests(unittest.TestCase):
         ]
         self.assertEqual([cell for cell, _ in calls], ["execution"])
         call = calls[0][1]
-        self.assertIn(call, list(ast.walk(guard.body[0])))
-        self.assertIn("pause_after_epoch", {keyword.arg for keyword in call.keywords})
+        self.assertTrue(any(call in ast.walk(statement) for statement in guard.body))
+        self.assertTrue({"pause_after_epoch", "backup"} <= {keyword.arg for keyword in call.keywords})
         self.assertTrue(all(
             node.attr not in {"PreprocessingPipeline", "verify_baseline", "train_epoch", "mount", "upload"}
             for tree in code.values() for node in ast.walk(tree) if isinstance(node, ast.Attribute)
