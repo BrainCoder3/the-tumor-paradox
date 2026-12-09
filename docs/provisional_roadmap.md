@@ -24,7 +24,7 @@ Retain the smaller-image patient in independent test and keep all independent te
 
 ## 6. Implementation and training — Current stage
 
-The user approved and closed Phases 6.1 and 6.2.1 through 6.2.3. Phase 6.2.4 is active and awaits manual verification of checkpointing and experiment persistence. [Approved training protocol](phase_6_1_training_protocol.md) · [Project state](PROJECT_STATE.md#current-phase)
+The user approved and closed Phases 6.1 and 6.2.1 through 6.2.4. Phase 6.2.5 is active and the runner and notebook await manual synthetic verification. [Approved training protocol](phase_6_1_training_protocol.md) · [Project state](PROJECT_STATE.md#current-phase)
 
 | Phase | Status and scope |
 |---|---|
@@ -43,8 +43,8 @@ The user approved and closed Phases 6.1 and 6.2.1 through 6.2.3. Phase 6.2.4 is 
 | 6.2.1 — Protocol Documentation and Repository Inspection | Completed and approved |
 | 6.2.2 — Configuration and Reproducibility | Completed and approved |
 | 6.2.3 — Core Training and Validation Engine | Completed and approved |
-| 6.2.4 — Checkpointing and Experiment Persistence | Active, implemented, manual synthetic verification pending |
-| 6.2.5 — Experiment Runner and Execution Notebook | Pending |
+| 6.2.4 — Checkpointing and Experiment Persistence | Approved and closed after 81 user-confirmed CPU tests |
+| 6.2.5 — Experiment Runner and Execution Notebook | Active, implemented, manual synthetic verification pending |
 | 6.2.6 — Synthetic Testing and Implementation Review | Pending |
 
 Final full-development training and independent test evaluation follow the separately authorized procedure after the development experiments. [Final training policy](phase_6_1_training_protocol.md#5-final-full-development-training) · [Evaluation protocol](DECISIONS.md#dec-016--classification-evaluation-and-partition-protocol)

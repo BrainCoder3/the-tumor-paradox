@@ -142,6 +142,13 @@ class RestoredTraining:
     scheduler: CosineAnnealingLR
 
 
+@dataclass(frozen=True)
+class AttemptArtifacts:
+    state: AttemptState
+    paths: Mapping[str, Path]
+    environment: Mapping[str, object]
+
+
 class PersistenceError(RuntimeError):
     """The operation could not verify or publish an authoritative state."""
 
@@ -240,6 +247,11 @@ def _path(base: Path, *parts: str) -> Path:
     return base
 
 
+def _attempt_path(root: Path, run: ResolvedRunConfig) -> Path:
+    return _path(root, _STAGE_DIR[run.spec.stage], _identifier(run.spec.experiment_id, "experiment ID"),
+                 _identifier(run.spec.attempt_id, "attempt ID"))
+
+
 def _sync_directory(path: Path) -> None:
     descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
     try:
@@ -254,6 +266,19 @@ def _create_root(path: Path) -> None:
     _create_root(path.parent)
     path.mkdir(exist_ok=True)
     _sync_directory(path.parent)
+
+
+@contextmanager
+def _exclusive_file(path: Path, conflict: str) -> Iterator[None]:
+    descriptor = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    try:
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            raise WriteConflict(conflict) from error
+        yield
+    finally:
+        os.close(descriptor)
 
 
 def _write_bytes(path: Path, payload: bytes) -> None:
@@ -453,6 +478,16 @@ class ExperimentRegistry:
     def __init__(self, root: str | Path):
         self.root = Path(root).resolve()
 
+    def attempt_path(self, run: ResolvedRunConfig) -> Path:
+        return _attempt_path(self.root, run)
+
+    @contextmanager
+    def execution_lock(self) -> Iterator[None]:
+        """Exclude cooperating runners using this local artifact root."""
+        _create_root(self.root)
+        with _exclusive_file(_path(self.root, ".runner.lock"), "Another runner owns this artifact root."):
+            yield
+
     def create(
         self, run: ResolvedRunConfig, provenance: RunProvenance, training_records: Sequence[SliceRecord],
         validation_records: Sequence[SliceRecord], *, evaluation: EvaluationConfig,
@@ -494,6 +529,66 @@ class ExperimentRegistry:
             raise PersistenceError("Unknown attempt.")
         return attempt
 
+    def inspect_saved(
+        self, run: ResolvedRunConfig, *, evaluation: EvaluationConfig,
+    ) -> AttemptArtifacts | RecoveryOffer:
+        """Inspect committed artifacts using their stored bindings, with no live cohort check."""
+        attempt = self._open_saved(run, evaluation)
+        try:
+            return attempt.inspect_artifacts()
+        except IncompatibleAttempt:
+            raise
+        except PersistenceError:
+            recovery = attempt.recovery_offer()
+            if recovery is None:
+                raise
+            return recovery
+
+    def _open_saved(self, run: ResolvedRunConfig, evaluation: EvaluationConfig) -> "ExperimentAttempt":
+        path = self.attempt_path(run)
+        if not path.is_dir():
+            raise PersistenceError("Unknown attempt.")
+        # Metadata is immutable and originates in generation zero. Use it even
+        # if a later commit is corrupt so callers can inspect a recovery offer.
+        _, commits = _read_head(path)
+        first = commits[0]
+        try:
+            generation = _path(path, "generations", first.generation)
+            index = _path(generation, "generation.json")
+            if _file_reference(first.generation, index).sha256 != first.sha256:
+                raise ValueError("Initial generation manifest SHA-256 mismatch.")
+            metadata_path = _path(generation, "metadata.json")
+            if asdict(_file_reference(first.generation, metadata_path)) != _read_json(index)["files"]["metadata.json"]:
+                raise ValueError("Initial metadata integrity mismatch.")
+            metadata = _read_json(metadata_path)
+            environment = _environment(metadata["environment"])
+            provenance = RunProvenance(environment=EnvironmentProvenance(**environment), **metadata["provenance"])
+
+            def records(key: str) -> tuple[SliceRecord, ...]:
+                return tuple(SliceRecord(**{**row, "shape": tuple(row["shape"])}) for row in metadata[key])
+
+            return self.open(run, provenance, records("declared_training"), records("declared_validation"),
+                             evaluation=evaluation)
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            raise PersistenceError(f"Cannot inspect stored attempt bindings. {error}") from error
+
+
+def _read_head(path: Path) -> tuple[dict, list[CommitReference]]:
+    try:
+        head = _mapping(_read_json(_path(path, "commit.json")), {"schema", "commits", "recoveries"})
+        if (type(head["schema"]) is not int or head["schema"] != ARTIFACT_SCHEMA
+                or type(head["commits"]) is not list or not head["commits"]
+                or type(head["recoveries"]) is not list):
+            raise ValueError("Invalid authoritative commit index.")
+        commits = [_reference(row) for row in head["commits"]]
+        epochs = [ref.epoch for ref in commits]
+        if (len({ref.generation for ref in commits}) != len(commits) or epochs[0] != 0
+                or any(current - previous not in (0, 1) for previous, current in zip(epochs, epochs[1:]))):
+            raise ValueError("Invalid committed generation sequence.")
+        return head, commits
+    except (OSError, ValueError, TypeError) as error:
+        raise PersistenceError(f"Cannot read the authoritative commit index. {error}") from error
+
 
 class ExperimentAttempt:
     """Verify, publish and resume one versioned attempt. Create through ExperimentRegistry."""
@@ -504,9 +599,7 @@ class ExperimentAttempt:
     ):
         self.run = run
         self.evaluation = evaluation
-        self.path = _path(root, _STAGE_DIR[run.spec.stage],
-                          _identifier(run.spec.experiment_id, "experiment ID"),
-                          _identifier(run.spec.attempt_id, "attempt ID"))
+        self.path = _attempt_path(root, run)
         self._training, self._validation = tuple(train), tuple(validation)
         if (run.common.verification_scope != "development" or not self._training
                 or bool(self._validation) != (run.spec.validation_fold is not None)):
@@ -531,32 +624,11 @@ class ExperimentAttempt:
 
     @contextmanager
     def _writer(self) -> Iterator[None]:
-        path = _path(self.path, ".writer.lock")
-        descriptor = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-        try:
-            try:
-                fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError as error:
-                raise WriteConflict("Another writer is publishing to this attempt.") from error
+        with _exclusive_file(_path(self.path, ".writer.lock"), "Another writer is publishing to this attempt."):
             yield
-        finally:
-            os.close(descriptor)
 
     def _head(self) -> tuple[dict, list[CommitReference]]:
-        try:
-            head = _mapping(_read_json(_path(self.path, "commit.json")), {"schema", "commits", "recoveries"})
-            if (type(head["schema"]) is not int or head["schema"] != ARTIFACT_SCHEMA
-                    or type(head["commits"]) is not list or not head["commits"]
-                    or type(head["recoveries"]) is not list):
-                raise ValueError("Invalid authoritative commit index.")
-            commits = [_reference(row) for row in head["commits"]]
-            epochs = [ref.epoch for ref in commits]
-            if (len({ref.generation for ref in commits}) != len(commits) or epochs[0] != 0
-                    or any(current - previous not in (0, 1) for previous, current in zip(epochs, epochs[1:]))):
-                raise ValueError("Invalid committed generation sequence.")
-            return head, commits
-        except (OSError, ValueError, TypeError) as error:
-            raise PersistenceError(f"Cannot read the authoritative commit index. {error}") from error
+        return _read_head(self.path)
 
     def _file(self, ref: _FileRef, name: str) -> Path:
         return _path(self.path, "generations", ref.generation, name)
@@ -701,6 +773,26 @@ class ExperimentAttempt:
         if name not in saved.files:
             raise PersistenceError(f"Unknown or unavailable logical artifact {name!r}.")
         return self._file(saved.files[name], name)
+
+    def inspect_artifacts(self) -> AttemptArtifacts:
+        """Read state, checkpoint environment and logical paths from one verified generation."""
+        _, commits = self._head()
+        saved = self._snapshot(commits)
+        return AttemptArtifacts(saved.state, {name: self._file(ref, name) for name, ref in saved.files.items()},
+                                saved.environment)
+
+    def check_resume_environment(self, recovery: RecoveryOffer | None = None) -> None:
+        """Require any environment approval before mutating a stored resume boundary."""
+        _, commits = self._head()
+        if recovery is not None:
+            if self._recovery_offer(commits) != recovery:
+                raise WriteConflict("Recovery offer no longer matches the committed attempt.")
+            commits = commits[:commits.index(recovery.verified) + 1]
+        self._review_environment(self._snapshot(commits))
+
+    def record_runtime_warnings(self, messages: Sequence[str]) -> None:
+        """Carry observed warnings into future publications from this writer."""
+        self._environment["warnings"] = list(dict.fromkeys([*self._environment["warnings"], *messages]))
 
     def _commit(
         self, head: dict, previous_files: dict[str, _FileRef], status: RunStatus, progress: TrainingProgress,
