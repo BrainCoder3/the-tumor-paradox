@@ -89,6 +89,20 @@ class ArtifactTests(unittest.TestCase):
         with self.assertRaisesRegex(PersistenceError, "next completed"):
             fixture.plan(attempt, 2)
 
+    def test_saved_inspection_uses_valid_tip_when_creation_manifest_is_damaged(self):
+        fixture = Fixture()
+        attempt = self.running(fixture)
+        committed = fixture.commit(attempt, 1)
+        head = json_record(attempt.path / "commit.json")
+        creation = head["commits"][0]["generation"]
+        (attempt.path / "generations" / creation / "generation.json").write_bytes(b"damaged old manifest")
+
+        inspected = fixture.registry(self.root).inspect_saved(fixture.run, evaluation=fixture.evaluation)
+        self.assertEqual(inspected.state, committed)
+        self.assertEqual(attempt.inspect(), committed)
+        self.assertEqual(inspected.paths["last.pt"], attempt.artifact_path("last.pt"))
+        self.assertEqual(json_record(attempt.path / "commit.json"), head)
+
     def test_invalid_cohorts_rates_and_lifecycle_transitions_fail(self):
         fixture = Fixture()
         attempt = fixture.create(self.root)

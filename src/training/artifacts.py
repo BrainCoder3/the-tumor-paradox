@@ -548,19 +548,9 @@ class ExperimentRegistry:
         path = self.attempt_path(run)
         if not path.is_dir():
             raise PersistenceError("Unknown attempt.")
-        # Metadata is immutable and originates in generation zero. Use it even
-        # if a later commit is corrupt so callers can inspect a recovery offer.
         _, commits = _read_head(path)
-        first = commits[0]
         try:
-            generation = _path(path, "generations", first.generation)
-            index = _path(generation, "generation.json")
-            if _file_reference(first.generation, index).sha256 != first.sha256:
-                raise ValueError("Initial generation manifest SHA-256 mismatch.")
-            metadata_path = _path(generation, "metadata.json")
-            if asdict(_file_reference(first.generation, metadata_path)) != _read_json(index)["files"]["metadata.json"]:
-                raise ValueError("Initial metadata integrity mismatch.")
-            metadata = _read_json(metadata_path)
+            metadata = _stored_metadata(path, commits)
             environment = _environment(metadata["environment"])
             provenance = RunProvenance(environment=EnvironmentProvenance(**environment), **metadata["provenance"])
 
@@ -571,6 +561,30 @@ class ExperimentRegistry:
                              evaluation=evaluation)
         except (OSError, ValueError, TypeError, KeyError) as error:
             raise PersistenceError(f"Cannot inspect stored attempt bindings. {error}") from error
+
+
+def _generation_document(path: Path, commit: CommitReference) -> dict:
+    index = _path(path, "generations", commit.generation, "generation.json")
+    if _file_reference(commit.generation, index).sha256 != commit.sha256:
+        raise ValueError("Generation manifest SHA-256 mismatch.")
+    return _read_json(index)
+
+
+def _stored_metadata(path: Path, commits: Sequence[CommitReference]) -> dict:
+    """Verify immutable creation metadata against a published generation manifest."""
+    origin = commits[0].generation
+    metadata_path = _path(path, "generations", origin, "metadata.json")
+    reference = asdict(_file_reference(origin, metadata_path))
+    # The current manifest is sufficient. If it is damaged, a predecessor can
+    # supply the binding while normal snapshot verification evaluates recovery.
+    for commit in reversed(commits):
+        try:
+            document = _generation_document(path, commit)
+            if document["files"]["metadata.json"] == reference:
+                return _read_json(metadata_path)
+        except (OSError, ValueError, TypeError, KeyError):
+            continue
+    raise ValueError("Creation metadata has no verified committed reference.")
 
 
 def _read_head(path: Path) -> tuple[dict, list[CommitReference]]:
@@ -641,11 +655,7 @@ class ExperimentAttempt:
 
     def _verify(self, commits: Sequence[CommitReference]) -> _Snapshot:
         current = commits[-1]
-        generation = _path(self.path, "generations", current.generation)
-        manifest_path = _path(generation, "generation.json")
-        if _file_reference(current.generation, manifest_path).sha256 != current.sha256:
-            raise ValueError("Generation manifest SHA-256 mismatch.")
-        manifest = _mapping(_read_json(manifest_path),
+        manifest = _mapping(_generation_document(self.path, current),
                             {"schema", "generation", "parent", "status", "progress", "files",
                              "updated_at", "event", "writer_environment", "environment_review"})
         parent = asdict(commits[-2]) if len(commits) > 1 else None

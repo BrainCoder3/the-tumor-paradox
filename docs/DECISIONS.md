@@ -303,7 +303,7 @@ Use distinct attempts, immutable artifact generations, SHA-256 integrity checks 
 
 ### DEC-030 — Experiment runner and execution notebook
 
-Status: Implementation authorized in the Phase 6.2.5 brief. Manual CPU verification is pending and Phase 6.2.5 remains active.
+Status: Phase 6.2.5 formally approved and closed after the user confirmed 95 training tests and 9 targeted batching and aggregation regressions passed on CPU. The subsequent review and its pending manual verification are recorded separately. [Phase 6.2 implementation validation](analytics/phase_6_2_implementation_validation.md)
 
 Use a shared runner for A1, A2, B1 and B2. Preview the configuration, authorization requirements and committed artifacts without writing files or starting preprocessing. Explicit execution intent and independently verified stage prerequisites are required. Successful development integration precedes pilots. All six verified pilots and the approved common margin precede primary training for every model. All twenty verified primary runs and the approved median-derived duration precede final training. Real execution stays blocked until a trusted workflow can verify official integration and authorization evidence. The existing configuration and registry support only pilots, primary runs and final training. Phase 6.3 still needs an explicitly approved separate integration workflow and artifact location. Use one run at a time and keep independent test contents closed. [DEC-011](#dec-011--tumor-roi-extraction-and-margin-selection) · [DEC-020](#dec-020--resolution-and-independent-test-isolation) · [DEC-022–026](#dec-022--development-experiments-and-checkpoint-selection)
 

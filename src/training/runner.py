@@ -40,12 +40,16 @@ from .config import (
 )
 from .engine import EpochSource, prepare_epoch, step_epoch_scheduler, train_epoch, validate_epoch
 from .optimization import build_optimizer, build_scheduler
-from .reproducibility import build_matched_model, configure_determinism
+from .reproducibility import build_matched_model, capture_rng_state, configure_determinism, restore_rng_state
 
 
 _LOG = logging.getLogger(__name__)
 _PROCESS_LOCK = Lock()
 _VERIFIER_PENDING = "Real execution is locked until a trusted Phase 6.3 evidence verifier is implemented."
+# Exact checked-in artifacts of the approved Phase 6.1 protocol. Binding these
+# also guards fresh attempts, where there is no saved provenance to compare.
+_FROZEN_PREPROCESSING_SHA256 = "73d177e8257dab3882d4cbc89c7d52ef494db3906d2b235f8fa4393a6f6c2f12"
+_FROZEN_EVALUATION_SHA256 = "85b5312db59f33095d4b8456cb96422fb9a15b773b2f25e8df7c1777524fbf8c"
 
 
 @dataclass(frozen=True)
@@ -276,6 +280,15 @@ def _storage_ancestor(path: Path) -> Path:
     return next(candidate for candidate in (path, *path.parents) if candidate.exists())
 
 
+def _protocol_config_issues(preprocessing_sha256: str, evaluation_sha256: str) -> tuple[str, ...]:
+    files = (
+        ("preprocessing.json", preprocessing_sha256, _FROZEN_PREPROCESSING_SHA256),
+        ("evaluation.json", evaluation_sha256, _FROZEN_EVALUATION_SHA256),
+    )
+    return tuple(f"configs/{name} differs from the approved frozen protocol file."
+                 for name, actual, approved in files if actual != approved)
+
+
 def _report(artifacts: AttemptArtifacts) -> AttemptReport:
     def read(name: str) -> dict:
         return json.loads(artifacts.paths[name].read_text(encoding="utf-8"))
@@ -291,11 +304,7 @@ def preflight_experiment(
     project, registry, run, evaluation = _resolve(request)
     preprocessing = load_preprocessing_config(project / "configs" / "preprocessing.json")
     path = registry.attempt_path(run)
-    issues = []
-    if preprocessing.global_seed != run.common.reproducibility.master_seed:
-        issues.append("The preprocessing seed differs from the training seed.")
-    if run.margin_percent is not None and run.margin_percent not in preprocessing.margins:
-        issues.append("The requested ROI margin is absent from the preprocessing configuration.")
+    issues = list(_protocol_config_issues(preprocessing.sha256, evaluation.sha256))
     runtime = None
     try:
         runtime = inspect_runtime(request.device)
@@ -416,6 +425,9 @@ def _development_inputs(
         raise ValueError("The preprocessing seed differs from the training seed.")
     if run.margin_percent is not None and run.margin_percent not in session.config.margins:
         raise ValueError("The requested ROI margin is absent from the preprocessing configuration.")
+    issues = _protocol_config_issues(session.config.sha256, evaluation.sha256)
+    if issues:
+        raise ValueError(" ".join(issues))
     environment = _configure_environment(run, device)
     manifests = {name: integrity.manifest_bytes(name) for name in (*CSV_COLUMNS, SPLIT_CONFIG)}
     split = json.loads(manifests[SPLIT_CONFIG])
@@ -470,11 +482,14 @@ def _progress(
     callback: Callable[[CommittedEpoch], None] | None, run: ResolvedRunConfig, state: AttemptState, start: float,
 ) -> None:
     if callback is not None:
+        rng = capture_rng_state()
         try:
             callback(CommittedEpoch(run.spec.experiment_id, run.spec.attempt_id, state.progress.completed_epoch,
                                     run.maximum_epochs, perf_counter() - start, dict(state.history[-1])))
         except Exception as error:
             _LOG.warning("Progress callback failed after committing epoch %s. %s", state.progress.completed_epoch, error)
+        finally:
+            restore_rng_state(rng)
 
 
 def _failure(attempt: ExperimentAttempt, error: BaseException, operation: str, epoch: int | None) -> None:
@@ -562,6 +577,7 @@ def _continue(
                     state = attempt.inspect()
                     if state.commit != published.commit or state.progress != plan.progress:
                         raise WriteConflict("The authoritative commit differs from the published epoch.")
+                    operation = "post-commit progress reporting"
                     _progress(progress, run, state, start)
                 del prepared, model, optimizer, scheduler
                 if mode == "resume":
@@ -600,6 +616,10 @@ def _execute(
     if issues:
         raise PermissionError(" ".join(issues))
 
+    preprocessing = load_preprocessing_config(project / "configs" / "preprocessing.json")
+    config_issues = _protocol_config_issues(preprocessing.sha256, evaluation.sha256)
+    if config_issues:
+        raise ValueError(" ".join(config_issues))
     device = _device(request.device)
     if synthetic:
         if device.type != "cpu" or isinstance(synthetic_inputs.source, PreprocessingPipeline):

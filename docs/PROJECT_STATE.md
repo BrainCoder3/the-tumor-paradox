@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 6.2.5 — Experiment Runner and Execution Notebook is active. The shared runner and manual notebook are implemented. Synthetic CPU verification, development-only real-data integration and remote persistence verification are pending. Experimental training has not started. [Runner and notebook decision](DECISIONS.md#dec-030--experiment-runner-and-execution-notebook) · [Execution notebook](../notbooks/phase_6_training.ipynb) · [Roadmap](provisional_roadmap.md#6-implementation-and-training--current-stage)
+Phase 6.2.6 — Synthetic Testing and Implementation Review is active. The consolidated audit is documented. Targeted corrections isolate progress-callback RNG effects, enforce frozen configuration fingerprints, and allow inspection through an intact committed metadata reference. Three new dataset-free regressions and the full manual CPU rerun await verification. Phase 6.3 provisioning, a dedicated development-only integration mode, trusted evidence verification, and GPU and storage validation remain pending. Experimental training has not started. [Implementation validation report](analytics/phase_6_2_implementation_validation.md) · [Roadmap](provisional_roadmap.md#6-implementation-and-training--current-stage)
 
 The user closed and approved Phase 4 — Experimental Methodology within the validated scope on 2026-12-08, after confirming the complete manual regression run passed. The closure covers the accepted cohort and partitions, development-scope preprocessing validation, and synthetic runtime verification of the evaluation infrastructure. Independent test-image behavior and model performance remain unverified. [Phase 4.5 verification record](analytics/phase_4_5_evaluation_methodology.md#manual-runtime-verification)
 
@@ -39,6 +39,7 @@ The user reported successful manual local runs of the 65- and 82-definition regr
 - [x] Phase 6.2.2 — Configuration and Reproducibility formally approved and closed by the user after reporting 31 successful CPU unit tests. [Phase 6.2.2 decision](DECISIONS.md#dec-027--training-configuration-and-reproducibility-foundation)
 - [x] Phase 6.2.3 — Core Training and Validation Engine formally approved and closed by the user after reporting 44 successful combined CPU unit tests and targeted batching and evaluation regression checks. [Phase 6.2.3 decision](DECISIONS.md#dec-028--core-training-and-validation-engine)
 - [x] Phase 6.2.4 — Checkpointing and Experiment Persistence formally approved and closed by the user after confirming 72 combined training tests and 9 targeted batching and aggregation regressions passed on CPU. [Phase 6.2.4 decision](DECISIONS.md#dec-029--checkpointing-and-experiment-persistence)
+- [x] Phase 6.2.5 — Experiment Runner and Execution Notebook formally approved and closed by the user after confirming 95 training tests and 9 targeted batching and aggregation regressions passed on CPU. [Runner and notebook decision](DECISIONS.md#dec-030--experiment-runner-and-execution-notebook) · [Execution notebook](../notbooks/phase_6_training.ipynb)
 
 ## Phase 4.1 findings
 
@@ -70,7 +71,7 @@ Use the accepted local files for all future patient, slice, and development-fold
 
 ## Next pending task
 
-- [ ] Manually execute the dataset-free runner suite and CPU regressions, then review the results before considering closure of Phase 6.2.5. [Runner tests](../test_training_runner.py) · [Approved Phase 6 roadmap](provisional_roadmap.md#phase-62-subdivisions)
+- [ ] Manually run the 98 training tests and 9 targeted CPU regressions, review the results, and seek explicit approval before closing Phase 6.2.6. [Manual commands](analytics/phase_6_2_implementation_validation.md#test-coverage-and-manual-verification) · [Phase 6.3 readiness checklist](analytics/phase_6_2_implementation_validation.md#phase-63-readiness-checklist)
 
 ## Pending decisions
 

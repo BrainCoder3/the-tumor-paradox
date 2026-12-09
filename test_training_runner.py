@@ -20,6 +20,7 @@ from src.training.artifacts import (
     EnvironmentProvenance, ExperimentAttempt, ExperimentRegistry, IncompatibleAttempt, PersistenceError,
     RecoveryOffer, RunProvenance, WriteConflict,
 )
+from src.training.checkpoints import read_checkpoint
 from src.training.config import (
     FOLDS, ROI_MARGINS, ApprovedFinalDuration, ExperimentSpec, FrozenMargin, ResolvedRunConfig, load_training_config,
 )
@@ -136,6 +137,33 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(preview.run.t_max, 15)
         self.assertEqual(len(preview.run.scientific_fingerprint), 64)
         self.assertTrue(any("authorization" in item for item in preview.authorization_issues))
+
+    def test_fresh_attempt_rejects_scientific_edits_to_frozen_protocol_files(self):
+        request, auth = self.request("roi_pilot")
+        project = self.root.parent / "checkout"
+        configs = project / "configs"
+        configs.mkdir(parents=True)
+        for name in ("training.json", "preprocessing.json", "evaluation.json"):
+            (configs / name).write_bytes((CONFIGS / name).read_bytes())
+        request = replace(request, project_root=project)
+
+        for name, edit in (
+            ("preprocessing.json", lambda document: document["augmentation"]["rotation"].update(probability=0.8)),
+            ("evaluation.json", lambda document: document.update(probability_sum_absolute_tolerance=0.0001)),
+        ):
+            with self.subTest(config=name):
+                original = (CONFIGS / name).read_bytes()
+                edited = json.loads(original)
+                edit(edited)
+                path = configs / name
+                path.write_text(json.dumps(edited))
+                preview = runner.preflight_experiment(request)
+                self.assertTrue(any(name in issue and "frozen protocol" in issue for issue in preview.issues))
+                with patch.object(runner, "train_epoch", side_effect=AssertionError("config drift reached training")):
+                    with self.assertRaisesRegex(ValueError, "approved frozen protocol file"):
+                        self.run_fixture(request, auth)
+                self.assertFalse(self.root.exists())
+                path.write_bytes(original)
 
     def test_production_requires_intent_and_auth_and_refuses_synthetic_or_unverified_evidence(self):
         request, auth = self.request("roi_pilot")
@@ -367,6 +395,64 @@ class RunnerTests(unittest.TestCase):
         torch.testing.assert_close(actual.torch_cpu, expected.torch_cpu, rtol=0, atol=0)
         self.assertEqual([row["epoch"] for row in report.state.history], [1, 2])
         self.assertEqual(report.state.history[-1]["learning_rate_next"], self.common.scheduler.minimum_learning_rate)
+
+    def test_interrupted_pilot_matches_uninterrupted_commits_with_random_progress_callbacks(self):
+        request, auth = self.request("roi_pilot")
+        interrupted_request = replace(request, spec=replace(request.spec, attempt_id="interrupted"))
+
+        class StochasticClassifier(TrackedClassifier):
+            def forward(self, images):
+                logits = super().forward(images)
+                if self.training:
+                    return logits + torch.rand_like(logits) * (0.1 + random.random() + np.random.random())
+                return logits
+
+        def model_factory(_):
+            return StochasticClassifier()
+
+        def observe(_):
+            random.random()
+            np.random.random()
+            torch.rand(2)
+
+        def interrupt(event):
+            observe(event)
+            raise KeyboardInterrupt
+
+        reference = self.run_fixture(request, auth, model_factory=model_factory, progress=observe)
+        with self.assertRaises(KeyboardInterrupt):
+            self.run_fixture(interrupted_request, auth, model_factory=model_factory, progress=interrupt)
+        boundary = self.store(interrupted_request).state
+        self.assertEqual((boundary.status, boundary.progress.completed_epoch), ("interrupted", 1))
+        resumed_epochs = []
+
+        def observe_resumed(event):
+            observe(event)
+            resumed_epochs.append(event.epoch)
+
+        resumed = self.run_fixture(replace(interrupted_request, mode="resume"), auth,
+                                   model_factory=model_factory, progress=observe_resumed)
+        self.assertEqual(resumed_epochs, list(range(2, 16)))
+        self.assertEqual(resumed.state.progress, reference.state.progress)
+        self.assertEqual(resumed.state.status, "completed")
+        for actual, expected in zip(resumed.state.history, reference.state.history, strict=True):
+            self.assertEqual({key: value for key, value in actual.items() if not key.endswith("_seconds")},
+                             {key: value for key, value in expected.items() if not key.endswith("_seconds")})
+
+        actual = read_checkpoint(resumed.paths["last.pt"])["state"]
+        expected = read_checkpoint(reference.paths["last.pt"])["state"]
+        for key in ("model", "optimizer"):
+            torch.testing.assert_close(actual[key], expected[key], rtol=0, atol=0)
+        for key in ("optimizer_groups", "scheduler", "learning_rate"):
+            self.assertEqual(actual[key], expected[key])
+        for key in actual["rng"]:
+            if key == "torch_cpu":
+                torch.testing.assert_close(actual["rng"][key], expected["rng"][key], rtol=0, atol=0)
+            else:
+                self.assertEqual(actual["rng"][key], expected["rng"][key])
+        self.assertEqual(resumed.final_metrics["validation"], reference.final_metrics["validation"])
+        for name in ("slice_predictions.csv", "patient_predictions.json"):
+            self.assertEqual(resumed.paths[name].read_bytes(), reference.paths[name].read_bytes())
 
     def test_invalid_training_leaves_no_epoch_and_refuses_unrecoverable_resume(self):
         request, auth = self.request("final")
