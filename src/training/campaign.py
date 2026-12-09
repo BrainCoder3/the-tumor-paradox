@@ -16,7 +16,7 @@ from heapq import nsmallest
 from pathlib import Path
 from statistics import median
 from tempfile import TemporaryDirectory
-from typing import Mapping
+from typing import TYPE_CHECKING, Mapping
 
 import torch
 
@@ -41,6 +41,9 @@ from .config import (
 )
 from .reproducibility import verify_cublas
 
+if TYPE_CHECKING:
+    from .engine import TrainEpochResult, ValidationEpochResult
+
 LEGACY_REVISION = "cdea1570e44618b83fcbedcf926888cd17f4d62b"
 LEGACY_SHA256 = "e37a5e4e91a8572b8852e8dd26eca63bd36f133ea051d2345d1cea8dfec7e981"
 LEGACY_EPOCH_ONE = CommitReference(
@@ -49,6 +52,10 @@ LEGACY_EPOCH_ONE = CommitReference(
 )
 DEVELOPMENT_SHA256 = "a8b216c13417bbe0e9f4a95db9efccaf3aae3733fbd9e82d636e269a106771f2"
 A1 = ExperimentSpec("integration", "A1", "integration_A1_fold_1_s42", "attempt_001", "fold_1")
+# Exact implementation inventory from the reviewed archive that completed A2/B1/B2 before the ROI reporting crash.
+_INTEGRATION_PREDECESSOR_REVISION = "e28ab81a8b606eaf3bfca3c67aa49647b38bc439"
+_INTEGRATION_PREDECESSOR_IMPLEMENTATION_SHA256 = "f5be7e6937ee5d2cbb03ac2702c6d1b980074daf76f716a103d03f9f778898d1"
+_CAMPAIGN_SOURCE_FILE = "src/training/campaign.py"
 STRESS_PLAN = ("fold_1, epoch index 0, smallest 16 native ROIs by shorter axis then area, "
                "from one seeded training slice per patient and all validation slices; one optimizer update")
 _MIB = 1024**2
@@ -150,6 +157,11 @@ def _snapshot_storage(receipts: list[dict]) -> dict:
     return {"last_pt": sizes["last.pt"], "best_pt": sizes["best.pt"],
             "other": max(sum(row["size"] for path, row in index.items() if not path.endswith(".pt"))
                          for index in files)}
+
+
+def _roi_resources(result: TrainEpochResult | ValidationEpochResult) -> dict:
+    return {"duration_seconds": result.duration_seconds, "peak_allocated_gpu_bytes": result.peak_gpu_memory_bytes,
+            "loader_resources": asdict(result.resources) if result.resources is not None else None}
 
 
 @dataclass
@@ -272,13 +284,24 @@ class Campaign:
         expected_hashes = self._legacy_source_hashes() if run.spec == A1 else self.source_hashes
         expected_git = LEGACY_REVISION if run.spec == A1 else self.source.git_revision
         provenance = report.metadata["provenance"]
+        saved_hashes = provenance["source_sha256"]
+        source_matches = provenance["git_commit"] == expected_git and saved_hashes == expected_hashes
+        if (run.spec in integration_specs()[1:] and report.state.status == "completed"
+                and provenance["git_commit"] == _INTEGRATION_PREDECESSOR_REVISION
+                and hashlib.sha256(_json_bytes(saved_hashes)).hexdigest()
+                == _INTEGRATION_PREDECESSOR_IMPLEMENTATION_SHA256):
+            # Reuse completed technical evidence under its original binding. The ROI report fix is
+            # the only implementation difference allowed here. Training resumes still require exact source.
+            source_matches = (_CAMPAIGN_SOURCE_FILE in self.source_hashes
+                              and {key: value for key, value in saved_hashes.items() if key != _CAMPAIGN_SOURCE_FILE}
+                              == {key: value for key, value in self.source_hashes.items()
+                                  if key != _CAMPAIGN_SOURCE_FILE})
         expected_manifests = {name: hashlib.sha256(self._integrity.manifest_bytes(name)).hexdigest()
                               for name in provenance["manifest_sha256"]}
         if (provenance["verification_scope"] != "remote_development"
                 or provenance["dataset_content_sha256"] != self._integrity.dataset_content_sha256
                 or provenance["manifest_sha256"] != expected_manifests
-                or provenance["git_commit"] != expected_git or provenance["dirty_files"]
-                or provenance["source_sha256"] != expected_hashes
+                or not source_matches or provenance["dirty_files"]
                 or provenance["preprocessing_sha256"] != self.source_hashes["configs/preprocessing.json"]):
             raise PersistenceError(f"Saved provenance differs from the reviewed campaign for {run.spec.experiment_id}.")
         fold = run.spec.validation_fold
@@ -491,6 +514,7 @@ class Campaign:
             receipts.append(latest[1])
             attempts.append({"experiment": spec.experiment_id, "attempt": spec.attempt_id,
                              "commit": asdict(report.state.commit), "evidence": evidence,
+                             "source_revision": report.metadata["provenance"]["git_commit"],
                              "epoch_backups": {epoch: {"commit": receipt["commit"], "seconds": receipt["seconds"]}
                                                for epoch, receipt in epoch_receipts.items()}})
             ranges[spec.model_id] = [row["train_seconds"] + row["validation_seconds"] for row in report.state.history]
@@ -758,8 +782,8 @@ class Campaign:
                       "train_sample_ids": train_result.sample_ids,
                       "validation_slices": val_result.slice_count,
                       "validation_sample_ids": [row.sample_id for row in val_result.slice_predictions],
-                      "training_resources": asdict(train_result.resources),
-                      "validation_resources": asdict(val_result.resources),
+                      "training_resources": _roi_resources(train_result),
+                      "validation_resources": _roi_resources(val_result),
                       "training_micro_batches": train_result.micro_batch_count,
                       "validation_batches": val_result.physical_batch_count,
                       "train_native_shapes": {sample.metadata.sample_id: sample.image.shape[-2:]

@@ -4,6 +4,7 @@ import csv
 import hashlib
 import os
 import unittest
+from dataclasses import asdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -13,7 +14,7 @@ from src.colab_provisioning import ReviewedColabSource
 from src.data.splits import Partitions
 from src.evaluation.config import MODELS
 from src.training import campaign, reproducibility, runner
-from src.training.artifacts import _SLICE_FIELDS, _json_bytes
+from src.training.artifacts import PersistenceError, _SLICE_FIELDS, _json_bytes
 from src.training.colab_backup import CheckpointBackups
 from src.training.config import FOLDS, ApprovedFinalDuration, FrozenMargin, ResolvedRunConfig
 from test_evaluation import manifest_slice
@@ -101,6 +102,95 @@ class CampaignTests(unittest.TestCase):
             with self.assertRaisesRegex(OSError, "fixture backup failure"):
                 self.campaign._launch(spec, approval, partial)
             self.assertEqual(launch.call_count, 2)
+
+    def test_completed_predecessor_integration_keeps_its_original_provenance(self):
+        train = manifest_slice("train", "00001", 0, "fold_2")
+        validation = manifest_slice("validation", "00002", 1, "fold_1")
+        self.campaign._partitions = Partitions((train, validation), (), FOLDS)
+        self.campaign._integrity = SimpleNamespace(dataset_content_sha256="data", manifest_bytes=str.encode)
+        saved_hashes = {"configs/preprocessing.json": "preprocessing", "src/training/engine.py": "engine",
+                        "src/training/campaign.py": "predecessor"}
+        self.campaign.source_hashes = {**saved_hashes, "src/training/campaign.py": "roi-report-fix"}
+        provenance = {
+            "verification_scope": "remote_development", "dataset_content_sha256": "data",
+            "manifest_sha256": {"dataset_integrity.json": hashlib.sha256(b"dataset_integrity.json").hexdigest()},
+            "git_commit": campaign._INTEGRATION_PREDECESSOR_REVISION, "dirty_files": [],
+            "source_sha256": saved_hashes, "preprocessing_sha256": "preprocessing",
+        }
+        report = SimpleNamespace(state=SimpleNamespace(status="completed"), metadata={
+            "provenance": provenance, "declared_training": [asdict(train)],
+            "declared_validation": [asdict(validation)],
+        })
+        spec = campaign.integration_specs()[1]
+        run = ResolvedRunConfig(self.campaign.common, spec)
+        digest = hashlib.sha256(_json_bytes(saved_hashes)).hexdigest()
+        with (
+            patch.object(campaign, "_INTEGRATION_PREDECESSOR_IMPLEMENTATION_SHA256", digest),
+            patch.object(self.campaign.registry, "inspect_saved"),
+            patch.object(runner, "_report", return_value=report),
+        ):
+            self.assertIs(self.campaign._local_report(run), report)
+            self.assertEqual(provenance["git_commit"], campaign._INTEGRATION_PREDECESSOR_REVISION)
+            with patch.object(report.state, "status", "interrupted"):
+                with self.assertRaisesRegex(PersistenceError, "Saved provenance differs"):
+                    self.campaign._local_report(run)
+            with patch.dict(self.campaign.source_hashes, {"src/training/engine.py": "changed"}):
+                with self.assertRaisesRegex(PersistenceError, "Saved provenance differs"):
+                    self.campaign._local_report(run)
+            with patch.dict(provenance, {"source_sha256": {**saved_hashes, "src/training/campaign.py": "wrong"}}):
+                with self.assertRaisesRegex(PersistenceError, "Saved provenance differs"):
+                    self.campaign._local_report(run)
+            pilot = ResolvedRunConfig(self.campaign.common, campaign.pilot_specs()[0])
+            with self.assertRaisesRegex(PersistenceError, "Saved provenance differs"):
+                self.campaign._local_report(pilot)
+
+    def test_roi_feasibility_persists_and_reuses_reports_without_optional_loader_resources(self):
+        class View:
+            def __init__(self, fold):
+                self.records = tuple(manifest_slice(f"{fold}-{i}", f"{fold}-p{i}", i % 3, fold) for i in range(16))
+
+            def __len__(self):
+                return len(self.records)
+
+            def __getitem__(self, index):
+                return SimpleNamespace(image=SimpleNamespace(shape=(1, 24, 25)),
+                                       metadata=SimpleNamespace(sample_id=self.records[index].sample_id))
+
+        def train(model, optimizer, epoch, *, device):
+            self.assertEqual(epoch.run.spec.stage, "roi_pilot")
+            return SimpleNamespace(optimizer_updates=1, slice_count=16, micro_batch_count=4,
+                                   sample_ids=tuple(row.sample_id for row in epoch.ordered_records),
+                                   duration_seconds=1.25, peak_gpu_memory_bytes=42, resources=None)
+
+        def validate(model, epoch, evaluation, *, device):
+            return SimpleNamespace(slice_count=16, physical_batch_count=4, slice_predictions=epoch.ordered_records,
+                                   duration_seconds=0.25, peak_gpu_memory_bytes=12, resources=None)
+
+        views = {"train": View("fold_2"), "validation": View("fold_1")}
+        session = SimpleNamespace(dataset=lambda subset, **kwargs: views[subset])
+        self.campaign._integrity = SimpleNamespace(dataset_content_sha256="data", manifest_bytes=str.encode)
+        runtime = runner.RuntimeInfo("fixture", "fixture", "fixture", "cuda:0", True, "fixture", 1, "fixture", 1, 2)
+        with (
+            patch.object(runner, "_development_cohorts", return_value=(session, (), ())),
+            patch.object(runner, "inspect_runtime", return_value=runtime),
+            patch("src.data.batching.collate_native", return_value=()),
+            patch("src.training.reproducibility.configure_determinism"),
+            patch("src.training.reproducibility.build_matched_model"),
+            patch("src.training.optimization.build_optimizer"),
+            patch("src.training.engine.train_epoch", side_effect=train) as trained,
+            patch("src.training.engine.validate_epoch", side_effect=validate) as validated,
+        ):
+            result = self.campaign._roi_feasibility()
+            self.assertEqual(len(result["checks"]), 4)
+            for check in result["checks"]:
+                self.assertEqual(check["training_resources"], {
+                    "duration_seconds": 1.25, "peak_allocated_gpu_bytes": 42, "loader_resources": None,
+                })
+                self.assertEqual(check["validation_resources"], {
+                    "duration_seconds": 0.25, "peak_allocated_gpu_bytes": 12, "loader_resources": None,
+                })
+            self.assertEqual(_json_bytes(self.campaign._roi_feasibility()), _json_bytes(result))
+            self.assertEqual((trained.call_count, validated.call_count), (4, 4))
 
     def test_out_of_fold_comparison_uses_both_granularities_and_serializes_matrices(self):
         rows = tuple(manifest_slice(f"s{i}", f"p{i % 186:03d}", i % 3,

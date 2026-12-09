@@ -66,6 +66,18 @@ New backups retain verified receipts for each completed epoch and finalization. 
 
 After an interruption, use the same configuration and approvals. The campaign verifies the newest committed Drive chain when an attempt is absent locally. A committed local epoch whose backup failed is retried before advancing. An unavailable or corrupt committed generation, incompatible environment or divergent chain stops the queue. Review any environment difference before entering a reference in `ENVIRONMENT_REVIEWS`. If a new attempt failed before any epoch committed, review the failure and enter an explicitly approved unused identity in `ATTEMPT_OVERRIDES`. Preserve `attempt_001` for A1.
 
+### Continue after the ROI reporting error
+
+If revision `e28ab81a8b606eaf3bfca3c67aa49647b38bc439` stopped at `asdict(train_result.resources)`, verify the patch with the campaign and backup tests. These tests can run alongside a notebook with saved results.
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES="" .venv/bin/python -m unittest -q test_training_campaign test_training_colab_backup
+```
+
+Build the patched source archive and upload its tar and file list alongside the existing archives. Restart the Python kernel, set `SOURCE_REVISION` and `SOURCE_SHA256` to the patched archive's values, and retain the existing integration approval and Drive folders. Run **Configuration**, **Automated preparation**, then **Campaign execution** with `RUN_CAMPAIGN = True`.
+
+The campaign can reuse the verified completed A2, B1 and B2 `attempt_001` results from that exact revision when every other implementation file is identical. The original source provenance and checkpoint identities are retained. The unfinished ROI feasibility checks then run and the usual pilot approval gate applies. The recovery policy for incomplete attempts and scientific runs still requires a matching source revision.
+
 **Verified results** shows committed learning curves, selected-checkpoint losses and classification metrics, patient and slice confusion matrices, and the pooled development comparison with paired patient bootstrap intervals. The reports directory contains the verified fold metrics, per-class metrics, margin inputs, comparison and final duration calculation. Final models train on all development data after the final gate, so their summaries have training metrics and frozen checkpoint digests. Independent test evaluation remains separately authorized under the experimental protocol.
 
 [Integration protocol](phase_6_3_integration_protocol.md) · [Common training protocol](phase_6_1_training_protocol.md) · [Scientific decisions](DECISIONS.md)
