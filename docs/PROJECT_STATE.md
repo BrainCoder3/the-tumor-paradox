@@ -2,7 +2,7 @@
 
 ## Current phase
 
-The user approved the Phase 6.3 roadmap and integration protocol and formally closed Phase 6.3.1 on 2026-12-09. DEC-031 remains the approved protocol. Phase 6.3.2 — Dedicated Integration Mode is active. The isolated stage, controlled pause and resume, terminal checkpoint, resource instrumentation, per-attempt evidence and notebook controls are implemented. Manual synthetic CPU verification is pending. Real-data integration has yet to start, scientific execution remains blocked and independent test contents remain closed. [Approved integration protocol](phase_6_3_integration_protocol.md) · [Implementation decision](DECISIONS.md#dec-032--dedicated-integration-mode) · [Roadmap](provisional_roadmap.md#phase-63-subphases)
+Phase 6.3.1 is closed under DEC-031. The user conditionally accepted Phase 6.3.2 after reporting one failing exception-message assertion and passing results for the other planned regressions. The scientific checkpoint message has been restored, with manual confirmation pending. Phases 6.3.3 and 6.3.4 are in combined practical preparation under DEC-033, with separate environment and dataset acceptance criteria. Manual Colab provisioning and verification are pending. Real-data integration and scientific execution remain blocked, and independent test contents stay local and closed. [Dedicated mode](DECISIONS.md#dec-032--dedicated-integration-mode) · [Preparation decision](DECISIONS.md#dec-033--colab-and-development-only-preparation) · [Colab setup](colab_setup.md)
 
 The user closed and approved Phase 4 — Experimental Methodology within the validated scope on 2026-12-08, after confirming the complete manual regression run passed. The closure covers the accepted cohort and partitions, development-scope preprocessing validation, and synthetic runtime verification of the evaluation infrastructure. Independent test-image behavior and model performance remain unverified. [Phase 4.5 verification record](analytics/phase_4_5_evaluation_methodology.md#manual-runtime-verification)
 
@@ -67,12 +67,12 @@ Use the accepted local files for all future patient, slice, and development-fold
 ## Phase 6 prerequisites and experiment status
 
 - All six ROI pilots and all twenty primary experiments are pending. Final ROI margin selection, full-development training and independent test evaluation are pending. [Development experiments](phase_6_1_training_protocol.md#4-development-experiments) · [Final training](phase_6_1_training_protocol.md#5-final-full-development-training)
-- Remote dataset provisioning, held-out inventory compatibility, Google Drive authorization and capacity, and secure backup completion remain unresolved or unverified. Real-data GPU feasibility, epoch-boundary recovery and trusted completion evidence are pending. [Integration prerequisites](phase_6_3_integration_protocol.md#17-outstanding-decisions-and-prerequisites)
+- The explicit remote development profile accounts for held-out samples from the pinned metadata. Actual source, runtime and data provisioning, Drive access and capacity, verified backup and recovery, GPU feasibility and trusted completion evidence remain pending. [Integration prerequisites](phase_6_3_integration_protocol.md#17-outstanding-decisions-and-prerequisites)
 - Interpretation must account for the limited independent patient population, single seed, selection dependence, natural head-capacity differences, expert ROI availability and native matrix-size confounding. [Scientific limitations](phase_6_1_training_protocol.md#10-scientific-limitations)
 
 ## Next pending task
 
-- [ ] Phase 6.3.2 — Run the focused integration suite and existing CPU regressions manually. Review the results and obtain explicit closure before seeking separate authorization for Phase 6.3.3. [Integration tests](../test_training_integration.py) · [Outstanding prerequisites](phase_6_3_integration_protocol.md#17-outstanding-decisions-and-prerequisites)
+- [ ] Recheck the Phase 6.3.2 assertion and run the preparation regressions manually. Prepare the reviewed source and approved development bundle, provision Colab manually, and return separate environment and dataset verification records. [Manual commands](colab_setup.md#local-verification-and-source-review) · [Acceptance records](colab_setup.md#acceptance-records)
 
 ## Pending decisions
 

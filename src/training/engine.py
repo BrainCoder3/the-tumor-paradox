@@ -15,6 +15,7 @@ from torch import Tensor, nn
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
+from dataset_integrity import DEVELOPMENT_SCOPES
 
 from ..data.augmentation import AugmentationParameters
 from ..data.batching import MicroBatch, backward_accumulation_window, collate_native, slice_loss
@@ -177,12 +178,12 @@ def prepare_epoch(
     """Bind a lazy loader to the exact manifest subset and a displayed epoch.
 
     The caller supplies authoritative records in manifest order and a session
-    already verified with verification_scope="development". Creating the view
+    already verified for development access. Creating the view
     passes the epoch directly to preprocessing, as when rebinding with with_epoch.
     """
     try:
         _check_epoch(run, epoch_number, validation)
-        if source.integrity.scope != "development":
+        if source.integrity.scope not in DEVELOPMENT_SCOPES:
             raise ValueError("The preprocessing session requires development verification.")
         if source.config.global_seed != run.common.reproducibility.master_seed:
             raise ValueError("The preprocessing augmentation seed must match the common training seed.")

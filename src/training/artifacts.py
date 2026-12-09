@@ -29,7 +29,7 @@ from torch import nn
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR
 
-from dataset_integrity import CSV_COLUMNS, SPLIT_CONFIG
+from dataset_integrity import CSV_COLUMNS, DEVELOPMENT_SCOPES, SPLIT_CONFIG
 
 from ..data.splits import SliceRecord
 from ..evaluation.aggregation import SlicePrediction, aggregate_patients, validate_slice_predictions
@@ -84,7 +84,7 @@ class RunProvenance:
     environment: EnvironmentProvenance
     dirty_files: tuple[str, ...] = ()
     source_sha256: Mapping[str, str] | None = None
-    verification_scope: Literal["development"] = "development"
+    verification_scope: Literal["development", "remote_development"] = "development"
 
 
 @dataclass(frozen=True)
@@ -471,7 +471,7 @@ def _provenance_record(provenance: RunProvenance, evaluation: EvaluationConfig) 
         _digest(digest)
     if not set(value["dirty_files"]) <= source.keys():
         raise ValueError("Dirty implementation files require source fingerprints as well as a Git commit.")
-    if value["verification_scope"] != "development" or value["evaluation_sha256"] != evaluation.sha256:
+    if value["verification_scope"] not in DEVELOPMENT_SCOPES or value["evaluation_sha256"] != evaluation.sha256:
         raise ValueError("Require development provenance and the matching evaluation configuration.")
     return value, environment
 
@@ -635,6 +635,10 @@ class ExperimentAttempt:
                 or {row.sample_id for row in self._training} & {row.sample_id for row in self._validation}):
             raise ValueError("Declared training and validation cohorts overlap.")
         provenance_dict, self._environment = _provenance_record(provenance, evaluation)
+        if provenance.verification_scope == "remote_development" and (
+            run.spec.stage != "integration" or synthetic or "dataset_integrity.json" not in provenance.manifest_sha256
+        ):
+            raise ValueError("Remote development provenance requires a production integration attempt and baseline digest.")
         self._approval = _text(environment_approval, "environment approval") if environment_approval is not None else None
         self._config = _config_record(run)
         self._binding = {
@@ -945,7 +949,7 @@ class ExperimentAttempt:
             "coverage": coverage, "patient_separation_verified": True,
             "physical_batch_limits": {"training": self.run.common.batching.max_training_micro_batch_size,
                                       "validation": self.run.common.batching.max_validation_batch_size},
-            "scope": "synthetic_cpu" if self._binding["synthetic"] else "development",
+            "scope": "synthetic_cpu" if self._binding["synthetic"] else self._binding["provenance"]["verification_scope"],
             "resources": resources, "observations": observations, "missing_measurements": missing,
             "remote_backup_seconds": None, "artifact_references": references,
             "referenced_artifact_bytes": sum(ref["size"] for ref in references.values()),
@@ -1268,7 +1272,8 @@ class ExperimentAttempt:
         saved = self._snapshot(commits)
         self._review_environment(saved)
         if not saved.state.selected:
-            raise PersistenceError("The attempt has no selected checkpoint yet.")
+            kind = "selected" if self._integration else "scientifically selected"
+            raise PersistenceError(f"The attempt has no {kind} checkpoint yet.")
         selection = saved.state.selected.selection
         checkpoint = self._read_selected(saved.files["best.pt"], selection, saved.state.history[selection.epoch - 1])
         model = model_factory(self.run).to(self._environment["device"])

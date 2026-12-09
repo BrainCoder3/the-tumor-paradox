@@ -31,7 +31,12 @@ CSV_COLUMNS = {
     ),
 }
 SCHEMA_VERSION = 1
-VerificationScope = Literal["full", "development"]
+VerificationScope = Literal["full", "development", "remote_development"]
+DEVELOPMENT_SCOPES = ("development", "remote_development")
+COHORT_METADATA = (BASELINE, *(f"Data/{name}" for name in (*CSV_COLUMNS, SPLIT_CONFIG)))
+# Exact accepted baseline bytes. The baseline in turn binds all three split manifests.
+COLAB_BASELINE_SHA256 = "c18907105f0fede52cb0041a00c5ca5c0c42eae60697820437b1eef200e7d7be"
+COLAB_COHORT_COUNTS = (233, 3064, 186, 2445, 47, 619)
 FileIdentity = tuple[int, int, int, int, int]
 CANONICAL_SERIALIZATION = (
     "SHA-256 of the UTF-8 bytes of one JSON array with no trailing newline. "
@@ -82,7 +87,7 @@ class DevelopmentIntegritySummary(IntegritySummary):
 
     def __str__(self):
         return (
-            "Verification scope: development\n"
+            f"Verification scope: {self.scope}\n"
             "Split manifest verification: passed\n"
             f"Development patients: {self.development_patients}\n"
             f"Development MRI files verified: {len(self._development_files)}\n"
@@ -99,6 +104,32 @@ class DevelopmentIntegritySummary(IntegritySummary):
         _require(identity is not None, f"Path is outside the verified development inventory: {relative!r}.")
         with open_project_file_without_links(self._root, relative, expected_identity=identity) as stream:
             yield stream
+
+
+@dataclass(frozen=True)
+class RemoteDevelopmentIntegritySummary(DevelopmentIntegritySummary):
+    scope: ClassVar[VerificationScope] = "remote_development"
+    held_out_metadata_slices: int
+
+    def __str__(self):
+        return (
+            f"{super().__str__()}\n"
+            f"Independent test slices accounted for by metadata: {self.held_out_metadata_slices}\n"
+            "Independent test MRI files in remote inventory: 0"
+        )
+
+
+@dataclass(frozen=True)
+class ColabDatasetInventory:
+    root: Path
+    mri_root: Path
+    metadata: dict[str, bytes]
+    development: dict[str, dict]
+    held_out_paths: frozenset[str]
+    patients: int
+    development_patients: int
+    held_out_patients: int
+    dataset_content_sha256: str
 
 
 def _require(condition, message):
@@ -230,7 +261,7 @@ def validate_partition_folds(config, patients):
     return folds
 
 
-def _accepted_split(root, expected_hashes=None, *, development_only=False):
+def _accepted_split(root, expected_hashes=None, *, development_only=False, metadata_only=False):
     payloads = {}
     hashes = {}
     for name in (*CSV_COLUMNS, SPLIT_CONFIG):
@@ -267,7 +298,7 @@ def _accepted_split(root, expected_hashes=None, *, development_only=False):
                      for key in ("patients", "slices")),
              "Invalid dataset metadata or counts in the split configuration.")
     mri_root = _project_path(root, dataset.get("mri_root"))
-    _require(mri_root.is_relative_to(root / "Data" / "raw") and mri_root.is_dir(),
+    _require(mri_root.is_relative_to(root / "Data" / "raw") and (metadata_only or mri_root.is_dir()),
              "Missing or invalid MRI directory under Data/raw.")
 
     patients = {}
@@ -447,15 +478,14 @@ def create_baseline(project_root: str | Path) -> IntegritySummary:
     return _summary(manifest)
 
 
-def verify_baseline(project_root: str | Path, *, scope: VerificationScope = "full") -> IntegritySummary:
-    """Verify the immutable baseline and hash all MRI files or only verified development paths."""
-    _require(type(scope) is str and scope in ("full", "development"),
-             f"Unsupported integrity verification scope: {scope!r}.")
-    development_only = scope == "development"
-    root = Path(project_root).resolve()
+def _baseline_metadata(root, *, development_only, metadata_only=False, pinned=False):
     baseline_path = _project_path(root, BASELINE)
-    manifest = _read_json(_read_bytes(baseline_path, f"integrity baseline {BASELINE}",
-                                      no_links_from=root if development_only else None), BASELINE)
+    baseline_bytes = _read_bytes(baseline_path, f"integrity baseline {BASELINE}",
+                                 no_links_from=root if development_only else None)
+    if pinned:
+        _require(hashlib.sha256(baseline_bytes).hexdigest() == COLAB_BASELINE_SHA256,
+                 "The baseline byte SHA-256 differs from the reviewed Colab fingerprint.")
+    manifest = _read_json(baseline_bytes, BASELINE)
     _require(type(manifest.get("schema_version")) is int
              and manifest["schema_version"] == SCHEMA_VERSION
              and manifest.get("hash_algorithm") == "SHA-256"
@@ -471,7 +501,7 @@ def verify_baseline(project_root: str | Path, *, scope: VerificationScope = "ful
              and all(_is_sha256(value) for value in hashes.values()),
              "Invalid split manifest SHA-256 inventory in the baseline.")
     fields, paths, mri_root, development_paths, patients, payloads = _accepted_split(
-        root, hashes, development_only=development_only,
+        root, hashes, development_only=development_only, metadata_only=metadata_only,
     )
     for key, expected in fields.items():
         value = manifest.get(key)
@@ -494,6 +524,80 @@ def verify_baseline(project_root: str | Path, *, scope: VerificationScope = "ful
              "Baseline MRI paths disagree with the sorted accepted slice inventory.")
     _require(manifest.get("dataset_content_sha256") == _inventory_sha256(records),
              "Baseline aggregate dataset content SHA-256 mismatch.")
+    return manifest, baseline_bytes, paths, mri_root, development_paths, patients, payloads, by_path
+
+
+def read_colab_dataset_inventory(project_root: str | Path) -> ColabDatasetInventory:
+    """Read only the pinned baseline and its accepted manifests."""
+    root = Path(project_root).resolve()
+    manifest, baseline_bytes, paths, mri_root, development, patients, payloads, records = _baseline_metadata(
+        root, development_only=True, metadata_only=True, pinned=True,
+    )
+    cohort = Counter(row["split"] for row in patients.values())
+    held_out = frozenset(paths).difference(development)
+    _require((len(patients), len(paths), cohort["development"], len(development), cohort["test"], len(held_out))
+             == COLAB_COHORT_COUNTS, "The Colab cohort differs from the accepted development and held-out counts.")
+    metadata = {BASELINE: baseline_bytes, **{f"Data/{name}": data for name, data in payloads.items()}}
+    return ColabDatasetInventory(
+        root, mri_root, metadata, {name: records[name] for name in paths if name in development},
+        held_out, len(patients), cohort["development"], cohort["test"], manifest["dataset_content_sha256"],
+    )
+
+
+def check_colab_dataset_layout(inventory: ColabDatasetInventory, *, local_source: bool = False) -> None:
+    """Check filesystem metadata only. Local packaging permits the known held-out inventory."""
+    root = inventory.root
+    _require(inventory.mri_root.is_dir(), "Missing MRI directory under Data/raw.")
+
+    def walk_error(error):
+        raise IntegrityError(f"Cannot scan the MRI inventory: {error.strerror}.") from error
+
+    scan_root = root / "Data" / "raw" if local_source else root / "Data"
+    for directory, subdirectories, filenames in os.walk(scan_root, onerror=walk_error):
+        directory = Path(directory)
+        for name in subdirectories:
+            _require(not (directory / name).is_symlink(), "Symbolic link in the Colab dataset layout.")
+        for name in filenames:
+            path = directory / name
+            _require(not path.is_symlink(), "Symbolic link in the Colab dataset layout.")
+            if path.suffix.lower() != ".mat":
+                continue
+            relative = path.relative_to(root).as_posix()
+            if relative in inventory.held_out_paths:
+                _require(local_source, "Held-out MRI present in the remote inventory.")
+            else:
+                _require(relative in inventory.development, "Unexpected MRI file in the Colab dataset layout.")
+    for name, record in inventory.development.items():
+        try:
+            info = _project_path(root, name).lstat()
+        except FileNotFoundError as error:
+            raise IntegrityError(f"Missing approved development MRI: {name}.") from error
+        _require_single_link_file(info, name)
+        _require(info.st_size == record["size_bytes"], f"Development MRI file size mismatch: {name}.")
+
+
+def verify_baseline(project_root: str | Path, *, scope: VerificationScope = "full") -> IntegritySummary:
+    """Verify the immutable baseline using the explicitly selected physical inventory."""
+    _require(type(scope) is str and scope in ("full", *DEVELOPMENT_SCOPES),
+             f"Unsupported integrity verification scope: {scope!r}.")
+    if scope == "remote_development":
+        inventory = read_colab_dataset_inventory(project_root)
+        check_colab_dataset_layout(inventory)
+        checked, files = _scan_mri(inventory.root, inventory.mri_root, list(inventory.development),
+                                  inventory.development, development_paths=inventory.development)
+        _require({row["path"] for row in checked} == inventory.development.keys(),
+                 "MRI content checks disagree with the accepted development inventory.")
+        return RemoteDevelopmentIntegritySummary(
+            inventory.patients, len(files) + len(inventory.held_out_paths), inventory.dataset_content_sha256,
+            inventory.development_patients, inventory.held_out_patients, 0, inventory.root,
+            tuple((Path(name).name, data) for name, data in inventory.metadata.items()), files,
+            len(inventory.held_out_paths),
+        )
+    development_only = scope == "development"
+    root = Path(project_root).resolve()
+    manifest, _, paths, mri_root, development_paths, patients, payloads, by_path = _baseline_metadata(
+        root, development_only=development_only,
+    )
     checked, development_files = _scan_mri(root, mri_root, paths, by_path,
                                            development_paths=development_paths if development_only else None)
     if development_only:
@@ -512,7 +616,7 @@ def verify_baseline(project_root: str | Path, *, scope: VerificationScope = "ful
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("create", "verify"))
-    parser.add_argument("--scope", choices=("full", "development"), default="full")
+    parser.add_argument("--scope", choices=("full", *DEVELOPMENT_SCOPES), default="full")
     parser.add_argument("--project-root", type=Path, default=Path(__file__).resolve().parent,
                         help="Project root (defaults to the directory containing this script).")
     args = parser.parse_args(argv)
@@ -524,7 +628,7 @@ def main(argv=None):
             print(f"Created {BASELINE} | {summary}")
         else:
             summary = verify_baseline(args.project_root, scope=args.scope)
-            if summary.scope == "development":
+            if isinstance(summary, DevelopmentIntegritySummary):
                 print(summary)
             else:
                 print(f"Verified {BASELINE} | {summary}")

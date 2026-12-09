@@ -5,7 +5,8 @@
 | Protocol version | 1.0 |
 | Phase 6.3 roadmap and protocol | Approved by the user |
 | Phase 6.3.1 — Integration Protocol and Execution Strategy | Formally closed on 2026-12-09 |
-| Phase 6.3.2 — Dedicated Integration Mode | Implemented under DEC-032, with manual CPU verification pending |
+| Phase 6.3.2 — Dedicated Integration Mode | Conditionally accepted under DEC-032. Message regression confirmation pending |
+| Phases 6.3.3 and 6.3.4 | Combined preparation under DEC-033, with separate remote acceptance records pending |
 | Real-data integration and scientific training | Pending |
 | Independent test contents | Closed |
 
@@ -184,7 +185,7 @@ Commit the complete recovery state as `last.pt` after each epoch. Epoch 1 has no
 
 ## 11. Storage and backup strategy
 
-Use the Colab runtime's local filesystem for active training, temporary files, versioned checkpoint generations and integrity-verified authoritative epoch commits. Reuse the existing local persistence design, including its committed generation index and checkpoint dependencies. [DEC-029](DECISIONS.md#dec-029--checkpointing-and-experiment-persistence) · [Local storage limitations](analytics/phase_6_2_implementation_validation.md#known-limitations)
+Use the Colab runtime's local filesystem for active data loading, training, temporary files, versioned checkpoint generations and integrity-verified authoritative epoch commits. Reuse the existing local persistence design, including its committed generation index and checkpoint dependencies. Prepare to verify a Drive snapshot after each committed epoch once the backup mechanism is implemented and authorized. [DEC-029](DECISIONS.md#dec-029--checkpointing-and-experiment-persistence) · [DEC-033](DECISIONS.md#dec-033--colab-and-development-only-preparation) · [Local storage limitations](analytics/phase_6_2_implementation_validation.md#known-limitations)
 
 Google Drive is the preferred persistent backup destination, subject to separate access and transfer authorization. The future backup workflow must:
 
@@ -199,9 +200,11 @@ Local commitment establishes the authoritative epoch boundary within the running
 
 The preferred remote setup transfers only authorized development MRI contents and required metadata. Provision matching source and approved configuration files, exact accepted split manifests and integrity baseline, byte-identical development MRI files, and the provenance and inventory information required to verify them.
 
-The supported application path uses `PreprocessingPipeline(project_root, verification_scope="development")` and `verify_baseline(project_root, scope="development")`. The verifier checks the exact manifests and compares the complete accepted path list to the filesystem inventory. It checks held-out paths as filesystem entries and opens and hashes MRI contents only for verified development paths. A copy missing the held-out paths fails the current inventory check. These safeguards apply within the application. Operating-system or storage-level controls must separately protect held-out contents. [Integrity implementation](../dataset_integrity.py) · [Phase 5 verification evidence](analytics/phase_5_architecture_validation.md#partition-aware-integrity-verification)
+The local development profile continues to require the full path inventory and checks held-out entries without opening their contents. The full profile continues to verify the entire physical dataset. DEC-033 adds the explicit `remote_development` profile for Colab. It pins the exact baseline bytes, checks manifest hashes and accepted membership, rejects held-out and unexpected MRI entries, and verifies all development MRI contents against their original SHA-256 and sizes. The 619 held-out entries are metadata-only on Colab. Independent test images remain local. [Integrity implementation](../dataset_integrity.py) · [DEC-033](DECISIONS.md#dec-033--colab-and-development-only-preparation)
 
-Two approaches remain open for separate review. One would expose the required inventory through protected storage while preventing access to held-out content. The other would require explicit approval and independent verification of a metadata-based provisioning contract. Any verifier change requires separate authorization. The accepted manifests, integrity baseline and verifier defaults must be preserved. Placeholder MRI files, inventory bypasses and silent removal of held-out checks are prohibited. Independent test MRI contents must stay out of transfers and must never be opened, hashed or decoded for integration.
+The Phase 6.1 protocol and Phase 6.2 audit describe the original requirement to inventory held-out paths. That requirement still applies locally. DEC-033 governs the explicit Colab profile. [Original prerequisites](phase_6_1_training_protocol.md#9-outstanding-integration-prerequisites)
+
+The preparation check binds source archive identity, configuration fingerprints, exact Fold 1 membership and observed runtime details. It verifies the development dataset through the remote profile. Preflight remains read-only and keeps MRI contents closed. Preparation evidence supports later execution approval. It does not satisfy that approval or the scientific campaign gate. Manual provisioning and separate phase acceptance records are pending. [Colab setup](colab_setup.md)
 
 ## 13. Controlled A1 recovery experiment
 
@@ -278,9 +281,9 @@ Keep the production scientific runner blocked pending trusted authorization evid
 
 | Resolve before | Open items |
 |---|---|
-| 6.3.2 verification and closure | Manually verify the dedicated stage and regression suites, review results and obtain explicit approval of closure. |
-| 6.3.3 runtime provisioning | Remote source provisioning method, dependency reproducibility and compatibility, actual GPU availability and runtime limits. |
-| 6.3.4 development data provisioning | Approved development-only mechanism and held-out inventory compatibility, exact metadata and file transfer authorization, and independent test access controls. |
+| 6.3.2 verification and closure | Manually confirm the corrected scientific-stage exception assertion and obtain explicit closure. |
+| 6.3.3 runtime provisioning | Manually provision and verify the reviewed source, installed dependency compatibility, GPU capacity and active runtime storage. |
+| 6.3.4 development data provisioning | Create and inspect the authorized development archive, verify the remote dataset and held-out absence, and record exact coverage and provenance. |
 | 6.3.5 GPU execution | Trusted integration-only execution approval and verified provisioning prerequisites. Define an isolated partial-epoch workflow, sample selection, duration and number of effective windows for the short ROI checks. Verify actual preprocessing behavior, GPU memory and throughput, precision and numerical feasibility. |
 | 6.3.6 persistence and recovery | Drive access and transfer authorization, backup implementation and frequency, storage capacity and retention, restoration authorization, CUDA reproducibility and compatible state restoration, and affordability and approval of an optional uninterrupted A1 reference. |
 | 6.3.7 readiness gate | Trusted completion evidence producer and verifier, review of acceptance outcomes and limitations, and explicit approval of verified results. |
@@ -289,4 +292,4 @@ The open items belong to later subphases and must be resolved before the activit
 
 ## 18. Phase 6.3.1 closure
 
-The user approved this protocol and the seven-subphase roadmap. Phase 6.3.1 is formally closed. The user separately authorized Phase 6.3.2 implementation under DEC-032. Its manual verification and closure are pending. Real-data integration and scientific training await separate authorization, and independent test contents remain closed. [Current project state](PROJECT_STATE.md#current-phase)
+The user approved this protocol and closed Phase 6.3.1. Phase 6.3.2 is conditionally accepted, with confirmation of the message fix pending. DEC-033 authorizes combined Colab and dataset preparation with separate acceptance for Phases 6.3.3 and 6.3.4. Real-data integration and scientific training await separate authorization, and independent test contents remain closed. [Current project state](PROJECT_STATE.md#current-phase)

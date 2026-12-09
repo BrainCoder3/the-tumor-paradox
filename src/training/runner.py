@@ -7,12 +7,14 @@ import json
 import logging
 import os
 import platform
+import re
 import shutil
 import subprocess
 import warnings
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, replace
+from importlib.metadata import version
 from math import ceil
 from pathlib import Path
 from statistics import median
@@ -24,8 +26,9 @@ import numpy as np
 import torch
 from torch import nn
 
-from dataset_integrity import CSV_COLUMNS, SPLIT_CONFIG, DevelopmentIntegritySummary
+from dataset_integrity import CSV_COLUMNS, DEVELOPMENT_SCOPES, SPLIT_CONFIG, DevelopmentIntegritySummary
 
+from ..colab_provisioning import ReviewedColabSource
 from ..data.config import load_config as load_preprocessing_config
 from ..data.pipeline import PreprocessingPipeline
 from ..data.splits import SliceRecord, read_verified_partitions
@@ -102,7 +105,8 @@ class RunRequest:
     spec: ExperimentSpec
     device: str
     mode: Literal["new", "resume"] = "new"
-    verification_scope: Literal["development"] = "development"
+    verification_scope: Literal["development", "remote_development"] = "development"
+    colab_source: ReviewedColabSource | None = None
 
 
 @dataclass(frozen=True)
@@ -123,6 +127,27 @@ class RuntimeInfo:
     gpu_model: str | None
     gpu_free_bytes: int | None
     gpu_total_bytes: int | None
+
+
+@dataclass(frozen=True)
+class ColabPreparation:
+    """Verified provisioning observations. Execution approval is a separate stage gate."""
+
+    schema: int
+    source: ReviewedColabSource
+    implementation_sha256: str
+    configuration_sha256: Mapping[str, str]
+    run_fingerprint: str
+    dataset_content_sha256: str
+    manifest_sha256: Mapping[str, str]
+    verification_scope: Literal["remote_development"]
+    held_out_metadata_slices: int
+    held_out_files_opened: int
+    membership: Mapping[str, Mapping[str, str | int]]
+    runtime: RuntimeInfo
+    dependencies: Mapping[str, str]
+    gpu_compute_capability: tuple[int, int]
+    free_active_storage_bytes: int
 
 
 @dataclass(frozen=True)
@@ -272,8 +297,13 @@ def inspect_runtime(device: str) -> RuntimeInfo:
 def _resolve(
     request: RunRequest,
 ) -> tuple[Path, ExperimentRegistry, ResolvedRunConfig, EvaluationConfig]:
-    if request.verification_scope != "development":
+    if request.verification_scope not in DEVELOPMENT_SCOPES:
         raise ValueError("Only development verification is supported.")
+    if request.verification_scope == "remote_development":
+        if request.spec.stage != "integration" or not isinstance(request.colab_source, ReviewedColabSource):
+            raise ValueError("Remote development requires an integration request and reviewed Colab source.")
+    elif request.colab_source is not None:
+        raise ValueError("Reviewed Colab source requires explicit remote_development verification.")
     if request.mode not in ("new", "resume"):
         raise ValueError("Select new or resume mode.")
     project = Path(request.project_root).resolve(strict=True)
@@ -349,10 +379,12 @@ def preflight_experiment(
             issues.append(f"An attempt path component is not a directory. Checked {ancestor}.")
         elif path.exists() and not os.access(path, os.W_OK | os.X_OK):
             issues.append(f"The existing attempt is not writable. Checked {path}.")
-        if _git(project, "rev-parse", "--show-toplevel").strip() != os.fsencode(project):
+        if request.colab_source is not None:
+            _implementation(project, request.colab_source)
+        elif _git(project, "rev-parse", "--show-toplevel").strip() != os.fsencode(project):
             issues.append("Production provenance requires the project root of a Git checkout.")
-    except (OSError, subprocess.SubprocessError) as error:
-        issues.append(f"Cannot determine artifact accessibility or Git provenance. {error}")
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        issues.append(f"Cannot determine artifact accessibility or source provenance. {error}")
 
     attempt = recovery = None
     if path.is_dir():
@@ -370,7 +402,7 @@ def preflight_experiment(
                     issues.append("The saved preprocessing configuration differs from the current file.")
                 if request.mode == "resume" and attempt.state.status != "completed":
                     try:
-                        commit, dirty, source_hashes = _implementation(project)
+                        commit, dirty, source_hashes = _implementation(project, request.colab_source)
                         if (commit != provenance["git_commit"] or list(dirty) != provenance["dirty_files"]
                                 or source_hashes != provenance["source_sha256"]):
                             issues.append("Stored Git or implementation provenance differs from this checkout.")
@@ -407,10 +439,15 @@ def _git(project: Path, *args: str) -> bytes:
                           check=True, capture_output=True, timeout=15).stdout
 
 
-def _implementation(project: Path) -> tuple[str, tuple[str, ...], dict[str, str]]:
-    if (_git(project, "rev-parse", "--show-toplevel").strip() != os.fsencode(project)
-            or Path(__file__).resolve().parents[2] != project):
+def _implementation(
+    project: Path, colab_source: ReviewedColabSource | None = None,
+) -> tuple[str, tuple[str, ...], dict[str, str]]:
+    if Path(__file__).resolve().parents[2] != project:
         raise ValueError("Use the checkout from which the runner was imported for source provenance.")
+    if colab_source is not None:
+        return colab_source.git_revision, (), colab_source.verify(project)
+    if _git(project, "rev-parse", "--show-toplevel").strip() != os.fsencode(project):
+        raise ValueError("Use the root of the reviewed project checkout for source provenance.")
     commit = _git(project, "rev-parse", "HEAD").decode("ascii").strip()
     scope = ("--", "src", "configs", "dataset_integrity.py")
     # Include the bytes of relevant implementation and config files, even in a clean checkout.
@@ -429,13 +466,11 @@ def _implementation(project: Path) -> tuple[str, tuple[str, ...], dict[str, str]
     return commit, tuple(name for name in dirty if name in hashes), hashes
 
 
-def _development_inputs(
-    project: Path, run: ResolvedRunConfig, evaluation: EvaluationConfig, device: torch.device,
-) -> _RunInputs:
-    commit, dirty, source_hashes = _implementation(project)
-    session = PreprocessingPipeline(project, verification_scope="development")
+def _development_cohorts(project: Path, run: ResolvedRunConfig, evaluation: EvaluationConfig, scope: str):
+    session = PreprocessingPipeline(project, verification_scope=scope)
     integrity = session.integrity
-    if not isinstance(integrity, DevelopmentIntegritySummary) or integrity.test_files_opened != 0:
+    if (not isinstance(integrity, DevelopmentIntegritySummary) or integrity.test_files_opened != 0
+            or integrity.scope != scope):
         raise ValueError("A development-verified session with independent test contents closed is required.")
     partitions = read_verified_partitions(project, integrity)
     development = partitions.select("development")
@@ -463,15 +498,87 @@ def _development_inputs(
     issues = _protocol_config_issues(session.config.sha256, evaluation.sha256)
     if issues:
         raise ValueError(" ".join(issues))
+    return session, train, validation
+
+
+def _development_inputs(
+    project: Path, run: ResolvedRunConfig, evaluation: EvaluationConfig, device: torch.device,
+    request: RunRequest,
+) -> _RunInputs:
+    commit, dirty, source_hashes = _implementation(project, request.colab_source)
+    if request.verification_scope == "remote_development":
+        _verify_colab_runtime(request.device)
+    session, train, validation = _development_cohorts(project, run, evaluation, request.verification_scope)
+    integrity = session.integrity
     environment = _configure_environment(run, device)
     manifests = {name: integrity.manifest_bytes(name) for name in (*CSV_COLUMNS, SPLIT_CONFIG)}
+    if request.verification_scope == "remote_development":
+        manifests["dataset_integrity.json"] = integrity.manifest_bytes("dataset_integrity.json")
     split = json.loads(manifests[SPLIT_CONFIG])
     provenance = RunProvenance(
         integrity.dataset_content_sha256, split["review"]["candidate_sha256"],
         {name: hashlib.sha256(payload).hexdigest() for name, payload in manifests.items()},
         session.config.sha256, evaluation.sha256, commit, environment, dirty, source_hashes,
+        verification_scope=request.verification_scope,
     )
     return _RunInputs(session, train, validation, provenance)
+
+
+def verify_colab_preparation(request: RunRequest) -> ColabPreparation:
+    """Explicitly verify deployment inputs and CUDA availability without training or writing artifacts."""
+    if request.verification_scope != "remote_development":
+        raise ValueError("Request explicit remote_development verification for Colab preparation.")
+    preview = preflight_experiment(request)
+    if preview.issues:
+        raise ValueError(" ".join(preview.issues))
+    project, _, run, evaluation = _resolve(request)
+    _, _, source_hashes = _implementation(project, request.colab_source)
+    runtime, dependencies, capability = _verify_colab_runtime(request.device)
+    session, train, validation = _development_cohorts(project, run, evaluation, request.verification_scope)
+    integrity = session.integrity
+    manifest_hashes = {name: hashlib.sha256(integrity.manifest_bytes(name)).hexdigest()
+                       for name in (*CSV_COLUMNS, SPLIT_CONFIG, "dataset_integrity.json")}
+    membership = {}
+    for label, rows in (("train", train), ("validation", validation)):
+        members = [(row.sample_id, row.patient_id, row.tumor_class, row.fold) for row in rows]
+        membership[label] = {
+            "slices": len(rows), "patients": len({row.patient_id for row in rows}),
+            "membership_sha256": _provisioning_digest(members),
+        }
+    config_hashes = {**preview.config_sha256, "training": source_hashes["configs/training.json"]}
+    return ColabPreparation(
+        1, request.colab_source, _provisioning_digest(source_hashes), config_hashes, run.scientific_fingerprint,
+        integrity.dataset_content_sha256, manifest_hashes, "remote_development", integrity.held_out_metadata_slices,
+        integrity.test_files_opened, membership, runtime, dependencies, capability, preview.free_storage_bytes,
+    )
+
+
+def _provisioning_digest(value) -> str:
+    payload = json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n"
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _verify_colab_runtime(device: str) -> tuple[RuntimeInfo, dict[str, str], tuple[int, int]]:
+    if platform.system() != "Linux" or platform.python_version_tuple()[:2] not in (("3", "12"), ("3", "13")):
+        raise ValueError("Use a Linux Colab runtime with Python 3.12 or 3.13.")
+    versions = {name: version(name) for name in ("torch", "numpy", "scipy", "h5py")}
+    for name, minimum, ceiling in (
+        ("torch", (2, 6, 0), (3, 0, 0)), ("numpy", (1, 26, 0), (3, 0, 0)),
+        ("scipy", (1, 11, 4), (2, 0, 0)), ("h5py", (3, 10, 0), (4, 0, 0)),
+    ):
+        release = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:\+[a-zA-Z0-9.]+)?", versions[name])
+        if release is None or not minimum <= tuple(map(int, release.groups())) < ceiling:
+            raise ValueError(f"Review Colab compatibility for {name} {versions[name]}.")
+    target = _device(device)
+    if target.type != "cuda" or not torch.version.cuda:
+        raise ValueError("Select a CUDA-enabled PyTorch runtime and an explicit CUDA device.")
+    capability = torch.cuda.get_device_capability(target)
+    runtime = inspect_runtime(str(target))
+    if not runtime.cudnn or not runtime.gpu_total_bytes or not runtime.gpu_model:
+        raise ValueError("CUDA device capacity and cuDNN must be observable before provisioning is accepted.")
+    if torch.ones(1, dtype=torch.float32, device=target).sum().item() != 1:
+        raise ValueError("The selected CUDA device failed a basic FP32 operation.")
+    return runtime, versions, capability
 
 
 @contextmanager
@@ -660,6 +767,10 @@ def _execute(
     issues = _authorization_issues(run, authorization, synthetic=synthetic)
     if issues:
         raise PermissionError(" ".join(issues))
+    if run.spec.stage == "integration" and not synthetic and request.verification_scope != "remote_development":
+        raise PermissionError("Production integration requires explicit remote_development verification.")
+    if synthetic and request.verification_scope != "development":
+        raise ValueError("Synthetic execution requires the development fixture scope.")
     _validate_pause(run, pause_after_epoch)
 
     preprocessing = load_preprocessing_config(project / "configs" / "preprocessing.json")
@@ -699,7 +810,7 @@ def _execute(
                 environment = _configure_environment(run, device)
                 inputs = replace(synthetic_inputs, provenance=replace(synthetic_inputs.provenance, environment=environment))
             else:
-                inputs = _development_inputs(project, run, evaluation, device)
+                inputs = _development_inputs(project, run, evaluation, device, request)
             return _continue(registry, run, evaluation, inputs, device, mode=request.mode, model_factory=model_factory,
                              authorization=authorization, recovery=recovery, environment_approval=environment_approval,
                              progress=progress, pause_after_epoch=pause_after_epoch)

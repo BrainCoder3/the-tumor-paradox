@@ -85,7 +85,7 @@ class PreprocessingPipeline:
         Use augment=False for deterministic evaluation of a training subset.
         Validation, development inventory and explicit test views are deterministic.
         """
-        if self.integrity.scope == "development" and subset == "test":
+        if isinstance(self.integrity, DevelopmentIntegritySummary) and subset == "test":
             raise IntegrityError("Independent test views require full verification.")
         records = self._partitions.select(subset, fold=fold)
         if input_kind == "roi":

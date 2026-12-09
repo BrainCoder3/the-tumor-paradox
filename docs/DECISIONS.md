@@ -325,11 +325,19 @@ Require verified development integrity and patient isolation, complete coverage,
 
 ### DEC-032 — Dedicated integration mode
 
-**Status.** Accepted on 2026-12-09 from the user's Phase 6.3.2 implementation brief. Implementation is in place and manual CPU verification is pending. Phase 6.3.2 remains active. [Project state](PROJECT_STATE.md#current-phase) · [DEC-031](#dec-031--real-data-integration-protocol-and-execution-strategy)
+**Status.** Accepted on 2026-12-09 from the user's Phase 6.3.2 implementation brief. The user later reported one failing exception-message assertion and conditionally accepted the phase. The scientific-stage message has been restored, with manual confirmation pending. [Project state](PROJECT_STATE.md#current-phase) · [DEC-031](#dec-031--real-data-integration-protocol-and-execution-strategy)
 
 Use the shared runner and registry for the fixed two-epoch development-only integration stage. Bind the stage and settings into the existing fingerprint, place attempts under the `integration` namespace, and use integration-only authorization. Commit `last.pt` at each verified epoch boundary and select epoch 2 as the fixed terminal `best.pt`. Export deterministic Fold 1 diagnostics from those terminal weights. This gives a recoverable and reviewable record while keeping technical artifacts outside scientific selection. [Dedicated integration stage](phase_6_3_integration_protocol.md#10-dedicated-integration-stage)
 
 Expose a controlled pause through `pause_after_epoch` and record it as an interruption after the verified commit. Resume the same attempt through the existing restoration contract. Store lightweight operational measurements and versioned per-attempt evidence in the registry, and surface them through the execution-disabled notebook preview. Defer remote provisioning, backup and restoration, partial-epoch ROI stress checks and trusted campaign-level evidence to their respective subphases. Both real integration and scientific execution remain gated. [Recovery protocol](phase_6_3_integration_protocol.md#13-controlled-a1-recovery-experiment) · [Measurements](phase_6_3_integration_protocol.md#9-required-integration-measurements) · [Notebook](../notbooks/phase_6_training.ipynb)
+
+### DEC-033 — Colab and development-only preparation
+
+**Status.** Approved for combined preparation of Phases 6.3.3 and 6.3.4 on 2026-12-09. Each phase retains its acceptance requirements. Manual runtime setup and dataset verification are pending. [Setup and acceptance records](colab_setup.md)
+
+Provision a source-only archive of the reviewed private project revision. Verify the separately recorded source archive SHA-256, embedded Git revision and exact source and configuration bytes in Colab. Keep compatible CUDA-enabled PyTorch and use the reviewed auxiliary dependency ranges. Use a separate controlled archive for byte-identical development MRI and the four authoritative metadata files.
+
+Require explicit `remote_development` verification to pin the original baseline bytes, validate the accepted manifests, verify development MRI and reject held-out MRI entries in the remote dataset inventory. Account for the held-out cohort using metadata. The full verifier and local development profile retain their existing contracts. Bind source, configuration, exact Fold 1 membership, data and runtime checks into preparation evidence. Real integration requires separate execution approval and scientific stages retain their campaign gate. Use the runtime filesystem for active artifacts and verify Drive backup after each committed epoch when the recovery mechanism is ready. [Integration protocol](phase_6_3_integration_protocol.md)
 
 ## Decision recording rules
 
