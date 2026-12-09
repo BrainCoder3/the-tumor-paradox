@@ -20,7 +20,7 @@ from pathlib import Path
 from statistics import median
 from threading import Lock
 from time import perf_counter
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 import torch
@@ -44,7 +44,13 @@ from .config import (
 )
 from .engine import EpochSource, prepare_epoch, step_epoch_scheduler, train_epoch, validate_epoch
 from .optimization import build_optimizer, build_scheduler
-from .reproducibility import build_matched_model, capture_rng_state, configure_determinism, restore_rng_state
+from .reproducibility import (
+    build_matched_model, capture_rng_state, configure_determinism, establish_cuda_workspace, restore_rng_state,
+    verify_cublas,
+)
+
+if TYPE_CHECKING:
+    from .campaign import Campaign
 
 
 _LOG = logging.getLogger(__name__)
@@ -211,7 +217,7 @@ def _complete_evidence(rows: tuple[CompletedPrerequisite, ...], expected: set[tu
 
 
 def _authorization_issues(
-    run: ResolvedRunConfig, authorization: StageAuthorization | None, *, synthetic: bool,
+    run: ResolvedRunConfig, authorization: StageAuthorization | None, *, synthetic: bool, campaign: bool = False,
 ) -> tuple[str, ...]:
     issues = []
     stage = run.spec.stage
@@ -252,7 +258,7 @@ def _authorization_issues(
                 issues.append("Final duration must equal the ceiling of the median of the twenty selected epochs.")
             if authorization is None or authorization.final_duration != run.spec.final_duration:
                 issues.append("The common final duration and matching explicit approval are required.")
-    if not synthetic:
+    if not synthetic and not campaign:
         issues.append(_VERIFIER_PENDING)
     return tuple(issues)
 
@@ -291,8 +297,8 @@ def _resolve(
     if request.verification_scope not in DEVELOPMENT_SCOPES:
         raise ValueError("Only development verification is supported.")
     if request.verification_scope == "remote_development":
-        if request.spec.stage != "integration" or not isinstance(request.colab_source, ReviewedColabSource):
-            raise ValueError("Remote development requires an integration request and reviewed Colab source.")
+        if not isinstance(request.colab_source, ReviewedColabSource):
+            raise ValueError("Remote development requires reviewed Colab source.")
     elif request.colab_source is not None:
         raise ValueError("Reviewed Colab source requires explicit remote_development verification.")
     if request.mode not in ("new", "resume"):
@@ -342,13 +348,15 @@ def _validate_pause(run: ResolvedRunConfig, target: int | None, *, completed: in
         raise ValueError("The pause target has already been committed.")
 
 
-def _integration_launch_issues(request: RunRequest, backup: CheckpointBackups | None) -> tuple[str, ...]:
-    if request.spec.stage != "integration":
+def _colab_launch_issues(
+    request: RunRequest, backup: CheckpointBackups | None, *, campaign: bool = False,
+) -> tuple[str, ...]:
+    if request.spec.stage != "integration" and not campaign:
         return ()
     if request.verification_scope != "remote_development":
-        return ("Production integration requires explicit remote_development verification and provisioning evidence.",)
+        return ("Colab training requires explicit remote_development verification and provisioning evidence.",)
     if type(backup) is not CheckpointBackups:
-        return ("Production integration requires a verified checkpoint backup destination.",)
+        return ("Production training requires a verified checkpoint backup destination.",)
     try:
         backup.validate_target(Path(request.artifact_root))
     except (OSError, ValueError) as error:
@@ -436,7 +444,7 @@ def preflight_experiment(
     return ExperimentPreflight(
         run, project, registry.root, path, runtime, available,
         {"preprocessing": preprocessing.sha256, "evaluation": evaluation.sha256},
-        _authorization_issues(run, authorization, synthetic=False) + _integration_launch_issues(request, backup),
+        _authorization_issues(run, authorization, synthetic=False) + _colab_launch_issues(request, backup),
         tuple(issues), attempt, recovery,
     )
 
@@ -514,6 +522,7 @@ def _development_inputs(
 ) -> _RunInputs:
     commit, dirty, source_hashes = _implementation(project, request.colab_source)
     if request.verification_scope == "remote_development":
+        verify_cublas(run.common, device)
         _verify_colab_runtime(request.device)
     session, train, validation = _development_cohorts(project, run, evaluation, request.verification_scope)
     integrity = session.integrity
@@ -540,6 +549,8 @@ def verify_colab_preparation(request: RunRequest) -> ColabPreparation:
         raise ValueError(" ".join(preview.issues))
     project, _, run, evaluation = _resolve(request)
     _, _, source_hashes = _implementation(project, request.colab_source)
+    if not establish_cuda_workspace(run.common):
+        raise RuntimeError("Restart the Python process before verifying Colab CUDA preparation.")
     runtime, dependencies, capability = _verify_colab_runtime(request.device)
     session, train, validation = _development_cohorts(project, run, evaluation, request.verification_scope)
     integrity = session.integrity
@@ -622,6 +633,8 @@ def _record_warnings(attempt: ExperimentAttempt) -> Iterator[None]:
         def record(message, category, filename, lineno, file=None, line=None):
             attempt.record_runtime_warnings((f"{category.__name__}: {message}",))
             show(message, category, filename, lineno, file=file, line=line)
+            if attempt.run.spec.stage != "integration" and "cublas_workspace_config" in str(message).lower():
+                raise RuntimeError("A cuBLAS workspace warning interrupted scientific execution.")
 
         warnings.showwarning = record
         yield
@@ -774,6 +787,9 @@ def _continue(
             report = _report(attempt.inspect_artifacts())
             if report.state != completed or report.state.status != "completed":
                 raise WriteConflict("The finalized generation is not the authoritative completed state.")
+            if backup is not None and not registry.synthetic:
+                operation = "verified completion backup"
+                _backup_boundary(backup, attempt, completed)
             return report
         except (Exception, KeyboardInterrupt) as error:
             _failure(attempt, error, operation, epoch)
@@ -786,14 +802,15 @@ def _execute(
     progress: Callable[[CommittedEpoch], None] | None, synthetic_inputs: _RunInputs | None = None,
     model_factory: Callable[[ResolvedRunConfig], nn.Module] = build_matched_model,
     pause_after_epoch: int | None = None, backup: CheckpointBackups | None = None,
+    campaign: Campaign | None = None,
 ) -> AttemptReport:
     if execute is not True:
         raise PermissionError("Explicit execution intent is required.")
     project, registry, run, evaluation = _resolve(request)
     synthetic = synthetic_inputs is not None
-    issues = _authorization_issues(run, authorization, synthetic=synthetic)
+    issues = _authorization_issues(run, authorization, synthetic=synthetic, campaign=campaign is not None)
     if not synthetic:
-        issues += _integration_launch_issues(request, backup)
+        issues += _colab_launch_issues(request, backup, campaign=campaign is not None)
     if issues:
         raise PermissionError(" ".join(issues))
     if synthetic and request.verification_scope != "development":
@@ -804,6 +821,12 @@ def _execute(
     config_issues = _protocol_config_issues(preprocessing.sha256, evaluation.sha256)
     if config_issues:
         raise ValueError(" ".join(config_issues))
+    if campaign is not None:
+        from .campaign import Campaign
+
+        if type(campaign) is not Campaign or synthetic:
+            raise PermissionError("Scientific requests require the verified Colab campaign.")
+        campaign.verify_request(request, authorization, backup)
     device = _device(request.device)
     if synthetic:
         if device.type != "cpu" or isinstance(synthetic_inputs.source, PreprocessingPipeline):
@@ -851,11 +874,12 @@ def run_experiment(
     recovery: RecoveryApproval | None = None, environment_approval: str | None = None,
     progress: Callable[[CommittedEpoch], None] | None = None,
     pause_after_epoch: int | None = None, backup: CheckpointBackups | None = None,
+    campaign: Campaign | None = None,
 ) -> AttemptReport:
     """Explicitly create or resume a single development attempt when all gates pass."""
     return _execute(request, authorization=authorization, execute=execute, recovery=recovery,
                     environment_approval=environment_approval, progress=progress, pause_after_epoch=pause_after_epoch,
-                    backup=backup)
+                    backup=backup, campaign=campaign)
 
 
 def _run_synthetic_experiment(

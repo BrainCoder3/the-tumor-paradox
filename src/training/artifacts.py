@@ -636,9 +636,9 @@ class ExperimentAttempt:
             raise ValueError("Declared training and validation cohorts overlap.")
         provenance_dict, self._environment = _provenance_record(provenance, evaluation)
         if provenance.verification_scope == "remote_development" and (
-            run.spec.stage != "integration" or synthetic or "dataset_integrity.json" not in provenance.manifest_sha256
+            synthetic or "dataset_integrity.json" not in provenance.manifest_sha256
         ):
-            raise ValueError("Remote development provenance requires a production integration attempt and baseline digest.")
+            raise ValueError("Remote development provenance requires a production attempt and baseline digest.")
         self._approval = _text(environment_approval, "environment approval") if environment_approval is not None else None
         self._config = _config_record(run)
         self._binding = {

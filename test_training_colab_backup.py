@@ -75,3 +75,35 @@ class CheckpointBackupTests(unittest.TestCase):
             replacement = backup.publish(attempt.path, second.commit)
             self.assertNotEqual(replacement, second_snapshot)
             self.assertEqual(backup.inspect(replacement)["commit"], second_receipt["commit"])
+
+    def test_compact_snapshots_reuse_payloads_and_restore_latest_completed_chain(self):
+        storage = os.environ.get("COLAB_BACKUP_FIXTURE_ROOT")
+        with (
+            TemporaryDirectory(prefix="compact-backup-fixture-", dir=storage) as drive_fixture,
+            TemporaryDirectory(prefix="active-compact-fixture-") as active_fixture,
+        ):
+            backup = CheckpointBackups(Path(drive_fixture), compact=True)
+            active = Path(active_fixture)
+            fixture = IntegrationFixture(stage="integration")
+            attempt = fixture.create(active / "first")
+            attempt.transition("running")
+            first = fixture.commit(attempt, 1)
+            first_snapshot = backup.publish(attempt.path, first.commit)
+            first_receipt = backup.inspect(first_snapshot)
+            self.assertEqual(first_receipt["schema"], 2)
+            second = fixture.commit(attempt, 2)
+            second_snapshot = backup.publish(attempt.path, second.commit)
+            relative = attempt.path.relative_to(attempt.path.parents[2])
+            latest, receipt, chain = backup.latest(relative)
+            self.assertEqual((latest, chain[-1]), (second_snapshot, second.commit))
+            self.assertEqual(backup.inspect(first_snapshot), first_receipt)
+            expected_objects = {item["sha256"] for name, item in receipt["files"].items() if name != "commit.json"}
+            self.assertEqual({path.name for path in (second_snapshot.parent / "objects").iterdir()}, expected_objects)
+            self.assertFalse((second_snapshot / "generations").exists())
+            restored = fixture.registry(active / "restored")
+            self.assertEqual(backup.restore(second_snapshot, restored, fixture.run, evaluation=fixture.evaluation),
+                             second.commit)
+            _payload = next(item for name, item in first_receipt["files"].items() if name.endswith("/last.pt"))
+            (second_snapshot.parent / "objects" / _payload["sha256"]).write_bytes(b"damaged fixture")
+            with self.assertRaisesRegex(PersistenceError, "SHA-256 mismatch"):
+                backup.latest(relative)

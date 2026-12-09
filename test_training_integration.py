@@ -424,38 +424,16 @@ class IntegrationTests(unittest.TestCase):
         self.assertIsInstance(offer, RecoveryOffer)
         self.assertIn("Integration evidence disagrees", offer.failure)
 
-    def test_notebook_defaults_to_a_read_only_integration_preview(self):
+    def test_notebook_resolves_drive_and_keeps_the_legacy_attempt_in_the_campaign(self):
         path = PROJECT / "notbooks" / "phase_6_training.ipynb"
         notebook = json.loads(path.read_text())
-        code = {}
-        for cell in notebook["cells"]:
-            if cell["cell_type"] == "code" and "historical-evidence" not in cell["metadata"].get("tags", ()):
-                self.assertEqual(cell["outputs"], [])
-                self.assertIsNone(cell["execution_count"])
-                code[cell["id"]] = ast.parse("".join(cell["source"]))
-        settings = {
-            node.targets[0].id: node.value.value
-            for node in code["selection"].body
-            if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
-            and isinstance(node.value, ast.Constant)
-        }
-        self.assertEqual((settings["STAGE"], settings["MODEL_ID"], settings["VALIDATION_FOLD"]),
-                         ("integration", "A1", "fold_1"))
-        self.assertIs(settings["EXECUTE_EXPERIMENT"], False)
-        self.assertIsNone(settings["AUTHORIZATION"])
-        self.assertEqual(settings["PAUSE_AFTER_EPOCH"], 1)
-        self.assertEqual(settings["MODE"], "new")
-        guard = next(node for node in code["execution"].body if isinstance(node, ast.If))
-        self.assertEqual(guard.test.id, "EXECUTE_EXPERIMENT")
-        calls = [
-            (cell, node) for cell, tree in code.items() for node in ast.walk(tree)
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "run_experiment"
-        ]
-        self.assertEqual([cell for cell, _ in calls], ["execution"])
-        call = calls[0][1]
-        self.assertTrue(any(call in ast.walk(statement) for statement in guard.body))
-        self.assertTrue({"pause_after_epoch", "backup"} <= {keyword.arg for keyword in call.keywords})
-        self.assertTrue(all(
-            node.attr not in {"PreprocessingPipeline", "verify_baseline", "train_epoch", "mount", "upload"}
-            for tree in code.values() for node in ast.walk(tree) if isinstance(node, ast.Attribute)
-        ))
+        preparation = next(cell for cell in notebook["cells"] if cell["id"] == "preparation")
+        tree = ast.parse("".join(preparation["source"]))
+        backup = next(node.value for node in tree.body if isinstance(node, ast.Assign)
+                      and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "DRIVE_BACKUPS")
+        self.assertEqual(backup.func.attr, "resolve")
+        from src.training.campaign import A1, LEGACY_EPOCH_ONE, integration_specs
+
+        self.assertEqual(integration_specs()[0], A1)
+        self.assertEqual((A1.experiment_id, A1.attempt_id, LEGACY_EPOCH_ONE.epoch),
+                         ("integration_A1_fold_1_s42", "attempt_001", 1))

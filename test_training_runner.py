@@ -656,40 +656,43 @@ class NotebookContractTests(unittest.TestCase):
         cells = notebook["cells"]
         self.assertEqual(len({cell["id"] for cell in cells}), len(cells))
         self.assertEqual([cell["id"] for cell in cells if cell["cell_type"] == "markdown"], [
-            "introduction", "environment-title", "preflight-title", "selection-title", "execution-title",
-            "history-title", "resume", "historical-title",
+            "introduction", "configuration-title", "preparation-title", "campaign-title",
+            "historical-title",
         ])
         modules = {}
+        archived = []
         for cell in cells:
-            if cell["cell_type"] == "code":
-                tree = ast.parse("".join(cell["source"]))
-                if "historical-evidence" in cell["metadata"].get("tags", ()):
-                    self.assertEqual(len(tree.body), 1)
-                    self.assertIsInstance(tree.body[0], ast.If)
-                    self.assertIs(tree.body[0].test.value, False)
-                    continue
-                self.assertEqual(cell["outputs"], [])
-                self.assertIsNone(cell["execution_count"])
-                modules[cell["id"]] = tree
-        selection = modules["selection"]
-        settings = {node.targets[0].id: node.value.value for node in selection.body
+            if cell["cell_type"] != "code":
+                continue
+            tree = ast.parse("".join(cell["source"]))
+            if "historical-evidence" in cell["metadata"].get("tags", ()):
+                self.assertEqual(len(tree.body), 1)
+                self.assertIsInstance(tree.body[0], ast.If)
+                self.assertIs(tree.body[0].test.value, False)
+                archived.append(cell)
+                continue
+            self.assertEqual(cell["outputs"], [])
+            self.assertIsNone(cell["execution_count"])
+            modules[cell["id"]] = tree
+        self.assertTrue(any("76.5 s" in json.dumps(cell["outputs"]) for cell in archived))
+        configuration = modules["configuration"]
+        settings = {node.targets[0].id: ast.literal_eval(node.value) for node in configuration.body
                     if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
-                    and isinstance(node.value, ast.Constant)}
-        self.assertIs(settings["EXECUTE_EXPERIMENT"], False)
-        self.assertIsNone(settings["AUTHORIZATION"])
-        self.assertIsNone(settings["APPROVAL_REFERENCE"])
-        self.assertIsNone(settings["ENVIRONMENT_APPROVAL"])
-        execution = modules["execution"]
+                    and isinstance(node.value, (ast.Constant, ast.Dict))}
+        self.assertIs(settings["RUN_CAMPAIGN"], False)
+        self.assertIsNone(settings["INTEGRATION_APPROVAL"])
+        self.assertEqual(settings["APPROVALS"], {})
+        execution = modules["campaign-execution"]
         guard = next(node for node in execution.body if isinstance(node, ast.If))
-        self.assertEqual(guard.test.id, "EXECUTE_EXPERIMENT")
+        self.assertEqual(guard.test.id, "RUN_CAMPAIGN")
         calls = [(key, node) for key, module in modules.items() for node in ast.walk(module)
-                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                 and node.func.attr == "run_experiment"]
-        self.assertEqual([key for key, _ in calls], ["execution"])
+                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "execute"]
+        self.assertEqual([key for key, _ in calls], ["campaign-execution"])
         self.assertTrue(any(calls[0][1] in ast.walk(statement) for statement in guard.body))
         for module in modules.values():
             self.assertTrue(all(not isinstance(node, ast.Attribute)
-                                or node.attr not in {"_run_synthetic_experiment", "mount", "verify_baseline", "train_epoch"}
+                                or node.attr not in {"run_experiment", "_run_synthetic_experiment", "mount",
+                                                     "verify_baseline", "train_epoch"}
                                 for node in ast.walk(module)))
 
 

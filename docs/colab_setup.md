@@ -1,91 +1,71 @@
-# Colab preparation and manual A1 integration
+# Phase 6 Colab campaign
 
-Open [the local Phase 6 notebook](../notbooks/phase_6_training.ipynb) in VS Code and select the existing Colab GPU kernel. Keep the existing Drive connection. Active data and checkpoints use the runtime filesystem. The preparation cells and the CPU backup fixture can run with the training switch off.
+Use the [Phase 6 notebook](../notbooks/phase_6_training.ipynb) with the existing Colab GPU and authorized Drive connection. The notebook works from a verified source archive and the development-only dataset. Start the first recovery on a fresh Colab runtime. Keep one campaign active at a time.
 
-## Archive pins and storage
+## Reviewed inputs
 
-The prepared Drive layout under `/content/drive/MyDrive/Tumor_Paradox` is:
-
-| Path | Purpose |
+| Drive path under `Tumor_Paradox/` | Input |
 |---|---|
-| `source/tumor-paradox-source.tar` | Original reviewed source archive |
-| `source/source-files.txt` | Original source archive file list |
-| `dataset/development.tar` | Approved development-only package |
-| `experiments/` | Verified checkpoint snapshots |
-| `reports/` | Environment and dataset verification records |
+| `source/tumor-paradox-source-<revision>.tar` | New campaign source, built from the reviewed replacement commit |
+| `source/source-files-<revision>.txt` | File list for the new source tar |
+| `source/tumor-paradox-source-cdea1570e44618b83fcbedcf926888cd17f4d62b.tar` | Original backup-enabled implementation needed to continue the existing A1 |
+| `dataset/development.tar` | Existing approved development-only archive |
+| `experiments/` | Verified checkpoint backups, including the original paused A1 |
+| `reports/` | Preparation records, approval requests, comparison and campaign reports |
 
-Use the following pins with the original archive. It can produce preparation records. Its runner still blocks production integration. A1 requires a separately reviewed revision that includes the backup gate.
+Preserve the original A1 archive and its checkpoints. The A1 source archive SHA-256 is `e37a5e4e91a8572b8852e8dd26eca63bd36f133ea051d2345d1cea8dfec7e981`. The development archive SHA-256 is `a8b216c13417bbe0e9f4a95db9efccaf3aae3733fbd9e82d636e269a106771f2`. The earlier preparation-only source archive at revision `2712b850cd3411382ae76bcd7eb68892d849e2ce` remains historical.
 
-| Pin | Value |
-|---|---|
-| Original Git revision | `2712b850cd3411382ae76bcd7eb68892d849e2ce` |
-| Original source tar SHA-256 | `cf83a8750a302b81e05641b06d044a22b989cc06df903c95d9d631fff89decd8` |
-| Development tar SHA-256 | `a8b216c13417bbe0e9f4a95db9efccaf3aae3733fbd9e82d636e269a106771f2` |
+## Build the replacement source archive
 
-The notebook verifies the source file list, archive digest, embedded revision and extracted files before running the reviewed implementation. Keep the local notebook outside this extracted tree. Use `/content/tumor_paradox` for the verified project and `/content/tumor_paradox_artifacts` for active attempts. Copying and extracting the development package needs about 1.48 GB before tar overhead and checkpoint storage. The notebook reports local free space and the capacity reported by the Drive mount.
-
-## Review the backup-enabled source
-
-Run the dataset-free checks from the project root in the existing local environment. The backup fixture uses temporary directories.
+Review the changes and run the dataset-free checks from the repository root in the existing environment.
 
 ```bash
-CUDA_VISIBLE_DEVICES="" .venv/bin/python -m unittest -v test_training_colab_backup test_training_integration test_colab_provisioning test_training_runner.NotebookContractTests
+PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES="" .venv/bin/python -m unittest discover -v
 git diff --check
 git status --short --branch
 ```
 
-Review the runner, backup module, notebook, guide and targeted regressions before approving a replacement source revision. Keep the separate Phase 5 notebook edits out of that revision. After the replacement has been reviewed and committed, generate a new archive and file list from that exact commit. The snippet uses the current Git revision after review and puts the full revision in both filenames.
+After reviewing and committing the campaign changes, run the following from the repository root. It selects source-only files from the exact commit and records the archive revision and SHA-256. Use a private directory for the two files.
 
 ```bash
 (
   set -euo pipefail
   umask 077
   set -o noclobber
-  BUNDLE_DIR="$HOME/tumor-paradox-colab"
+  BUNDLE_DIR="$(mktemp -d)"
   REVISION="$(git rev-parse --verify 'HEAD^{commit}')"
-  git cat-file -e "$REVISION:src/training/colab_backup.py"
+  git cat-file -e "$REVISION:src/training/campaign.py"
   git show --stat --oneline "$REVISION"
   FILE_LIST="$BUNDLE_DIR/source-files-$REVISION.txt"
   SOURCE_ARCHIVE="$BUNDLE_DIR/tumor-paradox-source-$REVISION.tar"
-  test ! -e "$FILE_LIST"
-  test ! -e "$SOURCE_ARCHIVE"
-  .venv/bin/python -m scripts.prepare_colab_bundle source-files --revision "$REVISION" > "$FILE_LIST"
+  PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m scripts.prepare_colab_bundle source-files --revision "$REVISION" > "$FILE_LIST"
   cat "$FILE_LIST"
-  read -r -p "Create a replacement source archive from this reviewed list? [yes] " answer
+  read -r -p "Archive this reviewed revision and file list? [yes] " answer
   test "$answer" = yes
   mapfile -t SOURCE_FILES < "$FILE_LIST"
   git archive --format=tar --output="$SOURCE_ARCHIVE" "$REVISION" -- "${SOURCE_FILES[@]}"
   test "$(git get-tar-commit-id < "$SOURCE_ARCHIVE")" = "$REVISION"
   sha256sum "$SOURCE_ARCHIVE"
+  printf 'Source files are in %s\n' "$BUNDLE_DIR"
 )
 ```
 
-Once transfer is explicitly approved, place the new tar and list alongside the original files under Drive `source/`. Enter the new `SOURCE_ARCHIVE_NAME`, `SOURCE_LIST_NAME`, `SOURCE_REVISION` and `SOURCE_SHA256` in Section 1a. Use the existing development archive and digest. If the original source has already been extracted at the default project path, choose a fresh local `PROJECT` path such as `/content/tumor_paradox_backup_enabled`. Restart only the Python kernel if it has imported the original source or initialized CUDA before the approved workspace was set. Keep the existing GPU server and mounted Drive when the VS Code kernel restart allows it.
+Once transfer is authorized, place the new tar and file list alongside the original archive under Drive `source/`. Keep the local notebook outside the runtime extraction directory. Use the same replacement archive throughout the campaign. Resume verifies the exact implementation and accepted cohort recorded at creation.
 
-## Prepare and launch
+## Launch and continue
 
-1. Run the three cells in **Section 1 — Environment setup**. If the requirements cell lists changes, review the printed NumPy, SciPy or h5py requirements before enabling its install switch. It retains the Colab CUDA-enabled PyTorch installation. When an install is needed, restart the Python kernel and repeat Section 1 with the switch off. The setup checks the development archive inventory before copying its payload, and checks an existing runtime archive before reusing it.
-2. Run **Section 2 — Preparation verification**. Review the two read-back-verified JSON reports in Drive `reports/` and the result of the disposable Drive fixture. The reports cover observed CUDA and cuDNN, package versions, source and configuration fingerprints, the development tar and baseline, manifest hashes and Fold 1 membership. Expect 2,445 development MRI from 186 patients, zero held-out MRI files remotely, and 619 held-out entries from 47 patients accounted for by metadata. The approved train/validation membership is 1,945 slices and 148 patients in Folds 2–5, and 500 slices and 38 patients in Fold 1. Preparation and backup evidence are separate from your execution approval.
-3. In **Section 3 — Experiment configuration**, enter your explicit A1 approval in `APPROVAL_REFERENCE`. Keep `MODE = "new"` and `PAUSE_AFTER_EPOCH = 1`. The preview resolves two epochs, `T_max = 2`, effective batch 16, physical micro-batches up to four, FP32 and `cuda:0`. After the preflight issues are clear, set `EXECUTE_EXPERIMENT = True` and rerun Section 3. Manually run the **Manual A1 launch** cell in **Section 4 — Manual training execution**. Reset the switch to `False` after use.
+1. Start a fresh Colab GPU runtime for the first A1 recovery and connect the existing Drive mount. Enter the reviewed replacement revision and archive SHA-256 under **Configuration**. Run configuration and preparation with `RUN_CAMPAIGN = False`. Preparation resolves the Drive shortcut to its actual directory, validates the current source and CUDA runtime, and verifies all 2,445 development files from 186 patients. Expect 619 independent test entries accounted for by metadata and zero independent test files opened. The reviewed auxiliary package ranges apply if a dependency is missing or incompatible. Any installation requires an explicit reference in `AUXILIARY_INSTALL_APPROVAL`. Retain the runtime's compatible CUDA PyTorch.
+2. Enter explicit approval to recover and continue A1, run A2/B1/B2 integration and execute the four short ROI feasibility checks. The proposal checks the smallest 16 eligible native ROIs at each of 20% and 30% for B1 and B2 in Fold 1, using one seeded training slice per patient, all validation slices and one training update per check. Set `RUN_CAMPAIGN = True`, then run configuration and campaign execution. The campaign verifies and restores the pinned A1 epoch-1 snapshot into the fresh active registry and continues under the original archive in a separate process. The original scheduler has `T_max = 2`. The new code establishes the workspace before CUDA initialization and runs a strict FP32 matrix multiply and backward check. The original runner may still print its legacy setup-order warning during A1 recovery. Its saved warnings remain part of the integration evidence.
+3. At each stage boundary, review the `review-before-*.json` report printed by the notebook. Add its SHA-256, stage execution approval and separate decision approval to `APPROVALS`, then rerun configuration and campaign execution. The three decisions are successful integration, the shared ROI margin, and the fixed final duration. The only execution switch is `RUN_CAMPAIGN`. If the runtime changes, repeat preparation with the same pins and approvals.
 
-The launch cell requires the reviewed backup-enabled source and a successful fixture in the current session. Scientific pilots, primary runs and final training remain gated.
+The storage gate measures actual `last.pt`, `best.pt` and companion artifacts from verified integration backups. It reports a conservative projection from the remaining maximum epoch count and free space on the resolved Drive mount and active local filesystem. Each scientific stage checks capacity before launching its pending runs and checks Drive again between runs. If the actual quota for the shortcut destination is lower than the mount reports, enter the independently confirmed free bytes in `DRIVE_QUOTA_FREE_BYTES` and rerun preparation. A mount estimate cannot guarantee future provider quota, transfers or Colab session duration.
 
-## Inspect and recover
+## Recovery and results
 
-1. After the controlled epoch-1 pause, run the history, results and backup-status cells in **Section 5 — Results and recovery inspection**. Write down the exact verified epoch-1 snapshot directory. Backups contain the indexed generation chain and its referenced payloads. The receipt records each file's size and SHA-256 and is written after the copy verifies. A retry leaves previous snapshots in place.
-2. Provision the same source and dataset in the fresh runtime. Run Sections 1–3 with the original attempt identity and the execution switch off. Use the **Restore and continue A1** cell in Section 5 with the exact snapshot directory. The restore cell verifies the Drive copy, stages it on the local filesystem, verifies the staged registry, then publishes it at the previously unused attempt path.
-3. In Section 3 select `MODE = "resume"`, set `PAUSE_AFTER_EPOCH = None` and provide explicit resume approval for the same attempt. Review any environment change before adding a separate `ENVIRONMENT_APPROVAL` reference. Run the preflight, then manually enable and run Section 4. Confirm the resumed history contains one row per epoch and a verified epoch-2 backup. Real CUDA checkpoint and RNG restoration are evidence from this planned exercise.
+New backups retain verified receipts for each completed epoch and finalization. Checkpoint payloads with the same digest share storage **within the same attempt**. A compact snapshot needs its sibling `objects/` directory. Preserve that directory along with the snapshot receipts. The original A1 snapshots remain readable in their original format.
 
-A backup error stops the runner at the local committed epoch. Inspect the error, correct the storage issue and resume the intact local attempt at its committed boundary. The runner verifies or retries the boundary backup before continuing. If the runtime was lost, recover only from a snapshot whose receipt and files verify. Section 5 can recheck each saved receipt. Final diagnostics are read from the verified local completed generation. The per-epoch snapshots provide recovery through the relevant epoch boundary.
+After an interruption, use the same configuration and approvals. The campaign verifies the newest committed Drive chain when an attempt is absent locally. A committed local epoch whose backup failed is retried before advancing. An unavailable or corrupt committed generation, incompatible environment or divergent chain stops the queue. Review any environment difference before entering a reference in `ENVIRONMENT_REVIEWS`. If a new attempt failed before any epoch committed, review the failure and enter an explicitly approved unused identity in `ATTEMPT_OVERRIDES`. Preserve `attempt_001` for A1.
 
-## Manual verification details
+**Verified results** shows committed learning curves, selected-checkpoint losses and classification metrics, patient and slice confusion matrices, and the pooled development comparison with paired patient bootstrap intervals. The reports directory contains the verified fold metrics, per-class metrics, margin inputs, comparison and final duration calculation. Final models train on all development data after the final gate, so their summaries have training metrics and frozen checkpoint digests. Independent test evaluation remains separately authorized under the experimental protocol.
 
-To rerun only the Drive transport check, execute this in the already provisioned Colab runtime with the reviewed backup-enabled source. Section 2 runs the same procedure in a CPU-only subprocess. The fixture creates a temporary namespace, verifies two synthetic snapshots and staged restore, and checks that an interrupted copy, damaged payload and attempted overwrite are rejected.
-
-```bash
-cd /content/tumor_paradox
-CUDA_VISIBLE_DEVICES="" COLAB_BACKUP_FIXTURE_ROOT="/content/drive/MyDrive/Tumor_Paradox/experiments" \
-  python -m unittest -v test_training_colab_backup
-```
-
-Use the configured `PROJECT` directory if it differs. Return the environment and dataset reports plus the CPU and mounted Drive fixture results for review. The saved preparations alone do not establish real-data throughput, recovery after actual runtime loss, or campaign completion.
+[Integration protocol](phase_6_3_integration_protocol.md) · [Common training protocol](phase_6_1_training_protocol.md) · [Scientific decisions](DECISIONS.md)

@@ -22,6 +22,7 @@ from .config import FOLDS, _SEED_VERSION, CommonTrainingConfig, ResolvedRunConfi
 
 SeedNamespace = Literal["initialization", "sample_order", "data_loader"]
 _CUDA_WORKSPACE_KEY = "CUBLAS_WORKSPACE_CONFIG"
+_established_workspace: str | None = None
 _Record = TypeVar("_Record")
 
 
@@ -205,6 +206,39 @@ class DeterminismReport:
     setup_warnings: tuple[str, ...]
 
 
+def establish_cuda_workspace(common: CommonTrainingConfig) -> bool:
+    """Remember the approved setting only if it was established before CUDA initialization."""
+    global _established_workspace
+    requested = common.reproducibility.cuda_workspace_config
+    if not torch.cuda.is_initialized():
+        os.environ[_CUDA_WORKSPACE_KEY] = requested
+        _established_workspace = requested
+    return _established_workspace == requested == os.environ.get(_CUDA_WORKSPACE_KEY)
+
+
+def verify_cublas(common: CommonTrainingConfig, device: torch.device) -> dict:
+    """Exercise FP32 GEMM and its gradients in strict mode, without real data or training."""
+    if device.type != "cuda" or not establish_cuda_workspace(common):
+        raise RuntimeError("Use a fresh Python process with the approved cuBLAS workspace before CUDA initialization.")
+    enabled = torch.are_deterministic_algorithms_enabled()
+    warn_only = torch.is_deterministic_algorithms_warn_only_enabled()
+    try:
+        torch.use_deterministic_algorithms(True, warn_only=False)
+        with torch.enable_grad():
+            matrix = torch.linspace(-1, 1, 4096, device=device, dtype=torch.float32).reshape(64, 64)
+            matrix.requires_grad_()
+            first = matrix @ matrix.T
+            gradient, = torch.autograd.grad(first.square().sum(), matrix)
+            second = matrix @ matrix.T
+            repeated, = torch.autograd.grad(second.square().sum(), matrix)
+            if (not torch.isfinite(first).all().item() or not torch.isfinite(gradient).all().item()
+                    or not torch.equal(first, second) or not torch.equal(gradient, repeated)):
+                raise RuntimeError("The strict cuBLAS FP32 matrix multiply/backward probe failed.")
+    finally:
+        torch.use_deterministic_algorithms(enabled, warn_only=warn_only)
+    return {"workspace": os.environ[_CUDA_WORKSPACE_KEY], "fp32_gemm_and_backward_repeated_equal": True}
+
+
 def configure_determinism(
     common: CommonTrainingConfig, *, device: str | torch.device = "cpu",
 ) -> DeterminismReport:
@@ -226,13 +260,13 @@ def configure_determinism(
     workspace = None
     messages = []
     if requested_workspace is not None:
-        if cuda_initialized:
-            messages.append("CUDA was already initialized. cuBLAS workspace determinism could not be verified.")
+        previous = os.environ.get(_CUDA_WORKSPACE_KEY)
+        if not cuda_initialized and previous is not None and previous != requested_workspace:
+            messages.append(f"Replacing {_CUDA_WORKSPACE_KEY}={previous!r} before CUDA initialization.")
+        if establish_cuda_workspace(common):
+            workspace = requested_workspace
         else:
-            previous = os.environ.get(_CUDA_WORKSPACE_KEY)
-            if previous is not None and previous != requested_workspace:
-                messages.append(f"Replacing {_CUDA_WORKSPACE_KEY}={previous!r} before CUDA initialization.")
-            os.environ[_CUDA_WORKSPACE_KEY] = workspace = requested_workspace
+            messages.append("CUDA was already initialized. cuBLAS workspace determinism could not be verified.")
         # This queues a seed for lazy CUDA initialization when needed.
         torch.cuda.manual_seed_all(settings.master_seed)
 
