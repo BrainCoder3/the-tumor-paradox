@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 6.2.6 — Synthetic Testing and Implementation Review is active. The consolidated audit is documented. Targeted corrections isolate progress-callback RNG effects, enforce frozen configuration fingerprints, and allow inspection through an intact committed metadata reference. Three new dataset-free regressions and the full manual CPU rerun await verification. Phase 6.3 provisioning, a dedicated development-only integration mode, trusted evidence verification, and GPU and storage validation remain pending. Experimental training has not started. [Implementation validation report](analytics/phase_6_2_implementation_validation.md) · [Roadmap](provisional_roadmap.md#6-implementation-and-training--current-stage)
+The user approved the Phase 6.3 roadmap and integration protocol and formally closed Phase 6.3.1 on 2026-12-09. Phase 6.3.2 — Dedicated Integration Mode is next and awaits separate implementation authorization. Real-data integration and scientific training have yet to start. Independent test contents remain closed. [Approved integration protocol](phase_6_3_integration_protocol.md) · [Roadmap](provisional_roadmap.md#phase-63-subphases)
 
 The user closed and approved Phase 4 — Experimental Methodology within the validated scope on 2026-12-08, after confirming the complete manual regression run passed. The closure covers the accepted cohort and partitions, development-scope preprocessing validation, and synthetic runtime verification of the evaluation infrastructure. Independent test-image behavior and model performance remain unverified. [Phase 4.5 verification record](analytics/phase_4_5_evaluation_methodology.md#manual-runtime-verification)
 
@@ -40,6 +40,8 @@ The user reported successful manual local runs of the 65- and 82-definition regr
 - [x] Phase 6.2.3 — Core Training and Validation Engine formally approved and closed by the user after reporting 44 successful combined CPU unit tests and targeted batching and evaluation regression checks. [Phase 6.2.3 decision](DECISIONS.md#dec-028--core-training-and-validation-engine)
 - [x] Phase 6.2.4 — Checkpointing and Experiment Persistence formally approved and closed by the user after confirming 72 combined training tests and 9 targeted batching and aggregation regressions passed on CPU. [Phase 6.2.4 decision](DECISIONS.md#dec-029--checkpointing-and-experiment-persistence)
 - [x] Phase 6.2.5 — Experiment Runner and Execution Notebook formally approved and closed by the user after confirming 95 training tests and 9 targeted batching and aggregation regressions passed on CPU. [Runner and notebook decision](DECISIONS.md#dec-030--experiment-runner-and-execution-notebook) · [Execution notebook](../notbooks/phase_6_training.ipynb)
+- [x] Phase 6.2.6 — Synthetic Testing and Implementation Review and the full Phase 6.2 — Training Infrastructure Implementation were formally approved and closed by the user. The user confirmed all 107 CPU tests passed, comprising 98 training tests and 9 targeted regressions. The full suite verified all three audit corrections through their dataset-free regressions for callback RNG isolation, frozen configuration fingerprints and inspection through an intact committed metadata reference. [Verification record](analytics/phase_6_2_implementation_validation.md#test-coverage-and-manual-verification)
+- [x] Phase 6.3.1 — Integration Protocol and Execution Strategy approved, documented and formally closed. [Integration decision](DECISIONS.md#dec-031--real-data-integration-protocol-and-execution-strategy)
 
 ## Phase 4.1 findings
 
@@ -65,13 +67,12 @@ Use the accepted local files for all future patient, slice, and development-fold
 ## Phase 6 prerequisites and experiment status
 
 - All six ROI pilots and all twenty primary experiments are pending. Final ROI margin selection, full-development training and independent test evaluation are pending. [Development experiments](phase_6_1_training_protocol.md#4-development-experiments) · [Final training](phase_6_1_training_protocol.md#5-final-full-development-training)
-- Remote dataset provisioning, Google Drive authorization and capacity, and secure backup completion remain unresolved or unverified. Remote development verification must retain the held-out filesystem inventory while keeping independent test MRI contents closed. [Integration prerequisites](phase_6_1_training_protocol.md#9-outstanding-integration-prerequisites)
-- Real-data effective batch size 16, GPU memory and throughput, numerical stability and convergence, and strict GPU determinism remain unverified. Persistence reliability, epoch-boundary recovery and interrupted finalization also require integration checks. [Integration prerequisites](phase_6_1_training_protocol.md#9-outstanding-integration-prerequisites)
+- Remote dataset provisioning, held-out inventory compatibility, Google Drive authorization and capacity, and secure backup completion remain unresolved or unverified. Real-data GPU feasibility, epoch-boundary recovery and trusted completion evidence are pending. [Integration prerequisites](phase_6_3_integration_protocol.md#17-outstanding-decisions-and-prerequisites)
 - Interpretation must account for the limited independent patient population, single seed, selection dependence, natural head-capacity differences, expert ROI availability and native matrix-size confounding. [Scientific limitations](phase_6_1_training_protocol.md#10-scientific-limitations)
 
 ## Next pending task
 
-- [ ] Manually run the 98 training tests and 9 targeted CPU regressions, review the results, and seek explicit approval before closing Phase 6.2.6. [Manual commands](analytics/phase_6_2_implementation_validation.md#test-coverage-and-manual-verification) · [Phase 6.3 readiness checklist](analytics/phase_6_2_implementation_validation.md#phase-63-readiness-checklist)
+- [ ] Phase 6.3.2 — Dedicated Integration Mode. Obtain separate implementation authorization and review stage isolation, the terminal artifact contract and controlled pause/resume before implementation. [Integration stage requirements](phase_6_3_integration_protocol.md#10-dedicated-integration-stage) · [Open design items](phase_6_3_integration_protocol.md#17-outstanding-decisions-and-prerequisites)
 
 ## Pending decisions
 

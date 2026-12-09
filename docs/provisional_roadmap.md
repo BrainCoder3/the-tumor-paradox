@@ -24,13 +24,13 @@ Retain the smaller-image patient in independent test and keep all independent te
 
 ## 6. Implementation and training — Current stage
 
-The user approved and closed Phases 6.1 and 6.2.1 through 6.2.5. Phase 6.2.6 is active. The consolidated implementation audit and its targeted corrections await manual CPU verification. [Implementation validation report](analytics/phase_6_2_implementation_validation.md) · [Project state](PROJECT_STATE.md#current-phase)
+The user approved and closed Phases 6.1 and 6.2, including Phase 6.2.6 after confirming all 107 CPU tests passed. The Phase 6.3 roadmap is approved and Phase 6.3.1 is closed. Phase 6.3.2 is next and awaits separate implementation authorization. [Implementation validation report](analytics/phase_6_2_implementation_validation.md) · [Project state](PROJECT_STATE.md#current-phase)
 
 | Phase | Status and scope |
 |---|---|
 | 6.1 — Common Training Protocol | Completed and approved on 2026-12-08 |
-| 6.2 — Training Engine Implementation | Active, with the core engine approved and local persistence implemented |
-| 6.3 — Real-Data Integration and Validation | Pending development-only integration, feasibility and recovery checks |
+| 6.2 — Training Infrastructure Implementation | Formally approved and closed |
+| 6.3 — Real-Data Integration and Validation | Roadmap approved and protocol closed. Implementation and real-data execution pending |
 | 6.4 — ROI Margin Pilot Experiments | Pending six paired B1/B2 pilots with `fold_1` held out |
 | 6.5 — ROI Margin Selection and Freezing | Pending verified pilot results and selection of one shared margin |
 | 6.6 — Primary Experiments | Pending twenty runs and verified selected-checkpoint predictions |
@@ -45,7 +45,21 @@ The user approved and closed Phases 6.1 and 6.2.1 through 6.2.5. Phase 6.2.6 is 
 | 6.2.3 — Core Training and Validation Engine | Completed and approved |
 | 6.2.4 — Checkpointing and Experiment Persistence | Approved and closed after 81 user-confirmed CPU tests |
 | 6.2.5 — Experiment Runner and Execution Notebook | Approved and closed after 104 user-confirmed CPU tests |
-| 6.2.6 — Synthetic Testing and Implementation Review | Active, audit documented and manual CPU verification pending |
+| 6.2.6 — Synthetic Testing and Implementation Review | Approved and closed after 107 user-confirmed CPU tests |
+
+### Phase 6.3 subphases
+
+| Subphase | Status |
+|---|---|
+| 6.3.1 — Integration Protocol and Execution Strategy | Approved, documented and formally closed |
+| 6.3.2 — Dedicated Integration Mode | Next, awaiting separate implementation authorization |
+| 6.3.3 — Colab Environment and Project Provisioning | Pending |
+| 6.3.4 — Development Dataset Provisioning and Verification | Pending |
+| 6.3.5 — Real-Data GPU Feasibility Experiments | Pending |
+| 6.3.6 — Persistence and Recovery Validation | Pending |
+| 6.3.7 — Integration Results and Scientific Readiness | Pending |
+
+Each subphase after 6.3.1 requires separate authorization. [Approved integration protocol and subphase closure conditions](phase_6_3_integration_protocol.md#3-approved-phase-63-roadmap)
 
 Final full-development training and independent test evaluation follow the separately authorized procedure after the development experiments. [Final training policy](phase_6_1_training_protocol.md#5-final-full-development-training) · [Evaluation protocol](DECISIONS.md#dec-016--classification-evaluation-and-partition-protocol)
 

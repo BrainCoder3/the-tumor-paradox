@@ -7,3 +7,8 @@ AGENTS.md
 graphify-out  
 
 .ua
+
+__pycache__
+
+
+src/__pycache__
