@@ -81,7 +81,8 @@ def advance_selection(
         if termination is None and epoch >= run.minimum_epochs and stale >= policy.patience:
             termination = "early_stopping"
     elif epoch == run.checkpoint_epoch:
-        selected = Selection(epoch, score, "fixed_final_epoch")
+        reason = "fixed_terminal_epoch" if run.spec.stage == "integration" else "fixed_final_epoch"
+        selected = Selection(epoch, score, reason)
     return TrainingProgress(epoch, selected, best_f1, stale, termination)
 
 

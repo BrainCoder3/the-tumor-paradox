@@ -24,13 +24,13 @@ Retain the smaller-image patient in independent test and keep all independent te
 
 ## 6. Implementation and training — Current stage
 
-The user approved and closed Phases 6.1 and 6.2, including Phase 6.2.6 after confirming all 107 CPU tests passed. The Phase 6.3 roadmap is approved and Phase 6.3.1 is closed. Phase 6.3.2 is next and awaits separate implementation authorization. [Implementation validation report](analytics/phase_6_2_implementation_validation.md) · [Project state](PROJECT_STATE.md#current-phase)
+The user approved and closed Phases 6.1 and 6.2, including Phase 6.2.6 after confirming all 107 CPU tests passed. The Phase 6.3 roadmap is approved and Phase 6.3.1 is closed. Phase 6.3.2 is active, with implementation in place and manual CPU verification pending. [Implementation validation report](analytics/phase_6_2_implementation_validation.md) · [Project state](PROJECT_STATE.md#current-phase)
 
 | Phase | Status and scope |
 |---|---|
 | 6.1 — Common Training Protocol | Completed and approved on 2026-12-08 |
 | 6.2 — Training Infrastructure Implementation | Formally approved and closed |
-| 6.3 — Real-Data Integration and Validation | Roadmap approved and protocol closed. Implementation and real-data execution pending |
+| 6.3 — Real-Data Integration and Validation | Protocol closed. Dedicated mode awaits manual CPU verification and real-data execution remains pending |
 | 6.4 — ROI Margin Pilot Experiments | Pending six paired B1/B2 pilots with `fold_1` held out |
 | 6.5 — ROI Margin Selection and Freezing | Pending verified pilot results and selection of one shared margin |
 | 6.6 — Primary Experiments | Pending twenty runs and verified selected-checkpoint predictions |
@@ -52,8 +52,8 @@ The user approved and closed Phases 6.1 and 6.2, including Phase 6.2.6 after con
 | Subphase | Status |
 |---|---|
 | 6.3.1 — Integration Protocol and Execution Strategy | Approved, documented and formally closed |
-| 6.3.2 — Dedicated Integration Mode | Next, awaiting separate implementation authorization |
-| 6.3.3 — Colab Environment and Project Provisioning | Pending |
+| 6.3.2 — Dedicated Integration Mode | Active, implemented under DEC-032 and awaiting manual CPU verification |
+| 6.3.3 — Colab Environment and Project Provisioning | Pending separate authorization |
 | 6.3.4 — Development Dataset Provisioning and Verification | Pending |
 | 6.3.5 — Real-Data GPU Feasibility Experiments | Pending |
 | 6.3.6 — Persistence and Recovery Validation | Pending |

@@ -12,9 +12,11 @@ from typing import Literal, TypeVar
 from ..evaluation.config import MODELS
 
 
-Stage = Literal["roi_pilot", "primary", "final"]
+Stage = Literal["integration", "roi_pilot", "primary", "final"]
 FOLDS = ("fold_1", "fold_2", "fold_3", "fold_4", "fold_5")
 ROI_MARGINS = (20, 30, 40)
+# Slice and patient counts for the accepted training and validation cohorts.
+INTEGRATION_COVERAGE = ((1945, 148), (500, 38))
 _SEED_VERSION = "tumor-paradox-training-v1"
 _PRIMARY_MAX_EPOCHS = 30
 
@@ -234,8 +236,8 @@ class ExperimentSpec:
     final_duration: ApprovedFinalDuration | None = None
 
     def __post_init__(self) -> None:
-        if type(self.stage) is not str or self.stage not in ("roi_pilot", "primary", "final"):
-            raise ValueError("stage must be 'roi_pilot', 'primary' or 'final'.")
+        if type(self.stage) is not str or self.stage not in ("integration", "roi_pilot", "primary", "final"):
+            raise ValueError("stage must be 'integration', 'roi_pilot', 'primary' or 'final'.")
         if type(self.model_id) is not str or self.model_id not in MODELS:
             raise ValueError(f"model_id must be one of {MODELS}.")
         _require_identifier(self.experiment_id, "experiment_id")
@@ -251,7 +253,14 @@ class ExperimentSpec:
             if self.final_duration is not None:
                 raise ValueError("Only final training accepts an approved final duration.")
 
-        if self.stage == "roi_pilot":
+        if self.stage == "integration":
+            if self.validation_fold != "fold_1" or self.frozen_margin is not None:
+                raise ValueError("Integration requires validation fold_1 with no scientific frozen margin.")
+            expected_margin = 40 if self.model_id.startswith("B") else None
+            if (self.margin_percent != expected_margin
+                    or expected_margin is not None and type(self.margin_percent) is not int):
+                raise ValueError("Integration requires 40% for ROI models and no margin for whole MRI.")
+        elif self.stage == "roi_pilot":
             if not self.model_id.startswith("B") or self.validation_fold != "fold_1":
                 raise ValueError("ROI margin pilots require B1 or B2 with validation fold_1.")
             _require_margin(self.margin_percent)
@@ -297,14 +306,14 @@ class ResolvedRunConfig:
                 "earliest_epoch",
             )
         else:
-            fixed_epochs = 15
+            fixed_epochs = 2 if self.spec.stage == "integration" else 15
             if self.spec.stage == "final":
                 duration = self.spec.final_duration
                 assert duration is not None  # Required by the validated experiment specification.
                 fixed_epochs = duration.epochs
             minimum = maximum = fixed_epochs
             early_stopping = None
-            priority = ("final_epoch",)
+            priority = ("fixed_terminal_epoch",) if self.spec.stage == "integration" else ("final_epoch",)
         object.__setattr__(self, "minimum_epochs", minimum)
         object.__setattr__(self, "maximum_epochs", maximum)
         object.__setattr__(self, "early_stopping", early_stopping)

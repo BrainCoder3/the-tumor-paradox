@@ -20,6 +20,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from math import isfinite
 from pathlib import Path
+from time import perf_counter
 from typing import Literal
 from uuid import uuid4
 
@@ -38,14 +39,15 @@ from .checkpoints import (
     CHECKPOINT_SCHEMA, Selection, TrainingProgress, ValidationScore, advance_selection,
     capture_training_state, load_model_state, read_checkpoint, restore_training_state, verify_training_state,
 )
-from .config import ResolvedRunConfig
+from .config import INTEGRATION_COVERAGE, ResolvedRunConfig
 from .engine import EpochLearningRates, TrainEpochResult, ValidationEpochResult
 from .reproducibility import build_matched_model, training_order
 
 
 ARTIFACT_SCHEMA = 1
 RunStatus = Literal["pending", "running", "interrupted", "failed", "finalizing", "completed"]
-_STAGE_DIR = {"roi_pilot": "pilots", "primary": "primary", "final": "final"}
+_STAGE_DIR = {"integration": "integration", "roi_pilot": "pilots", "primary": "primary", "final": "final"}
+_INTEGRATION_EVIDENCE = "integration_evidence.json"
 _TRANSITIONS = {
     "pending": {"running"}, "running": {"interrupted", "failed", "finalizing"},
     "interrupted": {"running", "finalizing"}, "failed": {"running", "finalizing"},
@@ -147,6 +149,7 @@ class AttemptArtifacts:
     state: AttemptState
     paths: Mapping[str, Path]
     environment: Mapping[str, object]
+    integration_evidence: Mapping[str, object] | None = None
 
 
 class PersistenceError(RuntimeError):
@@ -174,6 +177,7 @@ class _Snapshot:
     files: dict[str, _FileRef]
     recovery: dict | None
     environment: dict
+    integration_evidence: dict | None = None
 
 
 def _identifier(value: object, field: str, pattern: str = r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}") -> str:
@@ -475,8 +479,11 @@ def _provenance_record(provenance: RunProvenance, evaluation: EvaluationConfig) 
 class ExperimentRegistry:
     """Open or create attempts beneath an explicitly authorized local artifact root."""
 
-    def __init__(self, root: str | Path):
+    def __init__(self, root: str | Path, *, synthetic: bool = False):
         self.root = Path(root).resolve()
+        self.synthetic = synthetic
+        if synthetic:
+            self.root = _path(self.root, "_synthetic")
 
     def attempt_path(self, run: ResolvedRunConfig) -> Path:
         return _attempt_path(self.root, run)
@@ -492,7 +499,8 @@ class ExperimentRegistry:
         self, run: ResolvedRunConfig, provenance: RunProvenance, training_records: Sequence[SliceRecord],
         validation_records: Sequence[SliceRecord], *, evaluation: EvaluationConfig,
     ) -> "ExperimentAttempt":
-        attempt = ExperimentAttempt(self.root, run, provenance, training_records, validation_records, evaluation)
+        attempt = ExperimentAttempt(self.root, run, provenance, training_records, validation_records, evaluation,
+                                    synthetic=self.synthetic)
         _create_root(self.root)
         parent = self.root
         for segment in (_STAGE_DIR[run.spec.stage], run.spec.experiment_id):
@@ -524,7 +532,7 @@ class ExperimentRegistry:
     ) -> "ExperimentAttempt":
         """Open an existing attempt. Read-time verification also supports diagnosing corruption."""
         attempt = ExperimentAttempt(self.root, run, provenance, training_records, validation_records,
-                                    evaluation, environment_approval)
+                                    evaluation, environment_approval, synthetic=self.synthetic)
         if not attempt.path.is_dir():
             raise PersistenceError("Unknown attempt.")
         return attempt
@@ -610,6 +618,7 @@ class ExperimentAttempt:
     def __init__(
         self, root: Path, run: ResolvedRunConfig, provenance: RunProvenance, train: Sequence[SliceRecord],
         validation: Sequence[SliceRecord], evaluation: EvaluationConfig, environment_approval: str | None = None,
+        *, synthetic: bool = False,
     ):
         self.run = run
         self.evaluation = evaluation
@@ -620,7 +629,9 @@ class ExperimentAttempt:
             raise ValueError("Declared cohorts must match the resolved development run.")
         train_rows = _membership(run, self._training, validation=False)
         val_rows = _membership(run, self._validation, validation=True)
-        if ({row.patient_id for row in self._training} & {row.patient_id for row in self._validation}
+        train_patients = {row.patient_id for row in self._training}
+        val_patients = {row.patient_id for row in self._validation}
+        if (train_patients & val_patients
                 or {row.sample_id for row in self._training} & {row.sample_id for row in self._validation}):
             raise ValueError("Declared training and validation cohorts overlap.")
         provenance_dict, self._environment = _provenance_record(provenance, evaluation)
@@ -631,6 +642,15 @@ class ExperimentAttempt:
             "model_id": run.spec.model_id, "scientific_fingerprint": run.scientific_fingerprint,
             "provenance": provenance_dict,
         }
+        self._integration = run.spec.stage == "integration"
+        self._integration_commit_timing: tuple[CommitReference, float] | None = None
+        if self._integration:
+            counts = ((len(train_rows), len(train_patients)), (len(val_rows), len(val_patients)))
+            if not synthetic and counts != INTEGRATION_COVERAGE:
+                raise ValueError("Production integration requires the full accepted training and validation coverage.")
+            if synthetic and self._environment["device"] != "cpu":
+                raise ValueError("Synthetic integration artifacts require a CPU fixture.")
+            self._binding.update(stage="integration", synthetic=synthetic)
         self._metadata = {
             "artifact_schema": ARTIFACT_SCHEMA, "checkpoint_schema": CHECKPOINT_SCHEMA, **self._binding,
             "declared_training": train_rows, "declared_validation": val_rows,
@@ -676,6 +696,8 @@ class ExperimentAttempt:
             expected_files.add("final_metrics.json")
             if self._validation:
                 expected_files |= _PREDICTIONS
+        if self._integration:
+            expected_files.add(_INTEGRATION_EVIDENCE)
         raw_files = _mapping(manifest["files"], expected_files)
         allowed = {ref.generation for ref in commits}
         files = {}
@@ -718,7 +740,16 @@ class ExperimentAttempt:
         state = AttemptState(current, status, progress, history, selected)
         if status == "completed":
             self._verify_final_files(files, state)
-        return _Snapshot(state, files, recovery, environment)
+        integration_evidence = None
+        if self._integration:
+            integration_evidence = _read_json(self._file(files[_INTEGRATION_EVIDENCE], _INTEGRATION_EVIDENCE))
+            expected = self._integration_document(
+                files, status, history, current.generation, commits[:-1], manifest["writer_environment"],
+                integration_evidence["observations"], manifest["event"], manifest["environment_review"],
+            )
+            if integration_evidence != expected:
+                raise ValueError("Integration evidence disagrees with the committed attempt.")
+        return _Snapshot(state, files, recovery, environment, integration_evidence)
 
     def _read_selected(self, ref: _FileRef, selection: Selection, row: _HistoryRow) -> dict:
         saved = _mapping(read_checkpoint(self._file(ref, "best.pt")),
@@ -789,7 +820,7 @@ class ExperimentAttempt:
         _, commits = self._head()
         saved = self._snapshot(commits)
         return AttemptArtifacts(saved.state, {name: self._file(ref, name) for name, ref in saved.files.items()},
-                                saved.environment)
+                                saved.environment, saved.integration_evidence)
 
     def check_resume_environment(self, recovery: RecoveryOffer | None = None) -> None:
         """Require any environment approval before mutating a stored resume boundary."""
@@ -804,10 +835,131 @@ class ExperimentAttempt:
         """Carry observed warnings into future publications from this writer."""
         self._environment["warnings"] = list(dict.fromkeys([*self._environment["warnings"], *messages]))
 
+    @staticmethod
+    def _integration_event(generation: str, epoch: int, status: str, event: dict, review: dict | None) -> dict:
+        return {"generation": generation, "epoch": epoch, "status": status,
+                "reason": event.get("reason"), "environment_review": review}
+
+    def _integration_document(
+        self, files: dict[str, _FileRef], status: str, history: tuple[_HistoryRow, ...],
+        generation: str, parents: Sequence[CommitReference], environment: dict,
+        observations: dict, event: dict, review: dict | None,
+    ) -> dict:
+        observations = _mapping(observations, {"epochs", "lifecycle"})
+        epochs, lifecycle = observations["epochs"], observations["lifecycle"]
+        completed = len(history)
+        generations = {ref.generation: ref.epoch for ref in parents}
+        generations[generation] = completed
+        first_for_epoch = {}
+        for saved_generation, epoch in generations.items():
+            first_for_epoch.setdefault(epoch, saved_generation)
+        if type(epochs) is not list or len(epochs) != completed or type(lifecycle) is not list:
+            raise ValueError("Integration observations must match the committed epoch count.")
+        if (event or review is not None) and (not lifecycle or lifecycle[-1] != self._integration_event(
+            generation, completed, status, event, review,
+        )):
+            raise ValueError("Integration lifecycle observations disagree with the commit.")
+        for entry in lifecycle:
+            _mapping(entry, {"generation", "epoch", "status", "reason", "environment_review"})
+            if (entry["generation"] not in generations or entry["epoch"] != generations[entry["generation"]]
+                    or entry["status"] not in _TRANSITIONS):
+                raise ValueError("Invalid integration lifecycle evidence.")
+
+        coverage, resources = [], []
+        missing = []
+        for epoch, (row, observed) in enumerate(zip(history, epochs, strict=True), start=1):
+            _mapping(observed, {"generation", "device", "gpu_model", "train", "validation", "commit_seconds",
+                                "epoch_artifact_bytes", "recovery_checkpoint"})
+            if observed["generation"] != first_for_epoch[epoch]:
+                raise ValueError("Integration measurements reference a different epoch commit.")
+            device = _text(observed["device"], "integration measurement device")
+            if device != "cpu" and not re.fullmatch(r"cuda:\d+", device):
+                raise ValueError("Invalid integration measurement device.")
+            gpu_model = observed["gpu_model"]
+            if gpu_model is not None:
+                _text(gpu_model, "integration measurement GPU model")
+                if device == "cpu":
+                    raise ValueError("CPU integration measurements cannot identify a GPU.")
+            epoch_bytes = _int(observed["epoch_artifact_bytes"], "epoch artifact bytes", minimum=1)
+            checkpoint = _mapping(observed["recovery_checkpoint"], {"generation", "sha256", "size"})
+            _digest(checkpoint["sha256"])
+            if (checkpoint["generation"] != observed["generation"] or _int(checkpoint["size"], "checkpoint size", 1)
+                    > epoch_bytes or epoch == completed and checkpoint != asdict(files["last.pt"])):
+                raise ValueError("Integration recovery reference disagrees with the committed epoch.")
+            if epoch == completed and epoch_bytes != sum(
+                ref.size for name, ref in files.items()
+                if name != _INTEGRATION_EVIDENCE and ref.generation == observed["generation"]
+            ):
+                raise ValueError("Integration artifact sizes disagree with the latest epoch payloads.")
+            if observed["commit_seconds"] is not None:
+                _number(observed["commit_seconds"], "commit duration")
+            else:
+                missing.append(f"epoch {epoch} commit_seconds")
+            measurement = {"epoch": epoch, "device": device, "gpu_model": gpu_model,
+                           "commit_seconds": observed["commit_seconds"], "epoch_artifact_bytes": epoch_bytes}
+            for phase in ("train", "validation"):
+                seconds = row[f"{phase}_seconds"]
+                peak = row[f"{phase}_peak_gpu_bytes"]
+                phase_data = observed[phase]
+                fields = {"data_loading_seconds", "peak_reserved_gpu_bytes", "gpu_total_bytes",
+                          "process_lifetime_peak_rss_bytes"}
+                phase_data = _mapping(phase_data, fields) if phase_data is not None else dict.fromkeys(fields)
+                for key in sorted(fields):
+                    value = phase_data[key]
+                    if value is None:
+                        missing.append(f"epoch {epoch} {phase} {key}")
+                    elif key == "data_loading_seconds":
+                        _number(value, key, seconds)
+                    else:
+                        _int(value, key)
+                reserved, capacity = phase_data["peak_reserved_gpu_bytes"], phase_data["gpu_total_bytes"]
+                if (device == "cpu" and any(value is not None for value in (peak, reserved, capacity))
+                        or peak is not None and reserved is not None and peak > reserved
+                        or reserved is not None and capacity is not None and reserved > capacity):
+                    raise ValueError("Inconsistent integration GPU measurements.")
+                if peak is None:
+                    missing.append(f"epoch {epoch} {phase} peak_allocated_gpu_bytes")
+                if not seconds:
+                    missing.append(f"epoch {epoch} {phase} slices_per_second")
+                measurement[phase] = {**phase_data, "duration_seconds": seconds, "peak_allocated_gpu_bytes": peak,
+                                      "slices_per_second": row[f"{phase}_slices"] / seconds if seconds else None}
+            resources.append(measurement)
+            coverage.append({**self._actual_membership(epoch), "optimizer_updates": row["optimizer_updates"],
+                             "train_micro_batches": row["train_micro_batches"],
+                             "validation_batches": row["validation_batches"], "scheduler_advancements": epoch})
+
+        references = {name: asdict(ref) for name, ref in files.items() if name != _INTEGRATION_EVIDENCE}
+        source = self._binding["provenance"]["source_sha256"]
+        return {
+            "schema": 1, "protocol_version": "1.0", "purpose": "technical_attempt",
+            "identity": self._binding, "validation_fold": self.run.spec.validation_fold,
+            "roi_margin_percent": self.run.margin_percent, "status": status, "generation": generation,
+            "committed_predecessors": [asdict(ref) for ref in parents],
+            "implementation_sha256": hashlib.sha256(_json_bytes(source)).hexdigest() if source else None,
+            "runtime_environment": environment, "completed_epochs": completed,
+            "expected_membership": {
+                split: {"samples": [row.sample_id for row in records],
+                        "patients": list(dict.fromkeys(row.patient_id for row in records))}
+                for split, records in (("training", self._training), ("validation", self._validation))
+            },
+            "coverage": coverage, "patient_separation_verified": True,
+            "physical_batch_limits": {"training": self.run.common.batching.max_training_micro_batch_size,
+                                      "validation": self.run.common.batching.max_validation_batch_size},
+            "scope": "synthetic_cpu" if self._binding["synthetic"] else "development",
+            "resources": resources, "observations": observations, "missing_measurements": missing,
+            "remote_backup_seconds": None, "artifact_references": references,
+            "referenced_artifact_bytes": sum(ref["size"] for ref in references.values()),
+            "terminal_selected_epoch": history[-1]["selected_epoch"] if history else None,
+            "finalization_verified": status == "completed",
+            "outstanding": (["real-data GPU validation"] if self._binding["synthetic"] else [])
+            + ["remote recovery and backup verification", "trusted campaign-level evidence"],
+        }
+
     def _commit(
         self, head: dict, previous_files: dict[str, _FileRef], status: RunStatus, progress: TrainingProgress,
         event: dict, artifacts: dict[str, bytes | dict], *,
         environment_review: dict | None = None, recovery: dict | None = None,
+        integration_epoch: dict | None = None,
     ) -> AttemptState:
         generation_id = uuid4().hex
         generation = _path(self.path, "generations", generation_id)
@@ -832,6 +984,33 @@ class ExperimentAttempt:
         for name, payload in artifacts.items():
             if isinstance(payload, bytes):
                 _write_bytes(_path(generation, name), payload)
+        parents = [_reference(row) for row in head["commits"]]
+        if self._integration:
+            prior = previous_files.get(_INTEGRATION_EVIDENCE)
+            observations = (_read_json(self._file(prior, _INTEGRATION_EVIDENCE))["observations"] if prior
+                            else {"epochs": [], "lifecycle": []})
+            if integration_epoch is not None:
+                observations["epochs"].append({
+                    "generation": generation_id, **integration_epoch,
+                    "epoch_artifact_bytes": sum(ref.size for ref in files.values() if ref.generation == generation_id),
+                    "recovery_checkpoint": asdict(files["last.pt"]),
+                })
+            if self._integration_commit_timing is not None:
+                ref, seconds = self._integration_commit_timing
+                if ref.epoch <= len(observations["epochs"]):
+                    observed = observations["epochs"][ref.epoch - 1]
+                    if observed["generation"] == ref.generation:
+                        observed["commit_seconds"] = seconds
+            if event or environment_review is not None:
+                observations["lifecycle"].append(self._integration_event(
+                    generation_id, progress.completed_epoch, status, event, environment_review,
+                ))
+            history, _ = _history(self._file(files["history.csv"], "history.csv"), self.run)
+            evidence = self._integration_document(files, status, history, generation_id, parents,
+                                                  self._environment, observations, event, environment_review)
+            path = _path(generation, _INTEGRATION_EVIDENCE)
+            _write_bytes(path, _json_bytes(evidence))
+            files[_INTEGRATION_EVIDENCE] = _file_reference(generation_id, path)
         manifest = {
             "schema": ARTIFACT_SCHEMA, "generation": generation_id,
             "parent": head["commits"][-1] if head["commits"] else None,
@@ -845,9 +1024,10 @@ class ExperimentAttempt:
         _sync_directory(generation.parent)
 
         ref = CommitReference(generation_id, progress.completed_epoch, _file_reference(generation_id, path).sha256)
-        commits = [*(_reference(row) for row in head["commits"]), ref]
+        commits = [*parents, ref]
         verified = self._snapshot(commits)
         _publish_commit(_path(self.path, "commit.json"), {**head, "commits": [asdict(row) for row in commits]})
+        self._integration_commit_timing = None
         return verified.state
 
     def transition(self, status: RunStatus, *, reason: str | None = None) -> AttemptState:
@@ -938,6 +1118,7 @@ class ExperimentAttempt:
         scheduler: CosineAnnealingLR, *, generators: Mapping[str, torch.Generator] | None = None,
     ) -> AttemptState:
         """Publish a complete epoch after the runner has called the existing scheduler boundary."""
+        started = perf_counter() if self._integration else None
         with self._writer():
             head, commits = self._head()
             if commits[-1] != plan.base:
@@ -971,8 +1152,20 @@ class ExperimentAttempt:
                 "environment": self._environment, "progress": asdict(progress), "next_epoch": epoch + 1,
                 "history_position": epoch, "state": state,
             }
-            return self._commit(head, saved.files, "running", progress, {}, artifacts,
-                                environment_review=review, recovery=recovery)
+            measured = None
+            if self._integration:
+                assert val is not None
+                measured = {
+                    "device": self._environment["device"], "commit_seconds": None,
+                    "gpu_model": self._environment["gpu_model"],
+                    "train": asdict(train.resources) if train.resources is not None else None,
+                    "validation": asdict(val.resources) if val.resources is not None else None,
+                }
+            committed = self._commit(head, saved.files, "running", progress, {}, artifacts,
+                                     environment_review=review, recovery=recovery, integration_epoch=measured)
+            if started is not None:
+                self._integration_commit_timing = committed.commit, perf_counter() - started
+            return committed
 
     @staticmethod
     def _validation_summary(row: _HistoryRow) -> dict | None:
@@ -1075,7 +1268,7 @@ class ExperimentAttempt:
         saved = self._snapshot(commits)
         self._review_environment(saved)
         if not saved.state.selected:
-            raise PersistenceError("The attempt has no scientifically selected checkpoint yet.")
+            raise PersistenceError("The attempt has no selected checkpoint yet.")
         selection = saved.state.selected.selection
         checkpoint = self._read_selected(saved.files["best.pt"], selection, saved.state.history[selection.epoch - 1])
         model = model_factory(self.run).to(self._environment["device"])

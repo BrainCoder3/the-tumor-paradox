@@ -2,7 +2,7 @@
 
 ## Current phase
 
-The user approved the Phase 6.3 roadmap and integration protocol and formally closed Phase 6.3.1 on 2026-12-09. Phase 6.3.2 — Dedicated Integration Mode is next and awaits separate implementation authorization. Real-data integration and scientific training have yet to start. Independent test contents remain closed. [Approved integration protocol](phase_6_3_integration_protocol.md) · [Roadmap](provisional_roadmap.md#phase-63-subphases)
+The user approved the Phase 6.3 roadmap and integration protocol and formally closed Phase 6.3.1 on 2026-12-09. DEC-031 remains the approved protocol. Phase 6.3.2 — Dedicated Integration Mode is active. The isolated stage, controlled pause and resume, terminal checkpoint, resource instrumentation, per-attempt evidence and notebook controls are implemented. Manual synthetic CPU verification is pending. Real-data integration has yet to start, scientific execution remains blocked and independent test contents remain closed. [Approved integration protocol](phase_6_3_integration_protocol.md) · [Implementation decision](DECISIONS.md#dec-032--dedicated-integration-mode) · [Roadmap](provisional_roadmap.md#phase-63-subphases)
 
 The user closed and approved Phase 4 — Experimental Methodology within the validated scope on 2026-12-08, after confirming the complete manual regression run passed. The closure covers the accepted cohort and partitions, development-scope preprocessing validation, and synthetic runtime verification of the evaluation infrastructure. Independent test-image behavior and model performance remain unverified. [Phase 4.5 verification record](analytics/phase_4_5_evaluation_methodology.md#manual-runtime-verification)
 
@@ -72,7 +72,7 @@ Use the accepted local files for all future patient, slice, and development-fold
 
 ## Next pending task
 
-- [ ] Phase 6.3.2 — Dedicated Integration Mode. Obtain separate implementation authorization and review stage isolation, the terminal artifact contract and controlled pause/resume before implementation. [Integration stage requirements](phase_6_3_integration_protocol.md#10-dedicated-integration-stage) · [Open design items](phase_6_3_integration_protocol.md#17-outstanding-decisions-and-prerequisites)
+- [ ] Phase 6.3.2 — Run the focused integration suite and existing CPU regressions manually. Review the results and obtain explicit closure before seeking separate authorization for Phase 6.3.3. [Integration tests](../test_training_integration.py) · [Outstanding prerequisites](phase_6_3_integration_protocol.md#17-outstanding-decisions-and-prerequisites)
 
 ## Pending decisions
 

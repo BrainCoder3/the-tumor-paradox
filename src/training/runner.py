@@ -35,7 +35,7 @@ from .artifacts import (
     PersistenceError, RecoveryOffer, RunProvenance, WriteConflict,
 )
 from .config import (
-    FOLDS, ROI_MARGINS, ApprovedFinalDuration, ExperimentSpec, FrozenMargin, ResolvedRunConfig, Stage,
+    FOLDS, INTEGRATION_COVERAGE, ROI_MARGINS, ApprovedFinalDuration, ExperimentSpec, FrozenMargin, ResolvedRunConfig, Stage,
     load_training_config,
 )
 from .engine import EpochSource, prepare_epoch, step_epoch_scheduler, train_epoch, validate_epoch
@@ -46,6 +46,10 @@ from .reproducibility import build_matched_model, capture_rng_state, configure_d
 _LOG = logging.getLogger(__name__)
 _PROCESS_LOCK = Lock()
 _VERIFIER_PENDING = "Real execution is locked until a trusted Phase 6.3 evidence verifier is implemented."
+_INTEGRATION_PROVISIONING_PENDING = (
+    "Real integration execution requires trusted integration-specific execution approval and verified "
+    "runtime and development-data provisioning evidence. Verification is pending."
+)
 # Exact checked-in artifacts of the approved Phase 6.1 protocol. Binding these
 # also guards fresh attempts, where there is no saved provenance to compare.
 _FROZEN_PREPROCESSING_SHA256 = "73d177e8257dab3882d4cbc89c7d52ef494db3906d2b235f8fa4393a6f6c2f12"
@@ -128,6 +132,7 @@ class AttemptReport:
     metadata: Mapping[str, object]
     checkpoint_environment: Mapping[str, object]
     final_metrics: Mapping[str, object] | None
+    integration_evidence: Mapping[str, object] | None = None
 
 
 @dataclass(frozen=True)
@@ -199,6 +204,15 @@ def _authorization_issues(
     if authorization is not None and authorization.synthetic is not synthetic:
         issues.append("Synthetic authorization is restricted to the isolated CPU fixture path."
                       if not synthetic else "The fixture path requires explicit synthetic authorization.")
+    if stage == "integration":
+        if authorization is not None and (
+            authorization.integration is not None or authorization.pilots != () or authorization.primary != ()
+            or authorization.frozen_margin is not None or authorization.final_duration is not None
+        ):
+            issues.append("Integration authorization cannot carry scientific-stage prerequisite evidence.")
+        if not synthetic:
+            issues.append(_INTEGRATION_PROVISIONING_PENDING)
+        return tuple(issues)
     integration = authorization.integration if authorization else None
     if (type(integration) is not IntegrationEvidence or not _text(integration.reference)
             or not _digest(integration.report_sha256)):
@@ -294,11 +308,21 @@ def _report(artifacts: AttemptArtifacts) -> AttemptReport:
         return json.loads(artifacts.paths[name].read_text(encoding="utf-8"))
 
     metrics = read("final_metrics.json") if "final_metrics.json" in artifacts.paths else None
-    return AttemptReport(artifacts.state, artifacts.paths, read("metadata.json"), artifacts.environment, metrics)
+    return AttemptReport(artifacts.state, artifacts.paths, read("metadata.json"), artifacts.environment, metrics,
+                         artifacts.integration_evidence)
+
+
+def _validate_pause(run: ResolvedRunConfig, target: int | None, *, completed: int = 0) -> None:
+    if target is None:
+        return
+    if run.spec.stage != "integration" or type(target) is not int or not 1 <= target <= run.maximum_epochs:
+        raise ValueError("Pause requires an integration epoch from 1 through the fixed epoch budget.")
+    if target <= completed:
+        raise ValueError("The pause target has already been committed.")
 
 
 def preflight_experiment(
-    request: RunRequest, *, authorization: StageAuthorization | None = None,
+    request: RunRequest, *, authorization: StageAuthorization | None = None, pause_after_epoch: int | None = None,
 ) -> ExperimentPreflight:
     """Inspect configuration and stored artifacts without writing or starting a data session."""
     project, registry, run, evaluation = _resolve(request)
@@ -366,6 +390,11 @@ def preflight_experiment(
             issues.append(f"Cannot verify the stored attempt. {error}")
     elif request.mode == "resume":
         issues.append("No existing attempt at the requested identity.")
+    completed = attempt.state.progress.completed_epoch if attempt else recovery.verified.epoch if recovery else 0
+    try:
+        _validate_pause(run, pause_after_epoch, completed=completed)
+    except ValueError as error:
+        issues.append(str(error))
     return ExperimentPreflight(
         run, project, registry.root, path, runtime, available,
         {"preprocessing": preprocessing.sha256, "evaluation": evaluation.sha256},
@@ -421,6 +450,12 @@ def _development_inputs(
             or {row.patient_id for row in train} & {row.patient_id for row in validation}
             or len(train) + len(validation) != len(development)):
         raise ValueError("The training and validation cohorts do not match the accepted patient folds.")
+    if run.spec.stage == "integration" and (
+        tuple(row for row in development if row.fold == fold) != validation
+        or tuple((len(rows), len({row.patient_id for row in rows})) for rows in (train, validation))
+        != INTEGRATION_COVERAGE
+    ):
+        raise ValueError("Integration requires the exact accepted Fold 1 membership and training complement.")
     if session.config.global_seed != run.common.reproducibility.master_seed:
         raise ValueError("The preprocessing seed differs from the training seed.")
     if run.margin_percent is not None and run.margin_percent not in session.config.margins:
@@ -519,7 +554,7 @@ def _continue(
     device: torch.device, *, mode: Literal["new", "resume"],
     model_factory: Callable[[ResolvedRunConfig], nn.Module], authorization: StageAuthorization,
     recovery: RecoveryApproval | None, environment_approval: str | None,
-    progress: Callable[[CommittedEpoch], None] | None,
+    progress: Callable[[CommittedEpoch], None] | None, pause_after_epoch: int | None,
 ) -> AttemptReport:
     binding = (run, inputs.provenance, inputs.train, inputs.validation)
     if mode == "new":
@@ -544,6 +579,8 @@ def _continue(
         raise PersistenceError("No committed epoch. An explicit fresh start with a new attempt ID is required.")
 
     log_authorization = f"Stage authorization {authorization.stage}: {authorization.approval_reference}"
+    if run.spec.stage == "integration" and mode == "resume":
+        log_authorization = f"Resume from verified epoch {state.progress.completed_epoch}. {log_authorization}"
     operation = "initialization or restoration"
     epoch = None
     with _record_warnings(attempt):
@@ -579,6 +616,13 @@ def _continue(
                         raise WriteConflict("The authoritative commit differs from the published epoch.")
                     operation = "post-commit progress reporting"
                     _progress(progress, run, state, start)
+                    if epoch == pause_after_epoch and not state.progress.termination:
+                        operation = "controlled pause"
+                        paused = attempt.transition("interrupted", reason=f"Controlled pause after committed epoch {epoch}.")
+                        report = _report(attempt.inspect_artifacts())
+                        if report.state != paused:
+                            raise WriteConflict("The controlled pause is no longer the authoritative attempt state.")
+                        return report
                 del prepared, model, optimizer, scheduler
                 if mode == "resume":
                     del restored
@@ -607,6 +651,7 @@ def _execute(
     recovery: RecoveryApproval | None, environment_approval: str | None,
     progress: Callable[[CommittedEpoch], None] | None, synthetic_inputs: _RunInputs | None = None,
     model_factory: Callable[[ResolvedRunConfig], nn.Module] = build_matched_model,
+    pause_after_epoch: int | None = None,
 ) -> AttemptReport:
     if execute is not True:
         raise PermissionError("Explicit execution intent is required.")
@@ -615,6 +660,7 @@ def _execute(
     issues = _authorization_issues(run, authorization, synthetic=synthetic)
     if issues:
         raise PermissionError(" ".join(issues))
+    _validate_pause(run, pause_after_epoch)
 
     preprocessing = load_preprocessing_config(project / "configs" / "preprocessing.json")
     config_issues = _protocol_config_issues(preprocessing.sha256, evaluation.sha256)
@@ -624,7 +670,7 @@ def _execute(
     if synthetic:
         if device.type != "cpu" or isinstance(synthetic_inputs.source, PreprocessingPipeline):
             raise ValueError("Synthetic execution requires a CPU and an in-memory fixture source.")
-        registry = ExperimentRegistry(registry.root / "_synthetic")
+        registry = ExperimentRegistry(registry.root, synthetic=True)
     if recovery is not None and request.mode != "resume":
         raise ValueError("Recovery approval applies only to resume mode.")
     path = registry.attempt_path(run)
@@ -641,10 +687,13 @@ def _execute(
                 if isinstance(saved, RecoveryOffer):
                     if (recovery is None or recovery.offer != saved or not _text(recovery.approval_reference)):
                         raise PersistenceError(f"Explicit approval of the current recovery offer is required. {saved}")
-                elif saved.state.status == "completed":
-                    return _report(saved)
-                elif not saved.state.progress.completed_epoch:
-                    raise PersistenceError("No committed epoch. An explicit fresh start with a new attempt ID is required.")
+                    _validate_pause(run, pause_after_epoch, completed=saved.verified.epoch)
+                else:
+                    _validate_pause(run, pause_after_epoch, completed=saved.state.progress.completed_epoch)
+                    if saved.state.status == "completed":
+                        return _report(saved)
+                    if not saved.state.progress.completed_epoch:
+                        raise PersistenceError("No committed epoch. An explicit fresh start with a new attempt ID is required.")
 
             if synthetic:
                 environment = _configure_environment(run, device)
@@ -653,7 +702,7 @@ def _execute(
                 inputs = _development_inputs(project, run, evaluation, device)
             return _continue(registry, run, evaluation, inputs, device, mode=request.mode, model_factory=model_factory,
                              authorization=authorization, recovery=recovery, environment_approval=environment_approval,
-                             progress=progress)
+                             progress=progress, pause_after_epoch=pause_after_epoch)
     except (Exception, KeyboardInterrupt) as error:
         error.add_note(f"Requested attempt {run.spec.experiment_id}/{run.spec.attempt_id} at {path}.")
         raise
@@ -663,18 +712,20 @@ def run_experiment(
     request: RunRequest, *, authorization: StageAuthorization | None = None, execute: bool = False,
     recovery: RecoveryApproval | None = None, environment_approval: str | None = None,
     progress: Callable[[CommittedEpoch], None] | None = None,
+    pause_after_epoch: int | None = None,
 ) -> AttemptReport:
     """Explicitly create or resume a single development attempt when all gates pass."""
     return _execute(request, authorization=authorization, execute=execute, recovery=recovery,
-                    environment_approval=environment_approval, progress=progress)
+                    environment_approval=environment_approval, progress=progress, pause_after_epoch=pause_after_epoch)
 
 
 def _run_synthetic_experiment(
     request: RunRequest, inputs: _RunInputs, *, model_factory: Callable[[ResolvedRunConfig], nn.Module],
     authorization: StageAuthorization, recovery: RecoveryApproval | None = None,
     environment_approval: str | None = None, progress: Callable[[CommittedEpoch], None] | None = None,
+    pause_after_epoch: int | None = None,
 ) -> AttemptReport:
     """Dataset-free test boundary. Artifacts stay under a separate synthetic namespace."""
     return _execute(request, authorization=authorization, execute=True, recovery=recovery,
                     environment_approval=environment_approval, progress=progress,
-                    synthetic_inputs=inputs, model_factory=model_factory)
+                    synthetic_inputs=inputs, model_factory=model_factory, pause_after_epoch=pause_after_epoch)

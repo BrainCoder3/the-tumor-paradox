@@ -5,7 +5,7 @@
 | Protocol version | 1.0 |
 | Phase 6.3 roadmap and protocol | Approved by the user |
 | Phase 6.3.1 — Integration Protocol and Execution Strategy | Formally closed on 2026-12-09 |
-| Phase 6.3.2 — Dedicated Integration Mode | Next, awaiting separate implementation authorization |
+| Phase 6.3.2 — Dedicated Integration Mode | Implemented under DEC-032, with manual CPU verification pending |
 | Real-data integration and scientific training | Pending |
 | Independent test contents | Closed |
 
@@ -109,7 +109,7 @@ Maintain the authoritative class order by mapping MATLAB labels 1, 2 and 3 to mo
 
 Reuse the frozen preprocessing and evaluation configurations. Normalize on nonzero foreground before cropping, preserve native dimensions and apply online augmentation only during training. Keep the approved rotation, contrast and noise settings, with horizontal flipping disabled under the approved eligibility policy. Synchronize the training image and mask geometry before ROI cropping. Use deterministic epoch-wise order, pair augmentation draws across corresponding samples and configurations, and retain fixed manifest order in validation. Use the approved PyTorch initialization, best-effort CUDA determinism and warning reporting. Keep the same learning rate, batch limits and FP32 precision if any run fails and report the failure. [Common optimization](phase_6_1_training_protocol.md#2-optimization-and-accumulation) · [Approved preprocessing](phase_6_1_training_protocol.md#3-preprocessing-and-augmentation) · [Reproducibility](phase_6_1_training_protocol.md#6-reproducibility) · [DEC-027](DECISIONS.md#dec-027--training-configuration-and-reproducibility-foundation)
 
-Scientific pilots retain 15 fixed epochs and `T_max = 15`. Primary runs retain the 30-epoch maximum and `T_max = 30`, with early stopping after at least 20 completed epochs and patience 10 on strict patient Macro F1 improvement. Final scientific duration still follows the approved ceiling-of-median rule. Phase 6.3.2 will define the integration terminal checkpoint, any selected-checkpoint artifact, and technical finalization without scientific selection. [Development policy](phase_6_1_training_protocol.md#4-development-experiments) · [Final training policy](phase_6_1_training_protocol.md#5-final-full-development-training)
+Scientific pilots retain 15 fixed epochs and `T_max = 15`. Primary runs retain the 30-epoch maximum and `T_max = 30`, with early stopping after at least 20 completed epochs and patience 10 on strict patient Macro F1 improvement. Final scientific duration still follows the approved ceiling-of-median rule. Integration uses the shared seed namespaces for initialization, order and the loader with `fold_1` as the shared identity. Preprocessing shares the fold and stable sample identifier, and displayed epoch `e` supplies index `e - 1` for training order, the view, augmentation and loader construction. Experiment and attempt IDs, model and margin stay outside these seed inputs. [Development policy](phase_6_1_training_protocol.md#4-development-experiments) · [Final training policy](phase_6_1_training_protocol.md#5-final-full-development-training)
 
 ## 7. Expected workload
 
@@ -156,13 +156,15 @@ Whole-MRI inputs were synthetic 512 × 512 slices. The ROI accumulation check us
 | Persistence | Checkpoint-writing and remote-backup durations, checkpoint and generation sizes, and recovery outcomes or applicability |
 | Diagnostics | Numerical errors and reproducibility warnings. Classification accuracy, cross-entropy and Macro F1 may be recorded as diagnostics. |
 
-Reuse existing history and metrics where available. Consider additional instrumentation in 6.3.2 or a later authorized subphase. Collect resource measurements before proposing throughput, epoch-duration, memory-utilization thresholds or optimization changes. Diagnostic accuracy and Macro F1 have no minimum acceptance threshold. [Implementation audit](analytics/phase_6_2_implementation_validation.md#known-limitations)
+Training and validation durations use the existing synchronized CUDA phase boundaries or the CPU monotonic clock. Loader timing measures iterator setup and time retrieving native batches, including lazy preprocessing and collation. It excludes dataset verification and epoch-view setup. Throughput divides verified slice counts by the corresponding phase duration. Memory is reported in bytes, with separate CUDA allocator peaks and device capacity. CPU memory is the Linux process-lifetime peak RSS, with unsupported measurements and CPU-only GPU fields represented as null.
+
+Checkpoint timing covers the epoch-commit call through verified publication and is recorded in the next published generation. If execution stops before that publication, the timing may remain null. Artifact sizes cover the referenced logical payloads excluding the evidence itself and the payloads written for each epoch, excluding registry metadata and filesystem overhead. Remote backup timing and retained on-disk capacity validation remain Phase 6.3.6 work. Collect real measurements before proposing thresholds or optimization changes. Diagnostic accuracy and Macro F1 have no minimum acceptance threshold. [Implementation audit](analytics/phase_6_2_implementation_validation.md#known-limitations)
 
 ## 10. Dedicated integration stage
 
-The existing runner and registry support `roi_pilot`, `primary` and `final`. The production real-execution gate remains closed pending trusted evidence verification. The current runner supports new and resume requests and committed-epoch progress reporting, with no explicit pause-after-one-epoch interface. Dedicated `integration` support is pending. [Training configuration](../src/training/config.py) · [Runner](../src/training/runner.py) · [Artifact registry](../src/training/artifacts.py)
+The runner and registry support `integration` alongside `roi_pilot`, `primary` and `final`. Dedicated integration authorization is independent of scientific prerequisites. The public integration gate stays closed pending trusted approval and verified runtime and development-data provisioning. The scientific gate requires separate campaign-level evidence. The shared notebook defaults to a read-only A1 integration preview. [DEC-032](DECISIONS.md#dec-032--dedicated-integration-mode) · [Training configuration](../src/training/config.py) · [Runner](../src/training/runner.py) · [Artifact registry](../src/training/artifacts.py) · [Notebook](../notbooks/phase_6_training.ipynb)
 
-The future stage requires explicit integration-only authorization, the approved development partition, a fixed main budget and cosine horizon of two, no early stopping, disposable fresh weights, integration-specific experiment and attempt identities, isolated artifacts and verified technical completion. The following is a proposed logical namespace for Phase 6.3.2 review.
+The stage uses the approved development partition, a fixed budget and cosine horizon of two, no early stopping and fresh weights. The integration fingerprint includes the stage and resolved policy. The registry uses `<artifact_root>/integration/<experiment_id>/<attempt_id>/`. The notebook supplies the following example experiment identities.
 
 ```text
 Data/experiments/
@@ -177,6 +179,8 @@ Data/experiments/
 ```
 
 Keep integration attempts and their artifacts outside the six scientific pilots, twenty primaries and all scientific comparison results. Integration weights are disposable and ineligible for scientific initialization or independent testing. Integration artifacts are ineligible for choosing the frozen ROI margin or the final scientific training duration. [DEC-026](DECISIONS.md#dec-026--experiment-execution-persistence-and-recovery) · [DEC-030](DECISIONS.md#dec-030--experiment-runner-and-execution-notebook)
+
+Commit the complete recovery state as `last.pt` after each epoch. Epoch 1 has no selected checkpoint. At epoch 2, publish `best.pt` with the `fixed_terminal_epoch` policy regardless of the diagnostic scores. Finalization reloads the verified terminal weights, validates complete Fold 1 coverage and publishes diagnostic metrics and predictions through the existing registry. Versioned `integration_evidence.json` is integrity-bound to the committed generation and presented through preflight. It reports attempt progress, coverage, checkpoint references, resources and lifecycle events. Synthetic CPU attempts use `<artifact_root>/_synthetic/integration/` and carry an explicit fixture scope. Attempt evidence serves technical inspection. Trusted campaign review remains separate.
 
 ## 11. Storage and backup strategy
 
@@ -203,14 +207,14 @@ Two approaches remain open for separate review. One would expose the required in
 
 1. Initialize a fresh A1 integration model.
 2. Complete epoch-1 training and validation.
-3. Commit and verify epoch 1 locally.
+3. Use `pause_after_epoch=1` to commit and verify epoch 1 locally and return with the supported `interrupted` status before epoch 2 preparation.
 4. Back up the complete recoverable generation to the approved remote destination.
 5. Verify backup integrity and every required dependency.
-6. Interrupt and recreate the runtime using a future explicitly supported control.
+6. End and recreate the authorized runtime after backup verification.
 7. Provision the matching authorized environment.
 8. Restore the model, optimizer, scheduler, RNG and history from the verified generation.
 9. Verify provenance and device compatibility before continuing.
-10. Resume at displayed epoch 2 with zero-based augmentation index 1.
+10. Resume the same attempt with `mode="resume"` and the pause target cleared. The restored scheduler retains `T_max=2`, and displayed epoch 2 uses zero-based augmentation index 1.
 11. Complete epoch-2 training and validation.
 12. Commit epoch 2 and finalize the integration attempt.
 13. Verify the recovery evidence and final artifacts.
@@ -274,10 +278,10 @@ Keep the production scientific runner blocked pending trusted authorization evid
 
 | Resolve before | Open items |
 |---|---|
-| 6.3.2 design and implementation | Explicit implementation authorization, exact integration stage and authorization design, isolated identities and registry namespace, terminal-checkpoint and finalization contract, supported pause/resume interface, instrumentation boundaries and technical completion artifacts. Review how the stage will bind evidence while preserving the existing scientific gate. |
+| 6.3.2 verification and closure | Manually verify the dedicated stage and regression suites, review results and obtain explicit approval of closure. |
 | 6.3.3 runtime provisioning | Remote source provisioning method, dependency reproducibility and compatibility, actual GPU availability and runtime limits. |
 | 6.3.4 development data provisioning | Approved development-only mechanism and held-out inventory compatibility, exact metadata and file transfer authorization, and independent test access controls. |
-| 6.3.5 GPU execution | Sample selection, duration and number of effective windows for each short ROI check, execution authorization, actual preprocessing behavior, GPU memory and throughput, precision and numerical feasibility. |
+| 6.3.5 GPU execution | Trusted integration-only execution approval and verified provisioning prerequisites. Define an isolated partial-epoch workflow, sample selection, duration and number of effective windows for the short ROI checks. Verify actual preprocessing behavior, GPU memory and throughput, precision and numerical feasibility. |
 | 6.3.6 persistence and recovery | Drive access and transfer authorization, backup implementation and frequency, storage capacity and retention, restoration authorization, CUDA reproducibility and compatible state restoration, and affordability and approval of an optional uninterrupted A1 reference. |
 | 6.3.7 readiness gate | Trusted completion evidence producer and verifier, review of acceptance outcomes and limitations, and explicit approval of verified results. |
 
@@ -285,4 +289,4 @@ The open items belong to later subphases and must be resolved before the activit
 
 ## 18. Phase 6.3.1 closure
 
-The user approved this protocol and the seven-subphase roadmap. Phase 6.3.1 is formally closed. Phase 6.3.2 is next and awaits separate implementation authorization. Real-data integration and scientific training are pending, and independent test contents remain closed. This closure authorizes documentation only. Integration implementation, validation runs, notebook execution, provisioning, cloud access and transfers, dependency installation, training and official completion evidence require separate authorization. [Current project state](PROJECT_STATE.md#current-phase)
+The user approved this protocol and the seven-subphase roadmap. Phase 6.3.1 is formally closed. The user separately authorized Phase 6.3.2 implementation under DEC-032. Its manual verification and closure are pending. Real-data integration and scientific training await separate authorization, and independent test contents remain closed. [Current project state](PROJECT_STATE.md#current-phase)

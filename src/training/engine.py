@@ -1,5 +1,7 @@
 """One development-only epoch at a time for the approved native-shape models."""
 
+import resource
+import sys
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from functools import partial
@@ -75,6 +77,14 @@ class PreparedEpoch:
 
 
 @dataclass(frozen=True)
+class PhaseResources:
+    data_loading_seconds: float
+    peak_reserved_gpu_bytes: int | None
+    gpu_total_bytes: int | None
+    process_lifetime_peak_rss_bytes: int | None
+
+
+@dataclass(frozen=True)
 class TrainEpochResult:
     """Same-pass metrics on augmented inputs while model weights are changing."""
 
@@ -90,6 +100,7 @@ class TrainEpochResult:
     learning_rate: float
     duration_seconds: float
     peak_gpu_memory_bytes: int | None
+    resources: PhaseResources | None = None
 
 
 @dataclass(frozen=True)
@@ -106,6 +117,7 @@ class ValidationEpochResult:
     physical_batch_count: int
     duration_seconds: float
     peak_gpu_memory_bytes: int | None
+    resources: PhaseResources | None = None
 
 
 @dataclass(frozen=True)
@@ -275,7 +287,36 @@ def _check_batch(
             raise ValueError(f"ROI dimensions or margin mismatch for {row.sample_id!r}.")
 
 
-def _checked_windows(epoch: PreparedEpoch, *, validation: bool) -> Iterator[Sequence[MicroBatch]]:
+@dataclass
+class _LoaderTiming:
+    seconds: float = 0.0
+
+    def batches(self, source: Iterable[Sequence[MicroBatch]]) -> Iterator[Sequence[MicroBatch]]:
+        started = perf_counter()
+        batches = iter(source)
+        self.seconds += perf_counter() - started
+        while True:
+            started = perf_counter()
+            try:
+                batch = next(batches)
+            except StopIteration:
+                return
+            self.seconds += perf_counter() - started
+            yield batch
+
+    def resources(self, device: torch.device) -> PhaseResources:
+        reserved = capacity = None
+        if device.type == "cuda":
+            reserved = torch.cuda.max_memory_reserved(device)
+            capacity = torch.cuda.get_device_properties(device).total_memory
+        # ru_maxrss is KiB on Linux. Leave it unavailable on other platforms.
+        peak_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024 if sys.platform == "linux" else None
+        return PhaseResources(self.seconds, reserved, capacity, peak_rss)
+
+
+def _checked_windows(
+    epoch: PreparedEpoch, *, validation: bool, timing: _LoaderTiming | None = None,
+) -> Iterator[Sequence[MicroBatch]]:
     _check_epoch(epoch.run, epoch.epoch_number, validation)
     if epoch.validation != validation:
         raise ValueError("Prepared loader belongs to a different epoch operation.")
@@ -285,7 +326,7 @@ def _checked_windows(epoch: PreparedEpoch, *, validation: bool) -> Iterator[Sequ
     limit = settings.max_validation_batch_size if validation else settings.max_training_micro_batch_size
     window_size = limit if validation else settings.effective_batch_size
     consumed = 0
-    for batches in epoch.batches:
+    for batches in timing.batches(epoch.batches) if timing is not None else epoch.batches:
         expected = records[consumed:consumed + window_size]
         if not expected or not batches or sum(len(batch.metadata) for batch in batches) != len(expected):
             raise ValueError(f"Wrong number of slices in window starting at offset {consumed}; "
@@ -338,10 +379,11 @@ def train_epoch(
         rate = _learning_rate(optimizer)
         model.train()
         started = _start_measurement(target)
+        timing = _LoaderTiming() if epoch.run.spec.stage == "integration" else None
         sample_ids, patients, truth, predicted = [], {}, [], []
         loss_sum = 0.0
         with torch.enable_grad(), torch.autocast(device_type=target.type, enabled=False):
-            for batches in _checked_windows(epoch, validation=False):
+            for batches in _checked_windows(epoch, validation=False, timing=timing):
                 optimizer.zero_grad(set_to_none=True)
                 result = backward_accumulation_window(model, batches, collect_logits=True)
                 _require_finite((p.grad for p in parameters if p.grad is not None), "accumulated gradients")
@@ -364,6 +406,7 @@ def train_epoch(
         return TrainEpochResult(
             epoch.run, epoch.epoch_number, len(sample_ids), loss_sum / len(sample_ids), metrics,
             updates, micro_batches, tuple(sample_ids), tuple(patients), rate, duration, peak,
+            timing.resources(target) if timing is not None else None,
         )
     except Exception as error:
         message = (f"{_context(epoch.run, epoch.epoch_number, False)} incomplete at window {window}. "
@@ -385,12 +428,13 @@ def validate_epoch(
         target = _device(model, epoch.run, device)
         model.eval()
         started = _start_measurement(target)
+        timing = _LoaderTiming() if epoch.run.spec.stage == "integration" else None
         predictions = []
         loss_sum = 0.0
         records = epoch.ordered_records
         model_id = epoch.run.spec.model_id
         with torch.inference_mode(), torch.autocast(device_type=target.type, enabled=False):
-            for batches in _checked_windows(epoch, validation=True):
+            for batches in _checked_windows(epoch, validation=True, timing=timing):
                 for batch in batches:
                     batch_index += 1
                     try:
@@ -423,6 +467,7 @@ def validate_epoch(
         return ValidationEpochResult(
             epoch.run, epoch.epoch_number, len(predictions), len(patients), loss_sum / len(predictions),
             slices, patient_metrics, tuple(predictions), patients, batch_index, duration, peak,
+            timing.resources(target) if timing is not None else None,
         )
     except Exception as error:
         message = f"{_context(epoch.run, epoch.epoch_number, True)} incomplete after starting {batch_index} batches."
