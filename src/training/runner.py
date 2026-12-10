@@ -355,7 +355,11 @@ def _colab_launch_issues(
         return ()
     if request.verification_scope != "remote_development":
         return ("Colab training requires explicit remote_development verification and provisioning evidence.",)
-    if type(backup) is not CheckpointBackups:
+    from .kaggle_backup import KaggleCheckpointBackups
+
+    if type(backup) is KaggleCheckpointBackups and not campaign:
+        return ("Kaggle backups require the verified Kaggle campaign.",)
+    if type(backup) not in (CheckpointBackups, KaggleCheckpointBackups):
         return ("Production training requires a verified checkpoint backup destination.",)
     try:
         backup.validate_target(Path(request.artifact_root))
@@ -823,8 +827,9 @@ def _execute(
         raise ValueError(" ".join(config_issues))
     if campaign is not None:
         from .campaign import Campaign
+        from .kaggle_campaign import KaggleCampaign
 
-        if type(campaign) is not Campaign or synthetic:
+        if type(campaign) not in (Campaign, KaggleCampaign) or synthetic:
             raise PermissionError("Scientific requests require the verified Colab campaign.")
         campaign.verify_request(request, authorization, backup)
     device = _device(request.device)
@@ -861,6 +866,8 @@ def _execute(
                 inputs = replace(synthetic_inputs, provenance=replace(synthetic_inputs.provenance, environment=environment))
             else:
                 inputs = _development_inputs(project, run, evaluation, device, request)
+                if campaign is not None and type(campaign) is KaggleCampaign and request.mode == "resume":
+                    inputs = campaign.bind_resume_inputs(run, saved, inputs)
             return _continue(registry, run, evaluation, inputs, device, mode=request.mode, model_factory=model_factory,
                              authorization=authorization, recovery=recovery, environment_approval=environment_approval,
                              backup=backup, progress=progress, pause_after_epoch=pause_after_epoch)

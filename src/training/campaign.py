@@ -281,27 +281,13 @@ class Campaign:
         if isinstance(saved, RecoveryOffer):
             raise PersistenceError(f"Corruption requires review of the registry's explicit recovery offer. {saved}")
         report = runner._report(saved)
-        expected_hashes = self._legacy_source_hashes() if run.spec == A1 else self.source_hashes
-        expected_git = LEGACY_REVISION if run.spec == A1 else self.source.git_revision
         provenance = report.metadata["provenance"]
-        saved_hashes = provenance["source_sha256"]
-        source_matches = provenance["git_commit"] == expected_git and saved_hashes == expected_hashes
-        if (run.spec in integration_specs()[1:] and report.state.status == "completed"
-                and provenance["git_commit"] == _INTEGRATION_PREDECESSOR_REVISION
-                and hashlib.sha256(_json_bytes(saved_hashes)).hexdigest()
-                == _INTEGRATION_PREDECESSOR_IMPLEMENTATION_SHA256):
-            # Reuse completed technical evidence under its original binding. The ROI report fix is
-            # the only implementation difference allowed here. Training resumes still require exact source.
-            source_matches = (_CAMPAIGN_SOURCE_FILE in self.source_hashes
-                              and {key: value for key, value in saved_hashes.items() if key != _CAMPAIGN_SOURCE_FILE}
-                              == {key: value for key, value in self.source_hashes.items()
-                                  if key != _CAMPAIGN_SOURCE_FILE})
         expected_manifests = {name: hashlib.sha256(self._integrity.manifest_bytes(name)).hexdigest()
                               for name in provenance["manifest_sha256"]}
         if (provenance["verification_scope"] != "remote_development"
                 or provenance["dataset_content_sha256"] != self._integrity.dataset_content_sha256
                 or provenance["manifest_sha256"] != expected_manifests
-                or not source_matches or provenance["dirty_files"]
+                or not self._source_matches(run, report) or provenance["dirty_files"]
                 or provenance["preprocessing_sha256"] != self.source_hashes["configs/preprocessing.json"]):
             raise PersistenceError(f"Saved provenance differs from the reviewed campaign for {run.spec.experiment_id}.")
         fold = run.spec.validation_fold
@@ -310,6 +296,25 @@ class Campaign:
             if _json_bytes(report.metadata[key]) != _json_bytes([asdict(row) for row in expected]):
                 raise PersistenceError("Stored membership differs from the accepted split manifest.")
         return report
+
+    def _source_matches(self, run, report, *, base_hashes=None) -> bool:
+        provenance = report.metadata["provenance"]
+        current_hashes = self.source_hashes if base_hashes is None else base_hashes
+        expected_hashes = self._legacy_source_hashes() if run.spec == A1 else current_hashes
+        expected_git = LEGACY_REVISION if run.spec == A1 else self.source.git_revision
+        saved_hashes = provenance["source_sha256"]
+        source_matches = provenance["git_commit"] == expected_git and saved_hashes == expected_hashes
+        if (run.spec in integration_specs()[1:] and report.state.status == "completed"
+                and provenance["git_commit"] == _INTEGRATION_PREDECESSOR_REVISION
+                and hashlib.sha256(_json_bytes(saved_hashes)).hexdigest()
+                == _INTEGRATION_PREDECESSOR_IMPLEMENTATION_SHA256):
+            # Reuse completed technical evidence under its original binding. The ROI report fix is
+            # the only implementation difference allowed here. Training resumes still require exact source.
+            source_matches = (_CAMPAIGN_SOURCE_FILE in current_hashes
+                              and {key: value for key, value in saved_hashes.items() if key != _CAMPAIGN_SOURCE_FILE}
+                              == {key: value for key, value in current_hashes.items()
+                                  if key != _CAMPAIGN_SOURCE_FILE})
+        return source_matches
 
     def _reconcile(self, spec: ExperimentSpec) -> runner.AttemptReport | None:
         run, local, relative = self._run_path(spec)
@@ -703,7 +708,7 @@ class Campaign:
         self._authorize(final_auth, finals)
         self._sequence(finals, final_auth, results)
 
-    def _roi_feasibility(self) -> dict:
+    def _roi_feasibility(self, *, reuse_only: bool = False) -> dict:
         """Run the four reviewable short technical checks with the unchanged engine."""
         from ..architecture_validation import _sample_training_indices
         from ..data.batching import collate_native
@@ -737,6 +742,9 @@ class Campaign:
                     raise PersistenceError(f"Technical ROI evidence failed verification for {spec.model_id}.")
                 completed.append(record)
                 continue
+
+            if reuse_only:
+                raise PersistenceError("Kaggle requires the approved original technical ROI evidence.")
 
             run = ResolvedRunConfig(self.common, spec)
             print(f"Technical ROI check {spec.model_id} at {spec.margin_percent}%", flush=True)
