@@ -16,3 +16,6 @@ src/__pycache__
 comparison.txt
 
 reports 
+
+tests  
+__pycache__ 
