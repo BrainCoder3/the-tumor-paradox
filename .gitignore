@@ -19,6 +19,9 @@ reports
 
 tests  
 __pycache__ 
-docs 
+
+docs/
+
 phase_5_roi_feasibility.txt  
+
 requirements-colab.txt
