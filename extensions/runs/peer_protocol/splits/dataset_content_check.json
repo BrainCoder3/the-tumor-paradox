@@ -1,0 +1,24 @@
+{
+  "published_sha256": "5aa7dfce802eeead68878fe6fd2bec7824652bcb1a9c5209789ec5d0b29e9d01",
+  "local_sha256": "5aa7dfce802eeead68878fe6fd2bec7824652bcb1a9c5209789ec5d0b29e9d01",
+  "exact_match": true,
+  "slices": 3064,
+  "patients": 233,
+  "manifest_sha256": "9ada1ec2a07aeee6f2ea219b0d3ba49b38c6af856b7934e9d40a823ed376d77b",
+  "partitions": {
+    "development": {
+      "slices": 2445,
+      "patients": 186,
+      "cache_metadata_sha256": "945c19068ed6219260a2e25dec0b54e7447a9b14c48eea47e5470f7958f1bad8",
+      "membership_sha256": "2f85e6d492bb7f545e6664daa3fb3f00ed341d116cf197d5cd810f6a980c5095"
+    },
+    "test": {
+      "slices": 619,
+      "patients": 47,
+      "cache_metadata_sha256": "c33515c28c2e76fe9bc0d412749cc819152e797a0f483a9e15666e8d1f5d76fe",
+      "membership_sha256": "fcb0649b7354cf0df9b4a76cee85a149c5c3379bb3aea59d75bc19495172d3c6"
+    }
+  },
+  "method": "Canonical JSON of sorted archive-relative source paths, ZIP uncompressed member sizes and cached SHA-256 digests of original MAT payloads.",
+  "scope": "Native cache creation and raw dataset integrity verification only; no model fitting, evaluation, or score inspection."
+}

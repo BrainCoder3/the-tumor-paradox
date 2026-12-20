@@ -1,0 +1,29 @@
+{
+  "upstream_commit": "d5f78fa23fb979fa6ba0c45da445d6675b79c539",
+  "notebook_sha256": "6bacc6802ea18edde50d721ebddf3bcb093ce8db1adb1272ed7c9d912892dbb9",
+  "scipy_version": "1.16.3",
+  "reference_scipy_version": "1.18.1",
+  "solver_threads": 2,
+  "metadata_sha256": "606c8ed89cacfa38875811dba31d056bbd1c3a0a2bfeefdac646b9296361096a",
+  "published_hashes": {
+    "metadata": "606c8ed89cacfa38875811dba31d056bbd1c3a0a2bfeefdac646b9296361096a",
+    "patient_manifest": "d2799b068c8793943c3d96b0da6fdda1a2c705a4e00df0f0d8bee7b16844c495",
+    "slice_manifest": "6866c3153cc1dc122299ea04aebe6930431ff066494740375a67a253858b06bb",
+    "accepted_candidate": "92bd4cd317d236e8518124730d1066b4d063d4f6486aad3ac80cf82060a71b7f"
+  },
+  "stage_a": {
+    "unique_optimal_allocations": 1,
+    "verified_tie_objective": 45941,
+    "published_tie_objective": 45941,
+    "exact_membership_proven_from_published_counts_and_unique_cost": true
+  },
+  "stage_a_patients": [
+    186,
+    47
+  ],
+  "stage_a_slices": [
+    2445,
+    619
+  ],
+  "stage_a_allocation_sha256": "d6087197a5d053e380a70f4afa926fc431d0cf9c1c2d1aa4ffd89d5eb484ae60"
+}

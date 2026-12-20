@@ -1,0 +1,234 @@
+patient_id,tumor_class,slice_count,split
+100360,meningioma,18,development
+100416,glioma,4,development
+100572,meningioma,8,development
+100639,meningioma,2,development
+100820,glioma,17,development
+100920,meningioma,3,development
+101016,meningioma,17,test
+101017,pituitary tumor,15,development
+101020,glioma,18,development
+101029,pituitary tumor,19,development
+101082,meningioma,2,development
+101127,meningioma,12,development
+101145,pituitary tumor,12,development
+101305,pituitary tumor,16,development
+101384,glioma,3,development
+101724,pituitary tumor,11,development
+101797,meningioma,15,development
+101801,meningioma,3,development
+102075,glioma,9,development
+102420,meningioma,7,development
+102446,meningioma,4,development
+102648,pituitary tumor,17,development
+102669,pituitary tumor,3,development
+102675,meningioma,5,development
+102714,meningioma,13,development
+102818,meningioma,4,development
+102929,meningioma,8,development
+102935,meningioma,3,development
+102960,meningioma,5,test
+102985,meningioma,3,development
+103046,pituitary tumor,11,development
+103148,glioma,12,development
+103257,pituitary tumor,18,development
+103478,pituitary tumor,23,development
+103582,pituitary tumor,19,development
+103670,pituitary tumor,11,development
+103671,pituitary tumor,15,test
+103673,meningioma,18,development
+103731,pituitary tumor,22,test
+103837,pituitary tumor,20,development
+103925,meningioma,15,development
+104019,pituitary tumor,13,development
+104167,meningioma,15,development
+104281,meningioma,17,test
+104558,pituitary tumor,24,development
+104684,pituitary tumor,23,development
+104695,meningioma,3,development
+104912,pituitary tumor,17,development
+105187,pituitary tumor,16,development
+105374,meningioma,5,test
+105475,pituitary tumor,10,development
+105538,pituitary tumor,7,development
+105555,meningioma,6,development
+105638,pituitary tumor,13,development
+105653,glioma,2,development
+105936,pituitary tumor,11,development
+105937,meningioma,9,development
+106062,pituitary tumor,21,development
+106284,meningioma,13,development
+106442,meningioma,10,development
+106494,glioma,18,development
+106534,meningioma,6,development
+106592,meningioma,1,development
+106665,meningioma,19,development
+106720,meningioma,17,test
+106914,meningioma,15,development
+107190,meningioma,4,development
+107248,meningioma,15,development
+107429,pituitary tumor,20,development
+107494,meningioma,15,development
+107495,pituitary tumor,18,development
+107505,pituitary tumor,17,development
+107743,pituitary tumor,14,development
+107747,glioma,15,development
+107946,meningioma,4,development
+108479,glioma,2,development
+108514,meningioma,18,development
+108550,meningioma,6,development
+108590,meningioma,6,development
+108858,pituitary tumor,15,test
+108931,pituitary tumor,15,test
+108945,meningioma,12,development
+109350,meningioma,2,development
+109411,meningioma,3,development
+109471,pituitary tumor,16,development
+109769,pituitary tumor,14,development
+109898,pituitary tumor,15,test
+109968,meningioma,12,development
+110116,meningioma,5,test
+110518,pituitary tumor,12,development
+110537,pituitary tumor,13,development
+110808,meningioma,2,development
+110993,pituitary tumor,12,development
+111075,pituitary tumor,17,test
+111077,meningioma,10,development
+111125,pituitary tumor,14,development
+111366,meningioma,12,development
+111532,meningioma,11,development
+111696,meningioma,1,development
+111710,meningioma,2,development
+111785,pituitary tumor,13,development
+112002,meningioma,12,development
+112027,glioma,2,development
+112062,meningioma,10,development
+112074,pituitary tumor,14,development
+112105,glioma,24,development
+112252,meningioma,6,development
+112552,meningioma,21,development
+112648,meningioma,10,test
+112649,pituitary tumor,16,development
+112650,meningioma,2,development
+112746,pituitary tumor,12,development
+112847,pituitary tumor,13,test
+113098,meningioma,4,development
+113274,pituitary tumor,10,development
+113435,meningioma,20,development
+113554,meningioma,10,test
+113614,meningioma,4,test
+113741,pituitary tumor,8,test
+113805,meningioma,4,test
+113971,meningioma,2,development
+114018,meningioma,15,development
+114040,pituitary tumor,9,development
+114094,pituitary tumor,13,test
+114359,meningioma,19,development
+114361,pituitary tumor,10,test
+114417,meningioma,4,test
+53669,meningioma,1,development
+58392,pituitary tumor,1,development
+88510,meningioma,1,development
+88670,glioma,12,test
+90284,glioma,19,development
+92897,glioma,4,development
+93329,glioma,5,development
+93825,glioma,7,development
+94731,glioma,3,development
+95142,glioma,9,development
+95969,meningioma,1,test
+96587,glioma,4,development
+97374,meningioma,5,test
+97416,pituitary tumor,24,development
+97461,pituitary tumor,25,development
+97481,pituitary tumor,14,development
+97599,pituitary tumor,7,development
+97607,meningioma,12,development
+97609,glioma,10,development
+97737,meningioma,15,development
+97793,meningioma,1,test
+97875,meningioma,8,development
+97890,pituitary tumor,14,development
+97943,meningioma,15,development
+98241,meningioma,19,test
+98472,pituitary tumor,18,development
+98652,pituitary tumor,12,development
+98871,pituitary tumor,20,test
+98874,pituitary tumor,16,development
+98889,glioma,6,development
+98992,pituitary tumor,25,test
+98995,pituitary tumor,16,development
+99017,meningioma,6,development
+99089,meningioma,13,test
+99162,meningioma,3,development
+99223,pituitary tumor,21,development
+99288,meningioma,3,development
+99308,meningioma,15,development
+99815,meningioma,6,test
+MR017260F,glioma,23,development
+MR024780B,glioma,8,test
+MR024780D,glioma,7,development
+MR024780E,glioma,7,development
+MR024780G,glioma,29,development
+MR026175C,glioma,18,development
+MR026175E,glioma,22,development
+MR029209E,glioma,24,development
+MR029209G,glioma,20,development
+MR029209I,glioma,26,development
+MR031409B,glioma,7,test
+MR032322C,glioma,38,development
+MR033389B,glioma,24,development
+MR033420,glioma,26,development
+MR034694,glioma,15,development
+MR034997,glioma,21,development
+MR036496B,glioma,16,development
+MR037458B,glioma,21,development
+MR037458C,glioma,19,development
+MR038469,glioma,18,development
+MR039473,glioma,15,development
+MR039473B,glioma,23,development
+MR040240,glioma,28,development
+MR040240B,glioma,25,development
+MR040240C,glioma,31,test
+MR040240D,glioma,13,development
+MR047953C,glioma,9,development
+MR048294,glioma,22,development
+MR048294B,glioma,15,development
+MR048297,glioma,17,development
+MR048621B,glioma,19,development
+MR048944,glioma,23,development
+MR048944B,glioma,13,development
+MR048994,glioma,26,development
+MR048994B,glioma,17,development
+MR049019C,glioma,12,test
+MR049019G,glioma,15,development
+MR049104,glioma,9,development
+MR049104B,glioma,8,test
+MR049142,glioma,10,development
+MR049242C,glioma,5,test
+MR049358,glioma,26,development
+MR049453,glioma,25,development
+MR049453B,glioma,22,development
+MR049942B,glioma,10,development
+MR050135B,glioma,34,test
+MR050687,glioma,22,test
+MR050687C,glioma,18,development
+MR050791B,glioma,22,test
+MR051461,glioma,23,test
+MR051461B,glioma,9,development
+MR051586,glioma,22,test
+MR051644,glioma,37,development
+MR051644B,glioma,16,development
+MR051644C,glioma,35,development
+MR051651,glioma,17,development
+MR051651B,glioma,19,development
+MR051796,glioma,20,test
+MR051796B,glioma,11,test
+MR052550,glioma,18,test
+MR052585B,glioma,6,development
+MR053110B,glioma,19,development
+MR053110E,glioma,22,test
+MR053241C,glioma,4,development
+MR054683,glioma,6,test
+MR054875,glioma,9,development
+MR056144,glioma,5,test

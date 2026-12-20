@@ -1,0 +1,234 @@
+patient_id,tumor_class,slice_count,split,fold
+100360,meningioma,18,development,fold_1
+100416,glioma,4,development,fold_1
+100572,meningioma,8,development,fold_5
+100639,meningioma,2,development,fold_3
+100820,glioma,17,development,fold_1
+100920,meningioma,3,development,fold_1
+101016,meningioma,17,test,
+101017,pituitary tumor,15,development,fold_3
+101020,glioma,18,development,fold_1
+101029,pituitary tumor,19,development,fold_3
+101082,meningioma,2,development,fold_3
+101127,meningioma,12,development,fold_1
+101145,pituitary tumor,12,development,fold_3
+101305,pituitary tumor,16,development,fold_1
+101384,glioma,3,development,fold_1
+101724,pituitary tumor,11,development,fold_3
+101797,meningioma,15,development,fold_2
+101801,meningioma,3,development,fold_2
+102075,glioma,9,development,fold_2
+102420,meningioma,7,development,fold_3
+102446,meningioma,4,development,fold_4
+102648,pituitary tumor,17,development,fold_1
+102669,pituitary tumor,3,development,fold_2
+102675,meningioma,5,development,fold_2
+102714,meningioma,13,development,fold_2
+102818,meningioma,4,development,fold_4
+102929,meningioma,8,development,fold_5
+102935,meningioma,3,development,fold_2
+102960,meningioma,5,test,
+102985,meningioma,3,development,fold_2
+103046,pituitary tumor,11,development,fold_3
+103148,glioma,12,development,fold_5
+103257,pituitary tumor,18,development,fold_4
+103478,pituitary tumor,23,development,fold_1
+103582,pituitary tumor,19,development,fold_3
+103670,pituitary tumor,11,development,fold_3
+103671,pituitary tumor,15,test,
+103673,meningioma,18,development,fold_2
+103731,pituitary tumor,22,test,
+103837,pituitary tumor,20,development,fold_2
+103925,meningioma,15,development,fold_3
+104019,pituitary tumor,13,development,fold_1
+104167,meningioma,15,development,fold_3
+104281,meningioma,17,test,
+104558,pituitary tumor,24,development,fold_1
+104684,pituitary tumor,23,development,fold_3
+104695,meningioma,3,development,fold_2
+104912,pituitary tumor,17,development,fold_4
+105187,pituitary tumor,16,development,fold_2
+105374,meningioma,5,test,
+105475,pituitary tumor,10,development,fold_5
+105538,pituitary tumor,7,development,fold_1
+105555,meningioma,6,development,fold_1
+105638,pituitary tumor,13,development,fold_1
+105653,glioma,2,development,fold_1
+105936,pituitary tumor,11,development,fold_3
+105937,meningioma,9,development,fold_4
+106062,pituitary tumor,21,development,fold_2
+106284,meningioma,13,development,fold_3
+106442,meningioma,10,development,fold_1
+106494,glioma,18,development,fold_1
+106534,meningioma,6,development,fold_1
+106592,meningioma,1,development,fold_1
+106665,meningioma,19,development,fold_2
+106720,meningioma,17,test,
+106914,meningioma,15,development,fold_3
+107190,meningioma,4,development,fold_5
+107248,meningioma,15,development,fold_3
+107429,pituitary tumor,20,development,fold_2
+107494,meningioma,15,development,fold_4
+107495,pituitary tumor,18,development,fold_4
+107505,pituitary tumor,17,development,fold_5
+107743,pituitary tumor,14,development,fold_2
+107747,glioma,15,development,fold_2
+107946,meningioma,4,development,fold_5
+108479,glioma,2,development,fold_2
+108514,meningioma,18,development,fold_2
+108550,meningioma,6,development,fold_1
+108590,meningioma,6,development,fold_1
+108858,pituitary tumor,15,test,
+108931,pituitary tumor,15,test,
+108945,meningioma,12,development,fold_1
+109350,meningioma,2,development,fold_3
+109411,meningioma,3,development,fold_2
+109471,pituitary tumor,16,development,fold_2
+109769,pituitary tumor,14,development,fold_2
+109898,pituitary tumor,15,test,
+109968,meningioma,12,development,fold_5
+110116,meningioma,5,test,
+110518,pituitary tumor,12,development,fold_4
+110537,pituitary tumor,13,development,fold_1
+110808,meningioma,2,development,fold_3
+110993,pituitary tumor,12,development,fold_4
+111075,pituitary tumor,17,test,
+111077,meningioma,10,development,fold_1
+111125,pituitary tumor,14,development,fold_5
+111366,meningioma,12,development,fold_5
+111532,meningioma,11,development,fold_5
+111696,meningioma,1,development,fold_3
+111710,meningioma,2,development,fold_4
+111785,pituitary tumor,13,development,fold_4
+112002,meningioma,12,development,fold_5
+112027,glioma,2,development,fold_3
+112062,meningioma,10,development,fold_4
+112074,pituitary tumor,14,development,fold_5
+112105,glioma,24,development,fold_1
+112252,meningioma,6,development,fold_1
+112552,meningioma,21,development,fold_3
+112648,meningioma,10,test,
+112649,pituitary tumor,16,development,fold_2
+112650,meningioma,2,development,fold_4
+112746,pituitary tumor,12,development,fold_4
+112847,pituitary tumor,13,test,
+113098,meningioma,4,development,fold_5
+113274,pituitary tumor,10,development,fold_5
+113435,meningioma,20,development,fold_1
+113554,meningioma,10,test,
+113614,meningioma,4,test,
+113741,pituitary tumor,8,test,
+113805,meningioma,4,test,
+113971,meningioma,2,development,fold_5
+114018,meningioma,15,development,fold_4
+114040,pituitary tumor,9,development,fold_5
+114094,pituitary tumor,13,test,
+114359,meningioma,19,development,fold_4
+114361,pituitary tumor,10,test,
+114417,meningioma,4,test,
+53669,meningioma,1,development,fold_4
+58392,pituitary tumor,1,development,fold_1
+88510,meningioma,1,development,fold_4
+88670,glioma,12,test,
+90284,glioma,19,development,fold_2
+92897,glioma,4,development,fold_1
+93329,glioma,5,development,fold_4
+93825,glioma,7,development,fold_4
+94731,glioma,3,development,fold_4
+95142,glioma,9,development,fold_2
+95969,meningioma,1,test,
+96587,glioma,4,development,fold_3
+97374,meningioma,5,test,
+97416,pituitary tumor,24,development,fold_1
+97461,pituitary tumor,25,development,fold_5
+97481,pituitary tumor,14,development,fold_5
+97599,pituitary tumor,7,development,fold_2
+97607,meningioma,12,development,fold_5
+97609,glioma,10,development,fold_3
+97737,meningioma,15,development,fold_4
+97793,meningioma,1,test,
+97875,meningioma,8,development,fold_5
+97890,pituitary tumor,14,development,fold_5
+97943,meningioma,15,development,fold_4
+98241,meningioma,19,test,
+98472,pituitary tumor,18,development,fold_4
+98652,pituitary tumor,12,development,fold_4
+98871,pituitary tumor,20,test,
+98874,pituitary tumor,16,development,fold_3
+98889,glioma,6,development,fold_5
+98992,pituitary tumor,25,test,
+98995,pituitary tumor,16,development,fold_4
+99017,meningioma,6,development,fold_2
+99089,meningioma,13,test,
+99162,meningioma,3,development,fold_2
+99223,pituitary tumor,21,development,fold_5
+99288,meningioma,3,development,fold_3
+99308,meningioma,15,development,fold_5
+99815,meningioma,6,test,
+MR017260F,glioma,23,development,fold_3
+MR024780B,glioma,8,test,
+MR024780D,glioma,7,development,fold_5
+MR024780E,glioma,7,development,fold_5
+MR024780G,glioma,29,development,fold_1
+MR026175C,glioma,18,development,fold_3
+MR026175E,glioma,22,development,fold_3
+MR029209E,glioma,24,development,fold_1
+MR029209G,glioma,20,development,fold_4
+MR029209I,glioma,26,development,fold_1
+MR031409B,glioma,7,test,
+MR032322C,glioma,38,development,fold_5
+MR033389B,glioma,24,development,fold_2
+MR033420,glioma,26,development,fold_4
+MR034694,glioma,15,development,fold_5
+MR034997,glioma,21,development,fold_3
+MR036496B,glioma,16,development,fold_4
+MR037458B,glioma,21,development,fold_3
+MR037458C,glioma,19,development,fold_2
+MR038469,glioma,18,development,fold_3
+MR039473,glioma,15,development,fold_5
+MR039473B,glioma,23,development,fold_3
+MR040240,glioma,28,development,fold_2
+MR040240B,glioma,25,development,fold_4
+MR040240C,glioma,31,test,
+MR040240D,glioma,13,development,fold_1
+MR047953C,glioma,9,development,fold_2
+MR048294,glioma,22,development,fold_3
+MR048294B,glioma,15,development,fold_5
+MR048297,glioma,17,development,fold_1
+MR048621B,glioma,19,development,fold_2
+MR048944,glioma,23,development,fold_5
+MR048944B,glioma,13,development,fold_5
+MR048994,glioma,26,development,fold_4
+MR048994B,glioma,17,development,fold_1
+MR049019C,glioma,12,test,
+MR049019G,glioma,15,development,fold_5
+MR049104,glioma,9,development,fold_2
+MR049104B,glioma,8,test,
+MR049142,glioma,10,development,fold_3
+MR049242C,glioma,5,test,
+MR049358,glioma,26,development,fold_4
+MR049453,glioma,25,development,fold_4
+MR049453B,glioma,22,development,fold_3
+MR049942B,glioma,10,development,fold_3
+MR050135B,glioma,34,test,
+MR050687,glioma,22,test,
+MR050687C,glioma,18,development,fold_4
+MR050791B,glioma,22,test,
+MR051461,glioma,23,test,
+MR051461B,glioma,9,development,fold_2
+MR051586,glioma,22,test,
+MR051644,glioma,37,development,fold_2
+MR051644B,glioma,16,development,fold_4
+MR051644C,glioma,35,development,fold_5
+MR051651,glioma,17,development,fold_1
+MR051651B,glioma,19,development,fold_2
+MR051796,glioma,20,test,
+MR051796B,glioma,11,test,
+MR052550,glioma,18,test,
+MR052585B,glioma,6,development,fold_5
+MR053110B,glioma,19,development,fold_5
+MR053110E,glioma,22,test,
+MR053241C,glioma,4,development,fold_4
+MR054683,glioma,6,test,
+MR054875,glioma,9,development,fold_4
+MR056144,glioma,5,test,
