@@ -1,0 +1,67 @@
+\chapter{Training Results and Experimental Analysis}
+
+\section{Completion and technical integration}
+
+The Phase 6 analytical report and the authenticated Kaggle reports bundle account for 34 training runs and 602 completed epochs (Table 10.1). The archive contains epoch-level records for all four experimental stages. Counts exclude standalone feasibility updates, incomplete epochs and inference. The learning curves use those recorded values [17, 16].
+
+\referencecaption{Table}{10.1}{Completed Phase 6 campaign by stage}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p36-049.pdf}
+\end{center}
+
+Technical integration used one fold and little training. At epoch 2, whole-MRI patient Macro F1 was 75.27\% and 74.52\%, and ROI was 91.55\% and 94.19\% for B1 and B2 respectively. The differences are technical diagnostics and reflect the 40\% integration setting for both ROI models. See Table A.1 for the full diagnostic results. Colab saved 76.5 seconds for the original A1 epoch 1 through backup. The saved integration output records elapsed times for epochs 1 and 2 through backup were 65.2/64.1 s for A2, 86.8/80.7 s for B1, and 80.4/80.4 s for B2. Different stages and backup overhead make these per-record timings descriptive. They cannot establish a reliable speed ranking or total compute cost.
+
+\section{Selection of the ROI margin}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p36-050.pdf}
+\end{center}
+
+\begin{center}
+\includegraphics[width=441.33bp,height=.84\textheight,keepaspectratio]{assets/reference-p37-051.pdf}
+\end{center}
+
+\referencecaption{Figure}{10.1}{Learning curves for the six ROI margin pilots. Training and validation cross-entropy are plotted across all 15 recorded epochs for each model and margin [16].}
+
+\section{Primary five-fold development results}
+
+Table 10.2 separates pooling of all out-of-fold predictions from summarizing the five individual folds. The mean of fold Macro F1 and the Macro F1 of a pooled confusion matrix need not coincide because F1 is nonlinear. B1 had the best pooled patient accuracy and Macro F1. Both ROI models improved matched patient Macro F1 and showed less fold-to-fold spread than their whole-frame comparators. The whole-frame models struggled especially on Fold 1, where patient Macro F1 was near 77\% for both. At the slice level, A2 led pooled Macro F1 and B1 led pooled accuracy. Figure 10.2 shows this change of ordering and the early low whole-frame fold.
+
+\referencecaption{Table}{10.2}{Pooled development scores and fold variation}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p37-052.pdf}
+\end{center}
+
+The primary runs completed 20–30 epochs. Seventeen stopped before 30 and three reached the cap. Selected primary checkpoints span epochs 2–29, with a median of 14.5 and a ceiling of 15. For example, A1 Fold 1 selected epoch 2 while the run completed 20 epochs. Its first-to-last training loss fell from 0.9008 to 0.1044. The selected validation loss was 0.8244. The epoch associated with validation loss differs from the final epoch, so subtracting the two to estimate a same-epoch generalization gap would be misleading. Figure 10.3 separates training and validation losses at every recorded epoch. For A1 Fold 1, validation cross-entropy reached 0.5460 by epoch 20 despite the patient Macro F1 selection favoring epoch 2. Figure 10.4 shows how patient-level scores moved across folds and why the loss and patient-score criteria can identify different points. Appendix A gives all primary rows.
+
+\begin{center}
+\includegraphics[width=438.00bp,height=.84\textheight,keepaspectratio]{assets/reference-p38-053.pdf}
+\end{center}
+
+\referencecaption{Figure}{10.2}{Selected-checkpoint development results by fold. Each point is an actual validation result from one of five folds. Horizontal markers represent the mean of the five scores. Source: Phase 6 primary run ledger [17].}
+
+\begin{center}
+\includegraphics[width=441.33bp,height=.84\textheight,keepaspectratio]{assets/reference-p38-054.pdf}
+\end{center}
+
+\referencecaption{Figure}{10.3}{Training and validation loss across the primary runs. All five folds are plotted for each configuration. Dots mark the selected checkpoints, and lines stop at the last recorded epoch [16].}
+
+\begin{center}
+\includegraphics[width=441.33bp,height=.84\textheight,keepaspectratio]{assets/reference-p39-055.pdf}
+\end{center}
+
+\referencecaption{Figure}{10.4}{Validation patient Macro F1 across the primary runs. Each line follows one fold. Dots mark the selected checkpoints [16].}
+
+\section{Final fits and recorded training curves}
+
+All final runs trained for 15 epochs without a validation fold, and epoch-15 weights in each attempt\_001 were frozen. The saved final training losses were 0.1989, 0.1794, 0.0781 and 0.0252 for A1, A2, B1 and B2. B2 had the lowest training loss, while its held-out patient score ranked below B1. The loss comparison summarizes training under different input representations. It cannot reveal the medically relevant information used by a classifier.
+
+Figure 10.5 shows the two recorded integration epochs and all 15 final training epochs for each model.
+
+\begin{center}
+\includegraphics[width=441.33bp,height=.84\textheight,keepaspectratio]{assets/reference-p39-056.pdf}
+\end{center}
+
+\referencecaption{Figure}{10.5}{Training loss during integration and final fitting. The panels use the two recorded integration epochs and all 15 final training epochs. Final fits used the full development cohort [16].}

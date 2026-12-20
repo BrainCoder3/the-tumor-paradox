@@ -1,0 +1,33 @@
+\chapter{General Introduction and Problem Definition}
+
+A brain MRI classifier can be evaluated by comparing its predicted labels with reference labels from unseen patients. This procedure measures predictive performance under the evaluation conditions. It leaves open which image features produced those predictions. A classifier could use lesion shape or texture, nearby anatomy, acquisition-dependent image properties, or several of these simultaneously. In a medical imaging study, this distinction matters because a feature can be strongly predictive in one dataset and lose that association in another.
+
+\section{The Tumor Paradox}
+
+The project studies a closed three-class task on contrast-enhanced MRI slices with an annotated tumor. Its main question concerns the evidence used by a classifier. A high score can coexist with reliance on unintended cues [7, 18]. Patient-disjoint testing addresses one important source of optimism, repeated observations from the same person, while leaving the contribution of tumor pixels, anatomical context and acquisition features unresolved. The project therefore separates evaluation of classification from evaluation of spatial attribution and perturbation sensitivity.
+
+\section{Research questions and hypotheses}
+
+The original problem definition posed four questions. RQ1 asks whether a full-MRI CNN can classify correctly without relying primarily on the tumor region. RQ2 asks whether expert-guided tumor localization improves classification on unseen patients. RQ3 asks whether high accuracy can conceal unreliable decision-making. RQ4 asks how closely model explanations align with expert tumor annotations. Table 13.2 revisits each of the six hypotheses in light of the completed experiments.
+
+\referencecaption{Table}{1.1}{Original and later research hypotheses}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lp{.86\linewidth}@{}}
+\toprule
+ID & Hypothesis as operationalized in the project \\
+\midrule
+H1 & Whole-MRI CNNs may exploit predictive information outside the tumor. \\
+H2 & Restricting input to a tumor-centered region may improve generalization to unseen patients. \\
+H3 & High accuracy can coexist with decision-making that lacks medically relevant evidence. \\
+H4 & Model explanations may show spatial discrepancies with expert tumor annotations. \\
+H5 & Performance may persist after the tumor is hidden. Separate tumor-hidden training was initially optional. \\
+H6 & SPP may retain coarse spatial structure averaged by global pooling and thereby affect classification. Added through DEC-012. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Study objectives and scope}
+
+The project validates an annotated cohort, isolates patients across partitions and crosses expert-guided cropping with the choice of feature pooling. The design extends a benchmark question about tumor localization [4, 18]. Its contribution combines a controlled comparison, a reproducible campaign and a prespecified model-reliance investigation. The roadmap appears in Chapter 3.

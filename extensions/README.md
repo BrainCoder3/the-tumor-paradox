@@ -2,7 +2,7 @@
 
 These experiments extend the original whole-image and tumor-ROI study through transfer learning, regularization, patient-level baselines, attribution and occlusion, and calibration. The original implementation remains available in this repository. The native-resolution extensions use the reference architecture at commit `d5f78fa23fb979fa6ba0c45da445d6675b79c539`.
 
-The [final report](report/final_report_extended.pdf) contains the complete original study and Appendices D and E, including the experimental results, interpretation, difficulties and limitations. The [exploration notebook](mon_projet/01_explorer.ipynb) shows the initial data inspection. The [extended notebook](mon_projet/02_extended_experiments.ipynb) reads experiment outputs and displays results after they have been generated locally.
+The [final report](report/final_report_extended.pdf) contains the complete original study and Appendices D and E, including the experimental results, interpretation, difficulties and limitations. The [LaTeX manuscript](report/latex/main.tex) and [compilation guide](report/latex/README.md) provide the whole report as a self-contained XeLaTeX project. The [exploration notebook](mon_projet/01_explorer.ipynb) shows the initial data inspection. The [extended notebook](mon_projet/02_extended_experiments.ipynb) reads experiment outputs and displays results after they have been generated locally.
 
 ## Main results
 

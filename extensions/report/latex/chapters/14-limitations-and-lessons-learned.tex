@@ -1,0 +1,19 @@
+\chapter{Limitations and Lessons Learned}
+
+\section{Threats to validity}
+
+The working cohort is selected, historical, two-dimensional and limited to three known tumor categories. Per-file site, plane, pixel spacing, and scanner history are insufficiently detailed for subgroup balancing or reliable site transfer analysis. The ID-level partition guards against direct patient overlap under the released IDs. It leaves unmatched or aliased patient records, near-duplicate images across identities and any unseen source population outside its validation. Presence of a tumor in the curated cohort and absence of healthy controls preclude evaluation of diagnostic detection.
+
+The 47-patient holdout is internal to the same release, with only 12–18 patients per class. The one small-frame pituitary case cannot separate effects of native resolution from patient-specific attributes. Paired bootstrap intervals condition on existing fitted predictions and the chosen test split. They omit retraining, alternative development/test allocations, seed variation and clinical population shift. Fold 1 contributed to margin selection and then primary CV. It offers a development comparison conditional on that choice, with marginal contrast intervals interpreted accordingly.
+
+The regional models require expert masks at inference. Automatic localization, independent delineation quality and annotation cost lie outside the comparison. The pooling branches differ in head size, and the spatial meaning of their bins depends on the visible area. Upsampling a coarse feature grid cannot recover fine lesion boundaries. The available Phase 6 aggregates also limit independent recalculation of paired intervals.
+
+Both Phase 7 analyses used patients seen during final fitting. Their intervals describe patient variation conditional on the fitted models. The 9,780 maps represent repeated observations of 186 people. B2’s four incorrect slices came from only three patients. Using the expert mask to define both the crop and the reference for overlap links the attribution comparison to framing.
+
+The translated masks matched shape and area on every slice. Nonzero foreground includes pixels outside the brain, so a control can sample different tissues or background signal. Tumor masking preserves a visible silhouette and surrounding anatomy. Normalization also uses statistics from the original image. These features limit causal interpretation. Stable patient labels coexist with changes in slice predictions and class probabilities.
+
+Colab GPU availability and quotas affected execution. Persisted checkpoints enabled recovery across runtimes. CUDA library warnings limit claims of exact hardware reproducibility. The project did not measure clinical safety, calibration across sites or benefit in practice.
+
+\section{Lessons learned}
+
+The patient is the independent unit even when slices determine the training workload. Separate checks of metadata and image content protected the partitions across runtimes. Contour agreement helped verify annotation decoding, while the native-size audit exposed a patient-specific resolution difference. Finally, the same reference mask served two roles, defining the crop and measuring overlap. That link makes the visible area essential to interpreting an attribution score.

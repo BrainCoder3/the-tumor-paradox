@@ -1,0 +1,27 @@
+\chapter{Software Engineering and Project Organization}
+
+\section{Repository responsibilities}
+
+The observed tree uses notbooks/ as its actual directory spelling. The project state and decisions carry project continuity in docs/. Phase analytics link interpretations to evidence and saved notebook outputs. The package is organized around verified data access, model and training logic, and evaluation contracts. Table 7.1 summarizes the roles. The directory map with notebook names appears in Appendix C.
+
+\referencecaption{Table}{7.1}{Responsibilities of the main repository components}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p28-038.pdf}
+\end{center}
+
+\referencecaption{Figure}{7.1}{Conceptual view of the approved development workflow. The campaign coordinates verified data access, engine and evaluation. Artifact publication and backup preserve recovery boundaries. The independent evaluation entry point uses the frozen registry.}
+
+\section{Validation boundaries and recoverable artifacts}
+
+Figure 7.1 shows the responsibility boundaries. The preprocessing pipeline binds a verified manifest snapshot, supplies native tensors and retains spatial metadata outside the classifier interface. Configuration fingerprints stop schema-valid but unauthorized drift. The engine checks sample coverage and computes ordered micro-batches. Evaluation rejects missing, extra or inconsistent predictive records against the accepted partition. The runner owns attempt identity and approved stage requests. It publishes verified epoch generations via a committed index and retains distinct last and selected weights. The checkpoint carries model, optimizer, scheduler, RNG and earlystopping state for compatible continuation. Snapshot receipts and content addressing distinguish a durable checkpoint from an incomplete backup.
+
+The dataset-free tests use synthetic examples for class mappings, coverage, grouping, losses, checkpoints, hashes, and failure paths. User-reported manual regressions grew from 48 Phase 4 tests to Phase 5 suites with 65 and 82 definitions and a confirmed Phase 6.2.6 CPU regression of 107 tests. Synthetic CUDA validation was recorded separately. These records support the behavior exercised in the recorded environments. They leave clinical validity, attribution and cross-version bitwise equivalence unresolved.
+
+\section{Development environment}
+
+Development used Ubuntu and VS Code, a Python 3.12.16 virtual environment managed with uv, and Jupyter via ipykernel. NumPy, Pandas, SciPy, h5py, scikit-learn, Matplotlib and Seaborn supported analysis and visualization. The local CPU PyTorch build was 2.15.0+cpu. The recorded Colab runtime used Python 3.13.16 and a different GPU PyTorch build. Appendix C separates authoring-day local versions from saved runtime evidence.
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p29-039.pdf}
+\end{center}

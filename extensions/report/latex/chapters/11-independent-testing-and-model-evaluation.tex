@@ -1,0 +1,88 @@
+\chapter{Independent Testing and Model Evaluation}
+
+\section{One independent test after model freeze}
+
+The independent test is a patient-disjoint holdout from the same Cheng release. Keeping its 47 patients and 619 slices outside development avoided using their results to choose the margin, checkpoint rule, fitting duration or model implementation. The independent entry point verifies the checkpoint archive and frozen weights, source and evaluation identities, the full dataset baseline, and exact test membership. The saved Phase 6 record reports evaluation of the four final models on Kaggle [17]. This document rechecked all reported accuracy and Macro F1 point estimates against the 16 saved count matrices covering both cohorts and both units. Reported paired intervals still depend on the archived joined predictions.
+
+For slice probabilities $p_{is,c}$, the patient estimate is
+\[\bar p_{i,c}=\frac{1}{n_i}\sum_{s=1}^{n_i}p_{is,c}.\]
+The class is the argmax in the fixed class order, with the first class resolving a tie. Each patient contributes one prediction to patient metrics, while slice scores give each eligible slice one vote. Given a class's true positives TP, false positives FP and false negatives FN, precision is $\mathrm{TP}/(\mathrm{TP}+\mathrm{FP})$, recall is $\mathrm{TP}/(\mathrm{TP}+\mathrm{FN})$, and $F_1=2\mathrm{TP}/(2\mathrm{TP}+\mathrm{FP}+\mathrm{FN})$. Accuracy is the fraction of all correct classifications, and Macro F1 averages the three class F1 values with equal class weight. The evaluation defines zero for an undefined class metric and reports class support. Slice cross-entropy is an additional probability-sensitive loss.
+
+\section{Overall results and class errors}
+
+Table 11.1 shows B1 leading the patient summary (46 correct patients, 97.66\% Macro F1) and A2 leading the slice summary (604 correct slices, 97.48\% Macro F1). At the patient level the total difference between B1 and each comparator was one correct patient. This provides limited precision for performance ranking. The same events look different across units because probability averaging can resolve some ambiguous slices and the slice metric weights frequently sampled patients more heavily.
+
+\referencecaption{Table}{11.1}{Independent test results for four frozen models}
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{Patient level, $n=47$} & \multicolumn{4}{c}{Slice level, $n=619$} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Model & Correct & Acc. & F1 & F1 interval & Correct & Acc. & F1 & Loss \\
+\midrule
+A1 & 45 & 95.74 & 96.19 & 90.44--100 & 603 & 97.42 & 97.33 & 0.1362 \\
+A2 & 45 & 95.74 & 96.19 & 90.44--100 & 604 & 97.58 & 97.48 & 0.1270 \\
+B1 & 46 & 97.87 & 97.66 & 93.07--100 & 566 & 91.44 & 90.59 & 0.2726 \\
+B2 & 45 & 95.74 & 95.68 & 88.79--100 & 579 & 93.54 & 93.00 & 0.2086 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{center}
+\footnotesize Accuracy, Macro F1, and the marginal 95\% patient Macro F1 intervals are in percent. Source: Phase 6 independent test record.
+\end{center}
+
+The patient matrices in Figure 11.1 show reciprocal meningioma and glioma errors for the two whole-frame models. Both ROI models recognized all 18 held-out glioma patients, while B1 mislabeled one meningioma as pituitary and B2 misclassified two of 17 meningiomas. All four models classified all 12 pituitary patients correctly. The slice results differ substantially (Figure 11.2). B1 got 153 of 188 pituitary slices correct (81.4\% recall) and A2 got all 188 correct. B1’s 35 pituitary slice errors went to meningioma (19) or glioma (16), while B2 reduced that count to 25. Glioma-to-meningioma was the largest whole-frame slice error pair (12 slices for each). The aggregate errors do not identify which patients contributed the hardest slices. Appendix B gives complete per-class classification metrics and the corresponding OOF error patterns.
+
+\begin{center}
+\includegraphics[width=437.33bp,height=.84\textheight,keepaspectratio]{assets/reference-p41-059.pdf}
+\end{center}
+
+\referencecaption{Figure}{11.1}{Independent patient confusion counts. Numbers are raw counts and color is the within-reference-class fraction. Men., Gli., Pit. denote meningioma, glioma and pituitary tumor. Source: Phase 6 Appendix A [17].}
+
+\begin{center}
+\includegraphics[width=437.33bp,height=.84\textheight,keepaspectratio]{assets/reference-p41-060.pdf}
+\end{center}
+
+\referencecaption{Figure}{11.2}{Independent slice confusion counts. Numbers are raw counts and color is the within-reference-class fraction. Source: Phase 6 Appendix A [17].}
+
+\section{Paired uncertainty and development-to-test comparison}
+
+Localization and pooling contrasts use paired bootstrap draws of the same patients for all models, sampled with replacement within true class. The fixed 5,000 replicates use seed 42 and give marginal 95\% percentile intervals conditional on the fitted models. Pairing preserves within-patient agreement and the observed class counts. Intervals do not account for variability from fitting on new splits or retraining on different seeds. There was no adjustment for multiple comparisons. Table 11.2 and Figure 11.3 show two positive development localization contrasts and much wider test uncertainty relative to the small measured effects. The zero-width A2 minus A1 patient interval describes the available identical paired scoring behavior. It cannot estimate disagreement under sampling of new patients outside this observed cohort.
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p41-061.pdf}
+\end{center}
+
+\referencecaption{Table}{11.2}{Paired patient Macro F1 contrasts in percentage points}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Contrast & Dev. & 95\% interval & Test & 95\% interval \\
+\midrule
+$B1-A1$ & +6.08 & [+1.71, +10.64] & +1.47 & [$-5.02$, +9.09] \\
+$B2-A2$ & +5.45 & [+0.70, +10.58] & $-0.50$ & [$-5.79$, +5.28] \\
+$A2-A1$ & $-1.04$ & [$-3.86$, +1.69] & 0.00 & [0.00, 0.00] \\
+$B2-B1$ & $-1.66$ & [$-4.12$, +0.51] & $-1.97$ & [$-9.05$, +5.02] \\
+$(B2-A2)-(B1-A1)$ & $-0.63$ & [$-4.31$, +3.13] & $-1.97$ & [$-9.05$, +5.02] \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{center}
+\footnotesize The first two contrasts are principal, the next two secondary, and the difference of localization contrasts descriptive. Source: Phase 6 paired bootstrap summaries.
+\end{center}
+\begin{center}
+\includegraphics[width=\linewidth,height=.84\textheight,keepaspectratio]{assets/original-figure-11-3.pdf}
+\end{center}
+
+\referencecaption{Figure}{11.3}{Paired patient Macro F1 contrasts and intervals. Points are observed differences and bars are the marginal 95\% bootstrap intervals. Circles mark localization contrasts. Source: Phase 6 paired results [17].}
+
+\begin{center}
+\includegraphics[width=436.67bp,height=.84\textheight,keepaspectratio]{assets/reference-p42-063.pdf}
+\end{center}
+
+\referencecaption{Figure}{11.4}{Development and independent Macro F1 by analysis unit. Development dots use pooled out-of-fold predictions. Test diamonds evaluate four new fits on the complete development partition. Source: Phase 6 results tables [17].}

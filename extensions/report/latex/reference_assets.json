@@ -1,0 +1,1195 @@
+{
+  "source": "final_report_extended.pdf",
+  "chapters": [
+    "chapters/01-general-introduction-and-problem-definition.tex",
+    "chapters/02-scientific-background-and-literature-review.tex",
+    "chapters/03-research-methodology-and-project-roadmap.tex",
+    "chapters/04-dataset-selection-and-exploratory-data-analysis.tex",
+    "chapters/05-dataset-validation-splitting-and-preprocessing.tex",
+    "chapters/06-deep-learning-architecture-and-experimental-design.tex",
+    "chapters/07-software-engineering-and-project-organization.tex",
+    "chapters/08-training-strategy-and-computational-infrastructure.tex",
+    "chapters/09-development-difficulties-errors-and-solutions.tex",
+    "chapters/10-training-results-and-experimental-analysis.tex",
+    "chapters/11-independent-testing-and-model-evaluation.tex",
+    "chapters/12-model-attribution-and-shortcut-learning-investigation.tex",
+    "chapters/13-scientific-discussion-and-interpretation.tex",
+    "chapters/14-limitations-and-lessons-learned.tex",
+    "chapters/15-general-conclusion.tex",
+    "chapters/16-bibliography.tex",
+    "chapters/17-experiment-ledger-and-runtime-checks.tex",
+    "chapters/18-detailed-classification-metrics.tex",
+    "chapters/19-validation-provenance-and-repository-map.tex",
+    "chapters/appendix-d.tex",
+    "chapters/appendix-e.tex"
+  ],
+  "editable_paragraphs": 115,
+  "original_captions": {
+    "table": 33,
+    "figure": 43
+  },
+  "preserved_visual_regions": [
+    {
+      "file": "assets/reference-p08-001.pdf",
+      "physical_page": 8,
+      "printed_page": "1",
+      "clip": [
+        66.0,
+        502.82175089518233,
+        529.3333333333333,
+        639.488417561849
+      ]
+    },
+    {
+      "file": "assets/reference-p09-002.pdf",
+      "physical_page": 9,
+      "printed_page": "2",
+      "clip": [
+        66.0,
+        412.01904703776046,
+        529.3333333333333,
+        616.6857137044271
+      ]
+    },
+    {
+      "file": "assets/reference-p10-003.pdf",
+      "physical_page": 10,
+      "printed_page": "3",
+      "clip": [
+        78.0,
+        69.0,
+        517.3333333333333,
+        201.66666666666666
+      ]
+    },
+    {
+      "file": "assets/reference-p10-004.pdf",
+      "physical_page": 10,
+      "printed_page": "3",
+      "clip": [
+        66.0,
+        432.2958414713542,
+        529.3333333333333,
+        718.2958414713542
+      ]
+    },
+    {
+      "file": "assets/reference-p11-005.pdf",
+      "physical_page": 11,
+      "printed_page": "4",
+      "clip": [
+        66.0,
+        90.37045186360676,
+        530.0,
+        387.03711853027346
+      ]
+    },
+    {
+      "file": "assets/reference-p12-006.pdf",
+      "physical_page": 12,
+      "printed_page": "5",
+      "clip": [
+        66.66666666666667,
+        192.8488352457682,
+        529.3333333333333,
+        262.8488352457682
+      ]
+    },
+    {
+      "file": "assets/reference-p12-007.pdf",
+      "physical_page": 12,
+      "printed_page": "5",
+      "clip": [
+        80.66666666666667,
+        381.6601806640625,
+        514.6666666666667,
+        417.6601806640625
+      ]
+    },
+    {
+      "file": "assets/reference-p13-008.pdf",
+      "physical_page": 13,
+      "printed_page": "6",
+      "clip": [
+        68.0,
+        209.17381693522134,
+        527.3333333333333,
+        742.5071502685547
+      ]
+    },
+    {
+      "file": "assets/reference-p14-009.pdf",
+      "physical_page": 14,
+      "printed_page": "7",
+      "clip": [
+        68.0,
+        69.0,
+        527.3333333333333,
+        173.0
+      ]
+    },
+    {
+      "file": "assets/reference-p15-010.pdf",
+      "physical_page": 15,
+      "printed_page": "8",
+      "clip": [
+        80.66666666666667,
+        320.04236246744796,
+        514.6666666666667,
+        424.7090291341146
+      ]
+    },
+    {
+      "file": "assets/reference-p16-011.pdf",
+      "physical_page": 16,
+      "printed_page": "9",
+      "clip": [
+        66.0,
+        176.99412434895834,
+        529.3333333333333,
+        326.99412434895834
+      ]
+    },
+    {
+      "file": "assets/reference-p16-012.pdf",
+      "physical_page": 16,
+      "printed_page": "9",
+      "clip": [
+        66.0,
+        515.630527750651,
+        529.3333333333333,
+        615.630527750651
+      ]
+    },
+    {
+      "file": "assets/reference-p17-013.pdf",
+      "physical_page": 17,
+      "printed_page": "10",
+      "clip": [
+        78.0,
+        72.33333333333333,
+        518.0,
+        196.33333333333334
+      ]
+    },
+    {
+      "file": "assets/reference-p17-014.pdf",
+      "physical_page": 17,
+      "printed_page": "10",
+      "clip": [
+        85.33333333333333,
+        254.99515177408853,
+        510.0,
+        383.6618184407552
+      ]
+    },
+    {
+      "file": "assets/reference-p18-015.pdf",
+      "physical_page": 18,
+      "printed_page": "11",
+      "clip": [
+        78.0,
+        149.6720469156901,
+        518.0,
+        284.3387135823568
+      ]
+    },
+    {
+      "file": "assets/reference-p18-016.pdf",
+      "physical_page": 18,
+      "printed_page": "11",
+      "clip": [
+        78.66666666666667,
+        348.8604166666667,
+        516.6666666666667,
+        510.86041666666665
+      ]
+    },
+    {
+      "file": "assets/reference-p19-017.pdf",
+      "physical_page": 19,
+      "printed_page": "12",
+      "clip": [
+        78.0,
+        70.33333333333333,
+        511.3333333333333,
+        282.33333333333337
+      ]
+    },
+    {
+      "file": "assets/reference-p19-018.pdf",
+      "physical_page": 19,
+      "printed_page": "12",
+      "clip": [
+        66.0,
+        487.33147583007815,
+        529.3333333333333,
+        577.9981424967448
+      ]
+    },
+    {
+      "file": "assets/reference-p20-019.pdf",
+      "physical_page": 20,
+      "printed_page": "13",
+      "clip": [
+        87.33333333333333,
+        72.33333333333333,
+        508.0,
+        337.6666666666667
+      ]
+    },
+    {
+      "file": "assets/reference-p20-020.pdf",
+      "physical_page": 20,
+      "printed_page": "13",
+      "clip": [
+        78.66666666666667,
+        383.32671508789065,
+        516.6666666666667,
+        555.9933817545573
+      ]
+    },
+    {
+      "file": "assets/reference-p21-021.pdf",
+      "physical_page": 21,
+      "printed_page": "14",
+      "clip": [
+        66.0,
+        176.99412434895834,
+        529.3333333333333,
+        662.9941243489583
+      ]
+    },
+    {
+      "file": "assets/reference-p21-022.pdf",
+      "physical_page": 21,
+      "printed_page": "14",
+      "clip": [
+        66.0,
+        720.9420003255209,
+        529.3333333333333,
+        776.2753336588542
+      ]
+    },
+    {
+      "file": "assets/reference-p22-023.pdf",
+      "physical_page": 22,
+      "printed_page": "15",
+      "clip": [
+        66.0,
+        314.96985270182296,
+        529.3333333333333,
+        424.96985270182296
+      ]
+    },
+    {
+      "file": "assets/reference-p22-024.pdf",
+      "physical_page": 22,
+      "printed_page": "15",
+      "clip": [
+        66.0,
+        608.5421590169271,
+        529.3333333333333,
+        776.5421590169271
+      ]
+    },
+    {
+      "file": "assets/reference-p23-025.pdf",
+      "physical_page": 23,
+      "printed_page": "16",
+      "clip": [
+        96.66666666666666,
+        71.66666666666667,
+        499.3333333333333,
+        235.66666666666666
+      ]
+    },
+    {
+      "file": "assets/reference-p23-026.pdf",
+      "physical_page": 23,
+      "printed_page": "16",
+      "clip": [
+        82.66666666666667,
+        299.5663696289063,
+        513.3333333333333,
+        441.5663696289063
+      ]
+    },
+    {
+      "file": "assets/reference-p24-027.pdf",
+      "physical_page": 24,
+      "printed_page": "17",
+      "clip": [
+        66.0,
+        72.33333333333333,
+        529.3333333333333,
+        218.33333333333334
+      ]
+    },
+    {
+      "file": "assets/reference-p24-028.pdf",
+      "physical_page": 24,
+      "printed_page": "17",
+      "clip": [
+        66.0,
+        272.9898620605469,
+        529.3333333333333,
+        382.9898620605469
+      ]
+    },
+    {
+      "file": "assets/reference-p24-029.pdf",
+      "physical_page": 24,
+      "printed_page": "17",
+      "clip": [
+        82.66666666666667,
+        579.9099365234375,
+        512.6666666666667,
+        710.5766031901042
+      ]
+    },
+    {
+      "file": "assets/reference-p25-030.pdf",
+      "physical_page": 25,
+      "printed_page": "18",
+      "clip": [
+        90.66666666666666,
+        72.33333333333333,
+        505.3333333333333,
+        219.0
+      ]
+    },
+    {
+      "file": "assets/reference-p25-031.pdf",
+      "physical_page": 25,
+      "printed_page": "18",
+      "clip": [
+        66.0,
+        340.40679321289065,
+        528.6666666666667,
+        367.07345987955733
+      ]
+    },
+    {
+      "file": "assets/reference-p26-032.pdf",
+      "physical_page": 26,
+      "printed_page": "19",
+      "clip": [
+        78.0,
+        294.94397379557296,
+        517.3333333333333,
+        497.61064046223964
+      ]
+    },
+    {
+      "file": "assets/reference-p26-033.pdf",
+      "physical_page": 26,
+      "printed_page": "19",
+      "clip": [
+        66.0,
+        564.8084147135417,
+        530.0,
+        646.8084147135417
+      ]
+    },
+    {
+      "file": "assets/reference-p26-034.pdf",
+      "physical_page": 26,
+      "printed_page": "19",
+      "clip": [
+        66.0,
+        685.3660319010417,
+        529.3333333333333,
+        768.0326985677084
+      ]
+    },
+    {
+      "file": "assets/reference-p27-035.pdf",
+      "physical_page": 27,
+      "printed_page": "20",
+      "clip": [
+        66.0,
+        125.14890696207682,
+        529.3333333333333,
+        331.8155736287435
+      ]
+    },
+    {
+      "file": "assets/reference-p27-036.pdf",
+      "physical_page": 27,
+      "printed_page": "20",
+      "clip": [
+        66.0,
+        370.4514607747396,
+        529.3333333333333,
+        479.78479410807296
+      ]
+    },
+    {
+      "file": "assets/reference-p27-037.pdf",
+      "physical_page": 27,
+      "printed_page": "20",
+      "clip": [
+        66.0,
+        609.6625,
+        528.6666666666667,
+        636.3291666666667
+      ]
+    },
+    {
+      "file": "assets/reference-p28-038.pdf",
+      "physical_page": 28,
+      "printed_page": "21",
+      "clip": [
+        66.0,
+        272.50574137369796,
+        529.3333333333333,
+        631.8390747070313
+      ]
+    },
+    {
+      "file": "assets/reference-p29-039.pdf",
+      "physical_page": 29,
+      "printed_page": "22",
+      "clip": [
+        66.0,
+        351.4313598632813,
+        529.3333333333333,
+        376.09802652994796
+      ]
+    },
+    {
+      "file": "assets/reference-p30-040.pdf",
+      "physical_page": 30,
+      "printed_page": "23",
+      "clip": [
+        66.0,
+        176.99412434895834,
+        529.3333333333333,
+        381.660791015625
+      ]
+    },
+    {
+      "file": "assets/reference-p30-041.pdf",
+      "physical_page": 30,
+      "printed_page": "23",
+      "clip": [
+        66.0,
+        717.8412516276042,
+        529.3333333333333,
+        773.8412516276042
+      ]
+    },
+    {
+      "file": "assets/reference-p31-042.pdf",
+      "physical_page": 31,
+      "printed_page": "24",
+      "clip": [
+        78.66666666666667,
+        307.4653971354167,
+        516.6666666666667,
+        415.4653971354167
+      ]
+    },
+    {
+      "file": "assets/reference-p32-043.pdf",
+      "physical_page": 32,
+      "printed_page": "25",
+      "clip": [
+        74.66666666666667,
+        69.0,
+        520.6666666666667,
+        121.0
+      ]
+    },
+    {
+      "file": "assets/reference-p32-044.pdf",
+      "physical_page": 32,
+      "printed_page": "25",
+      "clip": [
+        74.66666666666667,
+        176.0465891520182,
+        520.6666666666667,
+        215.37992248535156
+      ]
+    },
+    {
+      "file": "assets/reference-p33-045.pdf",
+      "physical_page": 33,
+      "printed_page": "26",
+      "clip": [
+        69.33333333333333,
+        576.6109456380209,
+        526.0,
+        741.9442789713542
+      ]
+    },
+    {
+      "file": "assets/reference-p34-046.pdf",
+      "physical_page": 34,
+      "printed_page": "27",
+      "clip": [
+        69.33333333333333,
+        71.66666666666667,
+        526.0,
+        725.0
+      ]
+    },
+    {
+      "file": "assets/reference-p35-047.pdf",
+      "physical_page": 35,
+      "printed_page": "28",
+      "clip": [
+        69.33333333333333,
+        71.66666666666667,
+        526.0,
+        455.0
+      ]
+    },
+    {
+      "file": "assets/reference-p35-048.pdf",
+      "physical_page": 35,
+      "printed_page": "28",
+      "clip": [
+        66.0,
+        552.6535888671875,
+        529.3333333333333,
+        598.6535888671875
+      ]
+    },
+    {
+      "file": "assets/reference-p36-049.pdf",
+      "physical_page": 36,
+      "printed_page": "29",
+      "clip": [
+        66.0,
+        259.5989115397135,
+        529.3333333333333,
+        442.9322448730469
+      ]
+    },
+    {
+      "file": "assets/reference-p36-050.pdf",
+      "physical_page": 36,
+      "printed_page": "29",
+      "clip": [
+        66.0,
+        600.1443929036459,
+        529.3333333333333,
+        722.1443929036459
+      ]
+    },
+    {
+      "file": "assets/reference-p37-051.pdf",
+      "physical_page": 37,
+      "printed_page": "30",
+      "clip": [
+        77.33333333333333,
+        71.0,
+        518.6666666666667,
+        321.0
+      ]
+    },
+    {
+      "file": "assets/reference-p37-052.pdf",
+      "physical_page": 37,
+      "printed_page": "30",
+      "clip": [
+        66.0,
+        531.6289103190104,
+        529.3333333333333,
+        656.9622436523438
+      ]
+    },
+    {
+      "file": "assets/reference-p38-053.pdf",
+      "physical_page": 38,
+      "printed_page": "31",
+      "clip": [
+        78.66666666666667,
+        73.66666666666667,
+        516.6666666666667,
+        246.33333333333334
+      ]
+    },
+    {
+      "file": "assets/reference-p38-054.pdf",
+      "physical_page": 38,
+      "printed_page": "31",
+      "clip": [
+        77.33333333333333,
+        345.1886637369792,
+        518.6666666666667,
+        715.1886637369792
+      ]
+    },
+    {
+      "file": "assets/reference-p39-055.pdf",
+      "physical_page": 39,
+      "printed_page": "32",
+      "clip": [
+        77.33333333333333,
+        71.66666666666667,
+        518.6666666666667,
+        328.3333333333333
+      ]
+    },
+    {
+      "file": "assets/reference-p39-056.pdf",
+      "physical_page": 39,
+      "printed_page": "32",
+      "clip": [
+        77.33333333333333,
+        508.7608988444011,
+        518.6666666666667,
+        666.0942321777344
+      ]
+    },
+    {
+      "file": "assets/reference-p40-057.pdf",
+      "physical_page": 40,
+      "printed_page": "33",
+      "clip": [
+        66.0,
+        287.6106404622396,
+        529.3333333333333,
+        398.94397379557296
+      ]
+    },
+    {
+      "file": "assets/reference-p40-058.pdf",
+      "physical_page": 40,
+      "printed_page": "33",
+      "clip": [
+        66.0,
+        546.3158610026042,
+        529.3333333333333,
+        672.3158610026042
+      ]
+    },
+    {
+      "file": "assets/reference-p41-059.pdf",
+      "physical_page": 41,
+      "printed_page": "34",
+      "clip": [
+        79.33333333333333,
+        109.69112294514973,
+        516.6666666666667,
+        241.02445627848306
+      ]
+    },
+    {
+      "file": "assets/reference-p41-060.pdf",
+      "physical_page": 41,
+      "printed_page": "34",
+      "clip": [
+        79.33333333333333,
+        288.5839477539063,
+        516.6666666666667,
+        439.2506144205729
+      ]
+    },
+    {
+      "file": "assets/reference-p41-061.pdf",
+      "physical_page": 41,
+      "printed_page": "34",
+      "clip": [
+        66.0,
+        648.6145060221354,
+        529.3333333333333,
+        745.2811726888021
+      ]
+    },
+    {
+      "file": "assets/reference-p42-062.pdf",
+      "physical_page": 42,
+      "printed_page": "35",
+      "clip": [
+        66.0,
+        90.67815806070963,
+        529.3333333333333,
+        391.34482472737625
+      ]
+    },
+    {
+      "file": "assets/reference-p42-063.pdf",
+      "physical_page": 42,
+      "printed_page": "35",
+      "clip": [
+        79.33333333333333,
+        454.92844034830733,
+        516.0,
+        621.595107014974
+      ]
+    },
+    {
+      "file": "assets/reference-p43-064.pdf",
+      "physical_page": 43,
+      "printed_page": "36",
+      "clip": [
+        66.0,
+        332.58604329427084,
+        529.3333333333333,
+        417.9193766276042
+      ]
+    },
+    {
+      "file": "assets/reference-p43-065.pdf",
+      "physical_page": 43,
+      "printed_page": "36",
+      "clip": [
+        66.0,
+        515.1642598470053,
+        529.3333333333333,
+        585.341845703125
+      ]
+    },
+    {
+      "file": "assets/reference-p43-066.pdf",
+      "physical_page": 43,
+      "printed_page": "36",
+      "clip": [
+        161.33333333333331,
+        597.6509643554688,
+        342.0,
+        607.6509643554688
+      ]
+    },
+    {
+      "file": "assets/reference-p44-067.pdf",
+      "physical_page": 44,
+      "printed_page": "37",
+      "clip": [
+        75.33333333333333,
+        102.48679250081379,
+        504.0,
+        295.8201258341471
+      ]
+    },
+    {
+      "file": "assets/reference-p44-068.pdf",
+      "physical_page": 44,
+      "printed_page": "37",
+      "clip": [
+        66.0,
+        458.5051920572917,
+        529.3333333333333,
+        544.5051920572917
+      ]
+    },
+    {
+      "file": "assets/reference-p44-069.pdf",
+      "physical_page": 44,
+      "printed_page": "37",
+      "clip": [
+        66.0,
+        582.4709716796875,
+        529.3333333333333,
+        638.4709716796875
+      ]
+    },
+    {
+      "file": "assets/reference-p45-070.pdf",
+      "physical_page": 45,
+      "printed_page": "38",
+      "clip": [
+        66.0,
+        144.39505411783853,
+        529.3333333333333,
+        249.0617207845052
+      ]
+    },
+    {
+      "file": "assets/reference-p45-071.pdf",
+      "physical_page": 45,
+      "printed_page": "38",
+      "clip": [
+        78.0,
+        315.4317159016927,
+        517.3333333333333,
+        667.4317159016928
+      ]
+    },
+    {
+      "file": "assets/reference-p45-072.pdf",
+      "physical_page": 45,
+      "printed_page": "38",
+      "clip": [
+        66.0,
+        735.4691813151042,
+        529.3333333333333,
+        775.4691813151042
+      ]
+    },
+    {
+      "file": "assets/reference-p46-073.pdf",
+      "physical_page": 46,
+      "printed_page": "39",
+      "clip": [
+        80.0,
+        156.23985697428384,
+        514.6666666666667,
+        504.90652364095047
+      ]
+    },
+    {
+      "file": "assets/reference-p47-074.pdf",
+      "physical_page": 47,
+      "printed_page": "40",
+      "clip": [
+        84.66666666666667,
+        70.33333333333333,
+        510.6666666666667,
+        411.6666666666667
+      ]
+    },
+    {
+      "file": "assets/reference-p48-075.pdf",
+      "physical_page": 48,
+      "printed_page": "41",
+      "clip": [
+        138.0,
+        97.03711853027343,
+        458.0,
+        423.7037851969401
+      ]
+    },
+    {
+      "file": "assets/reference-p48-076.pdf",
+      "physical_page": 48,
+      "printed_page": "41",
+      "clip": [
+        66.0,
+        607.9051350911459,
+        529.3333333333333,
+        745.2384684244792
+      ]
+    },
+    {
+      "file": "assets/reference-p49-077.pdf",
+      "physical_page": 49,
+      "printed_page": "42",
+      "clip": [
+        66.0,
+        199.39963175455728,
+        529.3333333333333,
+        590.0662984212239
+      ]
+    },
+    {
+      "file": "assets/reference-p50-078.pdf",
+      "physical_page": 50,
+      "printed_page": "43",
+      "clip": [
+        68.0,
+        175.12238464355468,
+        526.6666666666667,
+        345.78905131022134
+      ]
+    },
+    {
+      "file": "assets/reference-p50-079.pdf",
+      "physical_page": 50,
+      "printed_page": "43",
+      "clip": [
+        66.0,
+        404.0827270507813,
+        529.3333333333333,
+        486.74939371744796
+      ]
+    },
+    {
+      "file": "assets/reference-p50-080.pdf",
+      "physical_page": 50,
+      "printed_page": "43",
+      "clip": [
+        66.0,
+        537.8353922526042,
+        530.0,
+        765.8353922526042
+      ]
+    },
+    {
+      "file": "assets/reference-p51-081.pdf",
+      "physical_page": 51,
+      "printed_page": "44",
+      "clip": [
+        123.33333333333333,
+        396.65593872070315,
+        500.0,
+        399.32260538736983
+      ]
+    },
+    {
+      "file": "assets/reference-p52-082.pdf",
+      "physical_page": 52,
+      "printed_page": "45",
+      "clip": [
+        73.33333333333333,
+        90.81756998697917,
+        522.0,
+        653.4842366536459
+      ]
+    },
+    {
+      "file": "assets/reference-p53-083.pdf",
+      "physical_page": 53,
+      "printed_page": "46",
+      "clip": [
+        66.0,
+        121.56234385172526,
+        529.3333333333333,
+        437.56234385172525
+      ]
+    },
+    {
+      "file": "assets/reference-p57-084.pdf",
+      "physical_page": 57,
+      "printed_page": "50",
+      "clip": [
+        110.66666666666666,
+        252.53045043945312,
+        484.6666666666667,
+        347.1971171061198
+      ]
+    },
+    {
+      "file": "assets/reference-p57-085.pdf",
+      "physical_page": 57,
+      "printed_page": "50",
+      "clip": [
+        86.66666666666667,
+        380.6178731282552,
+        508.0,
+        493.2845397949219
+      ]
+    },
+    {
+      "file": "assets/reference-p57-086.pdf",
+      "physical_page": 57,
+      "printed_page": "50",
+      "clip": [
+        137.33333333333331,
+        526.2020304361979,
+        458.0,
+        620.8686971028646
+      ]
+    },
+    {
+      "file": "assets/reference-p58-087.pdf",
+      "physical_page": 58,
+      "printed_page": "51",
+      "clip": [
+        70.0,
+        90.81756998697917,
+        525.3333333333333,
+        396.1509033203125
+      ]
+    },
+    {
+      "file": "assets/reference-p58-088.pdf",
+      "physical_page": 58,
+      "printed_page": "51",
+      "clip": [
+        66.0,
+        505.0621988932292,
+        529.3333333333333,
+        612.3955322265625
+      ]
+    },
+    {
+      "file": "assets/reference-p59-089.pdf",
+      "physical_page": 59,
+      "printed_page": "52",
+      "clip": [
+        66.0,
+        219.88270975748696,
+        529.3333333333333,
+        369.88270975748696
+      ]
+    },
+    {
+      "file": "assets/reference-p59-090.pdf",
+      "physical_page": 59,
+      "printed_page": "52",
+      "clip": [
+        79.33333333333333,
+        469.58139444986983,
+        516.6666666666667,
+        601.5813944498698
+      ]
+    },
+    {
+      "file": "assets/reference-p60-091.pdf",
+      "physical_page": 60,
+      "printed_page": "53",
+      "clip": [
+        79.33333333333333,
+        73.0,
+        516.6666666666667,
+        204.33333333333334
+      ]
+    },
+    {
+      "file": "assets/reference-p60-092.pdf",
+      "physical_page": 60,
+      "printed_page": "53",
+      "clip": [
+        66.0,
+        287.2282246907552,
+        529.3333333333333,
+        436.5615580240885
+      ]
+    },
+    {
+      "file": "assets/reference-p61-093.pdf",
+      "physical_page": 61,
+      "printed_page": "54",
+      "clip": [
+        66.0,
+        270.4208414713542,
+        529.3333333333333,
+        369.7541748046875
+      ]
+    },
+    {
+      "file": "assets/reference-p61-094.pdf",
+      "physical_page": 61,
+      "printed_page": "54",
+      "clip": [
+        66.0,
+        402.9232828776042,
+        529.3333333333333,
+        528.9232828776042
+      ]
+    },
+    {
+      "file": "assets/reference-p62-095.pdf",
+      "physical_page": 62,
+      "printed_page": "55",
+      "clip": [
+        112.66666666666666,
+        73.66666666666667,
+        482.6666666666667,
+        447.0
+      ]
+    },
+    {
+      "file": "assets/reference-p62-096.pdf",
+      "physical_page": 62,
+      "printed_page": "55",
+      "clip": [
+        78.0,
+        493.97625122070315,
+        511.3333333333333,
+        720.6429178873698
+      ]
+    },
+    {
+      "file": "assets/reference-p63-097.pdf",
+      "physical_page": 63,
+      "printed_page": "56",
+      "clip": [
+        78.0,
+        70.33333333333333,
+        511.3333333333333,
+        282.33333333333337
+      ]
+    },
+    {
+      "file": "assets/reference-p63-098.pdf",
+      "physical_page": 63,
+      "printed_page": "56",
+      "clip": [
+        66.0,
+        393.5746500651042,
+        529.3333333333333,
+        612.2413167317709
+      ]
+    },
+    {
+      "file": "assets/reference-p64-099.pdf",
+      "physical_page": 64,
+      "printed_page": "57",
+      "clip": [
+        66.0,
+        90.67815806070963,
+        529.3333333333333,
+        350.6781580607096
+      ]
+    },
+    {
+      "file": "assets/reference-p65-100.pdf",
+      "physical_page": 65,
+      "printed_page": "58",
+      "clip": [
+        66.0,
+        149.38710428873696,
+        529.3333333333333,
+        379.38710428873696
+      ]
+    },
+    {
+      "file": "assets/reference-p65-101.pdf",
+      "physical_page": 65,
+      "printed_page": "58",
+      "clip": [
+        66.0,
+        412.7481119791667,
+        529.3333333333333,
+        498.0814453125
+      ]
+    },
+    {
+      "file": "assets/reference-p07-102.pdf",
+      "physical_page": 7,
+      "printed_page": "vi",
+      "clip": [
+        66.0,
+        132.33333333333334,
+        529.3333333333333,
+        569.6666666666667
+      ]
+    }
+  ],
+  "manual_transcriptions": {
+    "tables": [
+      "1.1",
+      "4.1",
+      "11.1",
+      "11.2",
+      "12.1"
+    ],
+    "equations": [
+      "2.2.1 convolution and group normalization",
+      "2.2.2 pooling and softmax",
+      "2.4 Grad-CAM",
+      "11.1 patient aggregation and classification metrics",
+      "12.1.1 attribution ratios"
+    ]
+  },
+  "additional_visual_regions": [
+    {
+      "file": "assets/original-figure-2-2.pdf",
+      "physical_page": 11,
+      "printed_page": "4",
+      "clip": [
+        66,
+        295,
+        530,
+        390
+      ]
+    },
+    {
+      "file": "assets/original-figure-11-3.pdf",
+      "physical_page": 42,
+      "printed_page": "35",
+      "clip": [
+        66,
+        217,
+        530,
+        393
+      ]
+    }
+  ]
+}

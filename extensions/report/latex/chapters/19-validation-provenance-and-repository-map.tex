@@ -1,0 +1,75 @@
+\chapter{Validation, Provenance, and Repository Map}
+
+\section{Additional dataset validation}
+
+Table C.1 presents observed validation assignments. Folds 2–5 each contain 13 meningioma, 14 glioma and 10 pituitary patients. Fold 1 includes one extra glioma patient. Table C.2 compares annotation agreement across tumor classes and summarizes the native-size exception. The smallframe group represents one patient. The size-based summary describes those slices and cannot isolate the effect of resolution.
+
+\referencecaption{Table}{C.1}{Accepted development fold composition}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p61-093.pdf}
+\end{center}
+
+\referencecaption{Table}{C.2}{Contour–mask validation by class and matrix size}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p61-094.pdf}
+\end{center}
+
+\section{Supplementary MRI examples}
+
+Figure C.1 shows the diagnostic from which the project chose the array and contour convention. Figure C.2 and Figure C.3 expand the set of examples alongside the meningioma example in Chapter 4. Compare the extent of local anatomy preserved by the rectangular crop with the silhouette retained by masking, and observe how appearance differs across the selected slices.
+
+\begin{center}
+\includegraphics[width=370.00bp,height=.84\textheight,keepaspectratio]{assets/reference-p62-095.pdf}
+\end{center}
+
+\referencecaption{Figure}{C.1}{Coordinate-convention diagnostic. The saved comparison uses one inspection slice under two array orders and two coordinate origins. Cyan marks the contour and red marks the mask. Source: Phase 3 notebook In[4].}
+
+\begin{center}
+\includegraphics[width=433.33bp,height=.84\textheight,keepaspectratio]{assets/reference-p62-096.pdf}
+\end{center}
+
+\referencecaption{Figure}{C.2}{Illustrative glioma input representations. The saved rectangular crop retains adjacent anatomy around this irregular lesion. Source: Cheng MRI [3], Phase 3 notebook In[11].}
+
+\begin{center}
+\includegraphics[width=433.33bp,height=.84\textheight,keepaspectratio]{assets/reference-p63-097.pdf}
+\end{center}
+
+\referencecaption{Figure}{C.3}{Illustrative pituitary tumor input representations. The MRI, annotation and alternative views illustrate the appearance of a selected pituitary tumor. Source: Cheng MRI [3], Phase 3 notebook In[11].}
+
+\section{Environment and repository map}
+
+\referencecaption{Table}{C.3}{Local and recorded remote execution environments}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p63-098.pdf}
+\end{center}
+
+Table C.4 presents the repository paths.
+
+\referencecaption{Table}{C.4}{Repository directory map}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p64-099.pdf}
+\end{center}
+
+\section{Artifact identities and scientific decisions}
+
+Table C.5 distinguishes locally verifiable manifest bytes from archival identities transcribed from the report. Digests identify artifacts without exposing private records or patient IDs.
+
+\referencecaption{Table}{C.5}{Key reproducibility and artifact identities}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p65-100.pdf}
+\end{center}
+
+\referencecaption{Table}{C.6}{Four frozen weight identities preserved in Phase 6 analytics}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p65-101.pdf}
+\end{center}
+
+The decisions underpinning reproduction cover the complete cohort and split files (DEC-003, DEC-013, DEC-014, DEC-020), preprocessing (DEC-015), the four model variants (DEC-006– 012), patient-based scoring (DEC-016–017), attribution and occlusion (DEC-018–019), training and checkpoint policies (DEC-021–030), and recovery (DEC-031–033).
+
+The campaign archive supplies epoch records. The four recovered files matched Table C.6. Phase 7 used PyTorch 2.15.0+cpu, FP32 and seed 42. The development files record class probabilities, attribution scores, mask translations and condition-specific predictions. We checked each translation against its development mask and foreground, reconstructed the patient predictions from slice probabilities and reproduced all 18 paired occlusion estimates and intervals. The original slice labels matched both Phase 7 runs. Independent Phase 6 paired predictions and detailed remote session settings remain unavailable.

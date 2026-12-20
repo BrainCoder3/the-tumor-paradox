@@ -4,6 +4,8 @@ The [extended reference report](final_report_extended.pdf) keeps the original co
 
 The earlier [standalone report](Beyond_the_Diagnosis.pdf) and its [editable source](REPORT.md) remain available. The previous standalone edition is preserved in [previous_edition](previous_edition/).
 
+The [complete LaTeX manuscript](latex/main.tex), [chapter sources and assets](latex/) and [compilation guide](latex/README.md) form a self-contained XeLaTeX project. The original chapter prose was recovered from the author's PDF, with key tables and equations transcribed and the remaining historical visual regions preserved as vector PDF assets. Appendices D and E and the revised abstract and conclusion use their editable sources directly. The [compiled LaTeX edition](LaTeX_Report.pdf) contains 103 pages because the source manuscript is reflowed. The verified 94-page PDF retains the original layout.
+
 To rebuild the merged version from the project root, compile `report/peer_extension.tex` twice with XeLaTeX into `.venv/report-build/`, then run `python report/merge_peer_report.py --original <path-to-original-final_report.pdf>`. This command verifies the original page content, index additions and retained outline before producing the merged report.
 
 | Work | Entry point | Saved evidence |

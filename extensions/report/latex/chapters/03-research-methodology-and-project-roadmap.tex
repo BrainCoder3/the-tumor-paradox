@@ -1,0 +1,19 @@
+\chapter{Research Methodology and Project Roadmap}
+
+\section{From proposal to controlled study}
+
+The initial roadmap ran from problem comprehension and scientific education through dataset selection, experimental design, architecture, training, explainability, and interpretation. The first proposal compared complete images with expert-guided tumor neighborhoods and treated an additional tumor-hidden classifier as optional. Annotation quality and variable geometry first had to be established. Patient isolation and consistent preprocessing were approved before training. Once native spatial dimensions and the shared custom backbone were adopted, two pooling policies became meaningful: global averaging and averaging at two spatial scales. Crossing the two factors separates a localization comparison at each pooling policy from a pooling comparison at each input representation. DEC-010 approved the four configurations, and DEC-012 formalized H6.
+
+\begin{center}
+\includegraphics[width=434.00bp,height=.84\textheight,keepaspectratio]{assets/reference-p15-010.pdf}
+\end{center}
+
+\referencecaption{Figure}{3.1}{Scientific roadmap. The dashed branch shows attribution and controlled occlusion on development patients. The lower path leads from the patient-disjoint classification results to their interpretation.}
+
+\section{Review gates and the role of the evidence}
+
+The project used staged reviews so that a methodological decision could be recorded with the evidence supporting it. Initial dataset selection was provisional. The contour audit established internal consistency, and formal Phase 4 closure accepted the complete cohort. The architecture review used synthetic CUDA checks and real development ROI geometry. Phase 6 made integration, shared ROI margin selection and final training duration separate gates. Each scientific stage had its own acceptable inputs, approved execution, and review record. Figure 3.1 shows the distinction between completed classification and the later model-reliance work.
+
+The team defined the research objectives, approved methodological decisions and reviewed the saved outputs. Source files, accepted manifests, and notebook outputs supply the primary evidence.
+
+Phase 7 reused the frozen-model loader, preprocessing and accepted patient assignments. All four models produced Grad-CAM maps on development images. A1 and A2 also underwent paired tumor and control masking on the same 186 patients. Chapter 12 reports both investigations. The 47-patient holdout supplied the independent visible-tumor comparison.

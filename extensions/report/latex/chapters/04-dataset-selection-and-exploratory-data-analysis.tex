@@ -1,0 +1,88 @@
+\chapter{Dataset Selection and Exploratory Data Analysis}
+
+\section{Why the Cheng release fit the question}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p16-011.pdf}
+\end{center}
+
+\section{File format, scope, and patient representation}
+
+The local release contained four groups of 766 MRI files and an auxiliary index. The inspected MATLAB 7.3 file decoded as HDF5 with a cjdata group. Its image was an int16 array, and label encoded the three study classes. PID was a MATLAB character array decoded as text to retain leading zeros. tumorBorder stored interleaved contour coordinates and tumorMask stored a matching binary array. In the saved audit, all 3,064 images were readable, with usable labels, IDs and matching nonempty binary masks. Fourteen structural flag categories had zero flagged files. No exact image-hash duplicate groups or conflicting labels within an ID were found. Hashing identical ordered image pixels tests exact duplication. Near-duplicates, inconsistent IDs across institutions and omitted acquisitions remain outside that audit.
+
+\referencecaption{Table}{4.1}{Class distribution at slice and patient level}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Class & Label & Slices & Patients & Slices/patient & Median \\
+\midrule
+Meningioma & 1 & 708 & 82 & 8.63 & 6.5 \\
+Glioma & 2 & 1,426 & 89 & 16.02 & 17 \\
+Pituitary tumor & 3 & 930 & 62 & 15.00 & 15 \\
+\midrule
+Total & & 3,064 & 233 & 13.15 & 13 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Table 4.1 and Figure 4.1 show how patient and slice counts differ. Glioma constituted 46.5\% of slices and 38.2\% of patients. The number of slices per patient ranged from 1 to 38 (median 13, IQR 7–18). Related slices share lesion morphology, anatomy and acquisition. The different denominators motivated patient-level aggregation, patient bootstrap sampling and joint control of class and slice balance. The slice loss still gives disproportionate training influence to patients who contribute more slices.
+
+\section{Intensity, lesion size and visual representations}
+
+Figure 4.2 shows selected examples with separately windowed contrast. For an intensity audit comparable across classes, the notebook sampled up to 256 pixels per slice and plotted raw values, with and without stored zeros (Figure 4.3). The median slice maximum was 2,950 and the highest recorded pixel was 12,728. The median slice mean was 479.451 raw units, and a median of 15.6\% of all slice pixels were zero. The raw distributions differed by class even after removing zeros. Patient and slice sampling, acquisition and anatomy offer competing explanations. These findings motivate foreground normalization and attention to background geometry.
+
+\begin{center}
+\includegraphics[width=440.00bp,height=.84\textheight,keepaspectratio]{assets/reference-p17-013.pdf}
+\end{center}
+
+\referencecaption{Figure}{4.1}{Class balance and slices per patient. The saved Phase 3 class count and patient histogram compare two grains of observation. Source: datasetexploration notebook In[7].}
+
+\begin{center}
+\includegraphics[width=424.67bp,height=.84\textheight,keepaspectratio]{assets/reference-p17-014.pdf}
+\end{center}
+
+\referencecaption{Figure}{4.2}{Examples of native whole MRI slices. One seeded example per class, from left to right meningioma, glioma and pituitary tumor. Display windows vary by slice. Source: Cheng MRI [3], Phase 3 notebook In[10].}
+
+\begin{center}
+\includegraphics[width=440.00bp,height=.84\textheight,keepaspectratio]{assets/reference-p18-015.pdf}
+\end{center}
+
+\referencecaption{Figure}{4.3}{Raw intensity in sampled pixels. The saved histograms include all sampled pixels and the subset with stored nonzero values. Patients with more slices contribute more samples. Source: Phase 3 notebook In[8].}
+
+\begin{center}
+\includegraphics[width=438.00bp,height=.84\textheight,keepaspectratio]{assets/reference-p18-016.pdf}
+\end{center}
+
+\referencecaption{Figure}{4.4}{Tumor mask area across slices. The right-skewed distributions report native pixel counts and percentage of the image frame. Source: Phase 3 notebook In[9].}
+
+The median annotated mask covered 3,365.5 pixels and 1.29\% of its native frame (Figure 4.4). The IQR was 1,706.5–6,058.5 pixels, with a range of 163–25,461. A crop can increase the lesion’s share of the network’s view without changing its sampling grid. Area here is 2D and expressed in pixels or frame fraction. Physical tumor size and volume require information unavailable from these summaries.
+
+The representative meningioma panel (Figure 4.5) illustrates the distinction between an annotation mask, a mask-only intensity representation, a rectangular crop, and an image with a filled tumor region. Its display crop expands the box by 12 pixels for illustration. The experimental crop instead uses a proportional margin. Additional examples for the other classes appear in Figure C.2 and Figure C.3. A visible hole in the hidden-tumor panel conveys lesion shape and location even after removing its original pixel intensities.
+
+\begin{center}
+\includegraphics[width=433.33bp,height=.84\textheight,keepaspectratio]{assets/reference-p19-017.pdf}
+\end{center}
+
+\referencecaption{Figure}{4.5}{Illustrative meningioma input representations. Whole image, expert annotation and alternative representations of the same lesion. The hidden panel is an EDA illustration. Source: Cheng MRI [3], Phase 3 notebook In[11].}
+
+\section{Patient-level features and potential confounding}
+
+A patient-level descriptive comparison first summarized features across each patient’s slices and then compared patients with equal weight. Median patient-median lesion area as a share of the image was 1.12\% for meningioma, 1.77\% for glioma and 0.61\% for pituitary tumor. Corresponding raw mean intensities were 378.55, 547.65 and 278.61. Outer-border zero fractions were 60.97\%, 62.23\% and 47.99\% (Figure 4.6). Pituitary centroids clustered near the central column and lower in the displayed frame, with median normalized column 0.489 and row 0.5278 (Figure 4.7). Frame coordinates are descriptive because orientation and physical registration are unavailable. The pattern may reflect anatomy, slice selection, acquisition and image framing. The observed associations identify candidate signals for later tests of a fitted model.
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p19-018.pdf}
+\end{center}
+
+\begin{center}
+\includegraphics[width=420.67bp,height=.84\textheight,keepaspectratio]{assets/reference-p20-019.pdf}
+\end{center}
+
+\referencecaption{Figure}{4.6}{Patient-level feature distributions. Boxes compare slice counts and patient medians of area, raw mean intensity and outer-boundary zeros across tumor classes. Source: Phase 3 notebook In[14].}
+
+\begin{center}
+\includegraphics[width=438.00bp,height=.84\textheight,keepaspectratio]{assets/reference-p20-020.pdf}
+\end{center}
+
+\referencecaption{Figure}{4.7}{Patient median tumor centroids. Normalized frame positions for 82 meningioma, 89 glioma and 62 pituitary tumor patients. The row axis increases downwards. Source: Phase 3 notebook In[14].}

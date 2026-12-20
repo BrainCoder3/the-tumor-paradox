@@ -1,0 +1,158 @@
+\chapter{Model Attribution and Shortcut-Learning Investigation}
+
+\section{Where did the classifiers assign positive attribution?}
+
+The four frozen classifiers produced 9,780 valid true-class Grad-CAM maps on 2,445 development slices from 186 patients. The whole-image models assigned less than 2\% of their positive attribution to the annotated tumor on average. The expert-guided models assigned approximately half (B1) or nearly two thirds (B2) to it. The field of view explains part of this difference. The tumor occupied an average of 1.42\% of the whole frame and 35.64\% of the crop, using equal patient weights.
+
+\referencecaption{Table}{12.1}{Development attribution on the four frozen classifiers. Each model covered all 186 patients. The final column counts patients whose mean enrichment exceeded one.}
+
+\begin{center}
+\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Model & Input & Inside (TAR) & Outside & Mean AE & AE $>1$ \\
+\midrule
+A1 & Whole MRI & 1.68\% & 98.32\% & 1.148 & 118/186 \\
+A2 & Whole MRI & 1.18\% & 98.82\% & 0.840 & 73/186 \\
+B1 & Expert ROI & 50.76\% & 49.24\% & 1.419 & 157/186 \\
+B2 & Expert ROI & 64.37\% & 35.63\% & 1.802 & 185/186 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Measurement and population}
+
+We used the epoch-15 models recovered in Chapter 9 and the same deterministic preprocessing as in the original evaluation. Each model had trained on these patients. The measurements describe the fitted models on familiar images. The independent classification scores in Chapter 11 concern a different group of 47 patients.
+
+In evaluation mode, we differentiated the true-class logit with respect to the last convolutional block's post-activation features. We resized the rectified Grad-CAM map to the native input dimensions and aligned each crop with its original MRI coordinates. For positive heatmap mass $H$, expert mask $M$ and visible input $\Omega$, we calculated
+\[
+\mathrm{TAR}=\frac{\sum_{x\in M\cap\Omega}H(x)}{\sum_{x\in\Omega}H(x)},
+\qquad \mathrm{AE}=\frac{\mathrm{TAR}}{|M\cap\Omega|/|\Omega|},
+\qquad \mathrm{TAR}_{\mathrm{outside}}=1-\mathrm{TAR}.
+\]
+
+We computed each ratio per slice, averaged within patients, then weighted patients equally. All four models had zero invalid maps and zero patients without a valid map. Outside attribution for B1 and B2 refers only to pixels within the crop. The model never observed the rest of the frame.
+
+An AE of one corresponds to uniform attribution across the available pixels. A1 exceeded that baseline on average despite its small inside share. A2 fell below it. B2 showed the strongest and most consistent concentration within the mask (Table 12.1). These quantities describe how a class score maps onto space. They cannot identify which pixels a classifier requires to retain its prediction.
+
+\section{Variation across patients and tumor classes}
+
+\begin{center}
+\includegraphics[width=428.67bp,height=.84\textheight,keepaspectratio]{assets/reference-p44-067.pdf}
+\end{center}
+
+\referencecaption{Figure}{12.1}{Patient distributions of attribution enrichment. Each point represents a development patient. The heavy segment spans the middle 50\% and the outlined dot marks the median. Vertical offsets separate overlapping points.}
+
+A2 had a median patient AE of 0.585, with half of its values between 0.063 and 1.477. Its mean of 0.840 combines markedly different responses. For meningioma, A2 assigned only 0.05\% of its positive mass to the lesion on average. For pituitary tumors, A2 concentrated more mass inside the annotation than a uniform map would predict. B1’s mean enrichment was close to one for glioma despite the use of an expert crop.
+
+\referencecaption{Table}{12.2}{Attribution by reference class. Each entry gives mean TAR as a percentage followed by mean AE. Patient counts are common to all models.}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p44-068.pdf}
+\end{center}
+
+\subsection{Paired differences in enrichment}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p44-069.pdf}
+\end{center}
+
+These exploratory percentile intervals use 5,000 bootstrap samples of patients within reference class, with the same draws across models and seed 42. They describe variation within this development cohort conditional on the fitted weights. The crop changes image context, annotation-based framing and feature-grid geometry even after area adjustment.
+
+\section{Correct predictions and spatial disagreement}
+
+\referencecaption{Table}{12.3}{True-class attribution by slice correctness. The patient counts refer to contributors in each stratum. A patient can contribute both correct and incorrect slices.}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p45-070.pdf}
+\end{center}
+
+Among correctly classified slices, A1 and A2 assigned 98.44\% and 98.93\% of their positive mass outside the tumor, respectively. The converse also occurred. B2 made four errors from three patients despite high mean true-class overlap in that small group. Such sparse errors provide little precision for comparing correctness strata.
+
+\begin{center}
+\includegraphics[width=439.33bp,height=.84\textheight,keepaspectratio]{assets/reference-p45-071.pdf}
+\end{center}
+
+\referencecaption{Figure}{12.2}{Correct meningioma predictions with divergent maps. All four models chose the reference label. A2 assigned 0.08\% of its true-class mass to the lesion and highlighted both lateral margins. B1 assigned 62.21\% inside the contour. B2 assigned 9.64\%, illustrating variation even among expert crops.}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p45-072.pdf}
+\end{center}
+
+\section{What the error cases reveal}
+
+The visual sample uses a fixed hash ranking of slice identifiers within each model, reference class and correctness group. The 23 populated groups yielded 12 distinct slices. B2 classified every development glioma slice correctly. The three examples reproduced here illustrate contrasting predictions and spatial patterns. The tables use the complete cohort.
+
+\begin{center}
+\includegraphics[width=434.67bp,height=.84\textheight,keepaspectratio]{assets/reference-p46-073.pdf}
+\end{center}
+
+\referencecaption{Figure}{12.3}{Meningioma misclassified by both regional models. B1 and B2 predicted glioma with probabilities of 96.2\% and 68.6\%, respectively. Their trueclass maps put 93.00\% and 99.31\% of positive mass inside the lesion. Both whole-image predictions were correct.}
+
+Figure 12.3 separates two questions that a single overlay can obscure. The third column asks where the network assigns positive evidence to the reference class, meningioma. The fourth asks where it assigns evidence to its chosen class. For B1 and B2, the two maps describe different logits. A tumor-centered reference map can therefore coexist with a larger competing score and a wrong prediction.
+
+A comparison with Figure 12.2 also illustrates a limitation of whole-frame Grad-CAM. A2 high-lights lateral image margins in both examples. The concentration is visible across the frame while the tumor accounts for little of the positive mass. A border response can arise from image structure or network boundary effects. These two examples cannot identify a specific shortcut or quantify its contribution to classification.
+
+\begin{center}
+\includegraphics[width=426.00bp,height=.84\textheight,keepaspectratio]{assets/reference-p47-074.pdf}
+\end{center}
+
+\referencecaption{Figure}{12.4}{Correct glioma predictions across the two input domains. The true-class TAR values were 4.46\%, 1.49\%, 20.98\% and 30.16\% from A1 to B2. The corresponding enrichment values were 1.26, 0.42, 0.83 and 1.20. B1 had a larger inside share than A1 but lower enrichment relative to the visible lesion area.}
+
+\section{Controlled occlusion of A1 and A2}
+
+We tested whether the frozen whole-image classifiers retained their predictions when the original intensities inside the expert annotation were hidden. Both models kept all 163 initially correct patient labels and the same 23 errors. These are in-sample results from the final fits on 186 development patients. The cross-validation scores in Chapter 10 used separate fold-specific fits. The 47 independent patients contributed only to the visible-tumor evaluation in Chapter 11.
+
+For each normalized MRI, we compared the original with two masked copies. In one, the annotated pixels were set to zero, the original foreground mean in normalized coordinates. In the other, we replaced an identically shaped region in non-tumor foreground with the same value. The nearest valid integer translation minimized squared displacement, with ties resolved by row and then column. We kept the original normalization in all three conditions.
+
+Every slice admitted an exact match. The analysis included 565 meningioma, 1,138 glioma and 742 pituitary tumor slices from 65, 71 and 50 patients, respectively. The six model–condition combinations therefore used identical inputs apart from the intended masking. We averaged probabilities across each patient’s slices before selecting the highest-scoring class. The original slice labels agreed with the Grad-CAM run for all 2,445 slices per model.
+
+\subsection{Matching coverage and observed performance}
+
+\begin{center}
+\includegraphics[width=320.00bp,height=.84\textheight,keepaspectratio]{assets/reference-p48-075.pdf}
+\end{center}
+
+\referencecaption{Figure}{12.5}{Original, tumor-masked and matched-control MRI slices. The saved development panel shows one hash-ranked example per class. In the upper two rows, the translated control extends into dark regions outside the brain. The matching rule uses nonzero raw intensity as foreground, so it can include non-brain pixels.}
+
+Median mask area was 3,380 pixels and median displacement was 55.6 pixels. Every control lay inside the defined foreground and outside the tumor. Of 10,906,197 targeted pixels per condition, 10,906,193 tumor pixels and all control pixels changed value. Four tumor pixels across two slices already had the replacement value.
+
+\referencecaption{Table}{12.4}{Development performance before and after masking. Accuracy, Macro F1 and mean patient probability assigned to the true class (¯py) are per-centages.}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p48-076.pdf}
+\end{center}
+
+\subsection{Which predictions changed?}
+
+The two classifiers made identical patient predictions in all three conditions. The shared confusion matrix in Table 12.5 accounts for every patient. Of 23 errors, 21 were gliomas classified as meningiomas. All 50 patients with pituitary tumors retained the correct label. The 100\% retention rate uses the 163 patients each model initially classified correctly. Accuracy uses all 186 patients.
+
+\referencecaption{Table}{12.5}{Patient confusion matrix for A1 and A2 under all three conditions. Entries are counts. The final three columns give class metrics in percent.}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p49-077.pdf}
+\end{center}
+
+\referencecaption{Figure}{12.6}{Slice confusion matrices for the paired masking experiment. Rows show the reference class and columns the predicted class. Cells give counts and percentages within each row. Men., Gli. and Pit. denote meningioma, glioma and pituitary tumor.}
+
+Tumor masking left every A1 slice label intact. A2 changed 12 labels. Six meningioma slices became errors and six glioma slices became correct, leaving 2,250 correct in total. The control changed one A1 label and 13 A2 labels. For A2, nine corrections outweighed four new errors. Averaging probabilities within patients absorbed these slice-level changes.
+
+\section{Paired statistical comparisons}
+
+For each patient, we subtracted the mean true-class probability under the second condition from that under the first. A negative tumor-minus-control value would indicate a greater probability loss under tumor masking. We resampled patients with replacement within each reference class, using identical draws across conditions. The 5,000 paired replicates used seed 42. Their 2.5th and 97.5th percentiles give marginal 95\% intervals without adjustment for multiple comparisons.
+
+\begin{center}
+\includegraphics[width=458.67bp,height=.84\textheight,keepaspectratio]{assets/reference-p50-078.pdf}
+\end{center}
+
+\referencecaption{Figure}{12.7}{Paired changes in mean patient true-class probability. Points show observed differences in percentage points. Bars show the paired 95\% bootstrap intervals. The vertical dashed line marks zero.}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p50-079.pdf}
+\end{center}
+
+\referencecaption{Table}{12.6}{Class-specific mean changes in patient true-class probability, in percentage points. These descriptive estimates show how opposing changes contribute to the overall mean.}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p50-080.pdf}
+\end{center}

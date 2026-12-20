@@ -1,0 +1,77 @@
+\chapter{Dataset Validation, Splitting, and Preprocessing}
+
+\section{Annotation consistency and cohort acceptance}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p21-021.pdf}
+\end{center}
+
+\referencecaption{Figure}{5.1}{Cohort contour–mask agreement. Overlap distributions from the saved validation run across all scored slices. The panels summarize results by class and native size. Source: Phase 4.1 notebook In[11].}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p21-022.pdf}
+\end{center}
+
+identity, class, and partition are entangled for this subgroup. Keeping native frames preserves this known difference and avoids adding interpolation or synthetic padding patterns. Shape compatibility and invariance to resolution require different evidence.
+
+\section{Patient-disjoint development and testing}
+
+The decision unit in the split was the decoded patient ID. Allocating individual slices independently could place neighboring views of one lesion in both learning and evaluation, even when pixel-identical duplication is absent. The accepted procedure assigned every patient’s slices together. It first split development and independent test, then allocated development patients among five folds. A mixed-integer program prioritized patient-class balance, then minimax slice-class deviation, then aggregate slice deviation, with a deterministic tie-break. The development/test scientific objectives reached proved optima. Development folds reached the patient-class optimum and stayed within one slice of each proportional class target. Time limits left the two slice objectives unproved. The tie-break discrepancy at the solver tolerance was recorded, with feasibility preserved under the scientific objective caps.
+
+\referencecaption{Table}{5.1}{Accepted development and independent test composition}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p22-023.pdf}
+\end{center}
+
+Table 5.1 gives the accepted composition, and Table C.1 gives per-fold counts. Each development patient appears in validation once and training four times. The assignment graphic (Figure 5.2) shows the four-fold training set in each iteration and the fixed holdout outside every iteration. The splitting notebook records 28 passed integrity checks. The authoritative patient\_splits.csv, slice\_splits.csv and split\_config.json fix identity, partition and fold. The immutable dataset\_integrity.json records exact manifest hashes and the MRI content baseline. The split metadata fingerprint describes inventory fields. The content fingerprint incorporates SHA- 256 digests of every original MATLAB file byte. Development verification checks live development bytes and accepted split metadata while keeping independent test MRI contents closed. Full-byte test verification belongs to authorized test evaluation.
+
+\section{Common normalization, crop geometry and augmentation}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p22-024.pdf}
+\end{center}
+
+\begin{center}
+\includegraphics[width=402.67bp,height=.84\textheight,keepaspectratio]{assets/reference-p23-025.pdf}
+\end{center}
+
+\referencecaption{Figure}{5.2}{Five patient-disjoint folds with a fixed holdout. The saved schematic marks each development fold’s training and validation roles. Source: splitting notebook In[11].}
+
+\begin{center}
+\includegraphics[width=430.67bp,height=.84\textheight,keepaspectratio]{assets/reference-p23-026.pdf}
+\end{center}
+
+\referencecaption{Figure}{5.3}{Raw and normalized development intensities. The saved sampledpixel histograms compare distribution shape before and after foreground Zscoring. Source: preprocessing notebook In[6].}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p24-027.pdf}
+\end{center}
+
+\referencecaption{Figure}{5.4}{Conceptual preprocessing pipeline based on DEC-015 and the validated data pipeline. Dashed routes bypass augmentation during validation and testing. Mask geometry is transformed with the MRI for ROI training.}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p24-028.pdf}
+\end{center}
+
+\section{Validation and operational implications}
+
+All 2,445 development slices passed foreground normalization and all 7,335 unaugmented crops retained 100\% of tumor pixels. Crop sides varied considerably (Figure 5.5). At 20\%, median ROI share of the whole image was 3.629\% and the median tumor share of the crop was 36.662\%. The count of ROIs with an axis shorter than 32 pixels was 48 at 20\%, 25 at 30\%, and 11 at 40\%. Pituitary crops were disproportionately small. In the nine-angle sweep, none of 22,005 slice– angle evaluations produced geometric clipping, an empty mask, or an area change flagged at 5\%. The test does not sample every possible angle; interpolation and zero-fill borders can still affect tissue appearance. The rotation audit appears in Figure 5.6. Pixel correspondence passed 81/81 sampled training pairs and 27/27 validation crops mapped exactly to native coordinates. These results supported common deterministic preprocessing and retention of the tested augmentation policy within the evaluated development conditions.
+
+\begin{center}
+\includegraphics[width=430.00bp,height=.84\textheight,keepaspectratio]{assets/reference-p24-029.pdf}
+\end{center}
+
+\referencecaption{Figure}{5.5}{Development ROI dimension distributions. Actual native crop geometry for all three margins. Small and variable sides motivated architecture feasibility checks. Source: preprocessing notebook In[9].}
+
+\begin{center}
+\includegraphics[width=414.67bp,height=.84\textheight,keepaspectratio]{assets/reference-p25-030.pdf}
+\end{center}
+
+\referencecaption{Figure}{5.6}{Development rotation safety diagnostics. Saved measurements from the discrete-angle audit. The interpolation and mask-retention checks address specific implementation risks. Source: preprocessing notebook In[15].}
+
+A six-slice warm-cache CPU profile gave a median 24.888 ms for an augmented ROI view. Separate load and normalization medians totaled 6.605 ms. The project kept caching disabled while awaiting training workload evidence. These profile values are component measurements from a small development sample, with no implication for end-to-end training throughput.
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p25-031.pdf}
+\end{center}
