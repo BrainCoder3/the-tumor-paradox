@@ -50,7 +50,7 @@ Table: Patient-level geometry and slice-selection prediction.
 | Expert mask geometry | 0.6031 | 22/47 | 0.4617 | [0.3332, 0.5914] |
 | Geometry and slice count | 0.7081 | 28/47 | 0.6014 | [0.4645, 0.7306] |
 
-![Pooled out-of-fold and held-out test macro F1 for the four patient-level baseline predictors.](runs/peer_protocol/baseline/baseline_comparison.png){width=84%}
+![Pooled out-of-fold and held-out test macro F1 for the four patient-level baseline predictors.](latex/assets/appendix-e-baseline_comparison.png){width=84%}
 
 The combined classifier gains 41.67 percentage points in patient macro F1 relative to the training-majority rule on the 47 recovered test patients (paired 95% interval +27.99 to +54.60). The intervals use 5,000 class-stratified patient bootstrap replicates with seed 42, following the uncertainty procedure of the source report. The majority score is constant under these class-stratified draws. The combined rule's individual development-fold F1 values are 0.6668, 0.7070, 0.6952, 0.7648 and 0.7016. These results establish class information in the measured annotation geometry and representative-slice counts within the recovered cohort. The geometry incorporates expert-localized anatomical information, and selected slice counts can encode acquisition or curation practices. Further controlled experiments are required to determine which of these associations influence a particular CNN.
 
@@ -76,7 +76,7 @@ Table: Ten complete native B1 fits on five patient-disjoint validation folds and
 | Pooled OOF | 186 | 0.8093 | 0.8771 |
 | Correct patients (OOF) | 186 | 151 | 164 |
 
-![The five native B1 validation scores for each seed, with the pooled patient-level score marked by a diamond.](runs/peer_protocol/figures/five_fold_results.png){width=85%}
+![The five native B1 validation scores for each seed, with the pooled patient-level score marked by a diamond.](latex/assets/appendix-e-five_fold_results.png){width=85%}
 
 Seed 42 produced a pooled out-of-fold macro F1 of 0.8093, and seed 43 produced 0.8771. The mean of the two pooled scores was 0.8432 and their sample standard deviation was 0.0479. Two seeds give a limited measure of training variability, and the same development patients appear in both repeats. The fold-level results make clear that a single short fit can give an optimistic or pessimistic impression. The common final duration is one epoch, determined by the fixed development budget, and the original reference seed 42 is retained for final fits.
 
@@ -102,7 +102,7 @@ Table: Independent internal test of the fully trainable MobileNet initialization
 | Random | 12/47 | 0.1356 | 188/619 | 0.1553 |
 | ImageNet | 30/47 | 0.6104 | 440/619 | 0.6740 |
 
-![Patient macro F1 on the 38-patient pilot validation fold and the 47-patient internal test.](runs/peer_protocol/figures/fully_trainable_transfer.png){width=84%}
+![Patient macro F1 on the 38-patient pilot validation fold and the 47-patient internal test.](latex/assets/appendix-e-fully_trainable_transfer.png){width=84%}
 
 The random model predicts pituitary tumor for every test patient after only one epoch. ImageNet initialization improves the test macro F1 by 47.48 percentage points. The pretrained model correctly classifies all 18 glioma patients, seven of 17 meningioma patients and five of 12 pituitary-tumor patients. The improvements are conditional on the one-epoch budget and the relatively small 128-pixel input of this transfer experiment. They justify investigating a longer fine-tuning schedule in a future development study.
 
@@ -132,7 +132,7 @@ Table: Classification on the recovered 47-patient, 619-slice test cohort.
 | B1 | 42/47 | 0.8746 | [0.7629, 0.9531] | 501/619 | 0.7757 |
 | B2 | 37/47 | 0.7093 | [0.5763, 0.8371] | 474/619 | 0.7105 |
 
-![Patient-level confusion matrices of the four frozen native models.](runs/peer_protocol/figures/final_confusion.png){width=98%}
+![Patient-level confusion matrices of the four frozen native models.](latex/assets/appendix-e-final_confusion.png){width=98%}
 
 With the limited training duration, A1 has the highest observed test macro F1. The class errors are instructive. Both crop models classify all 18 glioma patients correctly, yet B1 and B2 correctly identify just eight and three of the 12 pituitary patients, respectively. Both whole-image models correctly identify all 12 pituitary patients. The B1 versus A1 difference in patient macro F1 is −6.39 percentage points, with a paired 95% interval of [−19.31, +5.27] points. The B2 versus A2 difference is −18.36 points, with a paired interval of [−33.87, −3.30]. The intervals are derived from 5,000 class-stratified paired patient bootstrap draws and describe uncertainty conditional on these fitted models.
 
@@ -149,7 +149,7 @@ Table: B1 patient probability calibration before and after applying the developm
 | Test (47) | Original | 0.4518 | 0.2285 | 0.2036 | 0.6900 |
 | Test (47) | Calibrated | 0.3877 | 0.1940 | 0.1470 | 0.7466 |
 
-![Reliability plot for B1 on the recovered 47-patient test set, before and after fitting the temperature on development out-of-fold predictions. Marker size reflects bin sample size.](runs/peer_protocol/calibration/reliability.png){width=75%}
+![Reliability plot for B1 on the recovered 47-patient test set, before and after fitting the temperature on development out-of-fold predictions. Marker size reflects bin sample size.](latex/assets/appendix-e-reliability.png){width=75%}
 
 The calibrated probabilities show lower log loss, Brier score and estimated calibration error on the observed test patients. This is consistent with B1's relatively low original confidence under the short training budget. The five confidence bins contain relatively few held-out observations, and the temperature is estimated from a mixture of fold-specific models. A larger independent calibration evaluation would be needed before using confidence thresholds for clinical decisions.
 
@@ -161,7 +161,7 @@ For each protocol, the original, tumor-occluded and control-occluded predictions
 
 The A1 result illustrates the original question particularly clearly. Its patient macro F1 is 0.9385, yet the patient-weighted predicted-class Grad-CAM mass inside the tumor averages 1.16%, compared with an annotation area of 1.47%. Only 1.13% of the patient-weighted slice-level peak locations fall inside the tumor. In all three occlusion protocols, the original predicted class is retained for all 47 patients, including the 44 originally classified correctly. The local-intensity fill yields a positive paired probability reduction of 0.21 percentage points (95% interval +0.09 to +0.34); its magnitude is small. These complementary measurements support the conclusion that a strong classification score can coexist with a limited sensitivity to removal of the annotated lesion pixels in this particular setting. Surrounding anatomy, acquisition differences and other image features remain plausible sources of information.
 
-![A1 cases chosen by a fixed hash ordering within each true class and slice-correctness group. From left to right, the original image and tumor outline, true-class CAM, predicted-class CAM, tumor occlusion and a matched interior control with local-intensity fill.](runs/peer_protocol/explanations/examples-A1.png){width=86%}
+![A1 cases chosen by a fixed hash ordering within each true class and slice-correctness group. From left to right, the original image and tumor outline, true-class CAM, predicted-class CAM, tumor occlusion and a matched interior control with local-intensity fill.](latex/assets/appendix-e-examples-A1.png){width=86%}
 
 A2 shows the same retention of all 47 original patient predictions under each of the three perturbation protocols. Its predicted-class localization mass is even smaller, 0.58% of total positive mass. None of the three A2 comparisons shows evidence of a positive additional reduction in the tumor's annotated-class probability. Both whole-image models are therefore insensitive in terms of patient-class decisions to these particular tumor-replacement interventions. Some individual slice probabilities do change, and alternative lesions or removal methods may produce different results.
 
@@ -176,7 +176,7 @@ Table: Paired whole-image occlusion analysis. Probability differences are in per
 | A2 | Interior / zero | −0.11 | +0.07 | −0.18 [−0.34, −0.01] | 47/47 |
 | A2 | Interior / local | −0.05 | +0.07 | −0.12 [−0.24, +0.00] | 47/47 |
 
-![Additional reduction in the annotated-class probability compared with matched control occlusion, and retained original patient predictions for the six paired analyses.](runs/peer_protocol/explanations/occlusion-summary.png){width=98%}
+![Additional reduction in the annotated-class probability compared with matched control occlusion, and retained original patient predictions for the six paired analyses.](latex/assets/appendix-e-occlusion-summary.png){width=98%}
 
 Table: Grad-CAM localization of the four native models, with patient-weighted mass and predicted-class localization measures.
 
@@ -187,7 +187,7 @@ Table: Grad-CAM localization of the four native models, with patient-weighted ma
 | B1 | 58.34 | 58.38 | 36.29 | 1.61 | 85.47 | 614 / 619 |
 | B2 | 58.97 | 64.59 | 36.29 | 1.78 | 90.52 | 605 / 619 |
 
-![Patient-weighted Grad-CAM mass in the annotation for the true and predicted class, with the tumor area as the uniform-map reference.](runs/peer_protocol/explanations/gradcam-summary.png){width=88%}
+![Patient-weighted Grad-CAM mass in the annotation for the true and predicted class, with the tumor area as the uniform-map reference.](latex/assets/appendix-e-gradcam-summary.png){width=88%}
 
 The crop models show considerably more activation in the annotation, even after accounting for its larger fraction of the input image. Their mean predicted-class enrichment is 1.61 and 1.78, compared with 0.79 and 0.50 for the whole-image models. The B1 and B2 true-class maps have five and 14 invalid slices, respectively, excluded from the corresponding localization means. All four models have valid predicted-class maps on all 619 slices. The combined evidence shows that better apparent localization and better classification need not move together under a short training budget. It also demonstrates why examining only a few heatmaps without the reference-mask area and a controlled input intervention can be misleading.
 
@@ -197,7 +197,7 @@ The Cheng release contains three tumor diagnoses, but a verified public external
 
 The first 20 of 136 patients under the predeclared SHA-256 ordering of `external-v1:` followed by the patient identifier were selected before evaluating either model. This avoids choosing cases based on model predictions. Source files and the subset manifest are fingerprinted. The images were normalized using the original foreground z-score, and the MobileNet inputs were identically cropped with the expert 20% ROI and resized to 128 × 128. The comparison uses the frozen, fully trainable final MobileNet checkpoints from the reconstructed Cheng development cohort. The external images were used only for inference.
 
-![Four examples from the fixed external subset, with the tumor-gland annotation overlaid.](runs/peer_protocol/external/subset_examples.png){width=90%}
+![Four examples from the fixed external subset, with the tumor-gland annotation overlaid.](latex/assets/appendix-e-subset_examples.png){width=90%}
 
 Table: Pituitary-only sensitivity of the two frozen MobileNet classifiers on 20 external patients.
 
@@ -206,7 +206,7 @@ Table: Pituitary-only sensitivity of the two frozen MobileNet classifiers on 20 
 | Random | 20/20 | 100% | [83.9%, 100%] | 0.375 |
 | ImageNet | 17/20 | 85% | [64.0%, 94.8%] | 0.646 |
 
-![External pituitary-only sensitivity and Wilson confidence intervals for the two frozen MobileNet models.](runs/peer_protocol/external/transfer_sensitivity.png){width=88%}
+![External pituitary-only sensitivity and Wilson confidence intervals for the two frozen MobileNet models.](latex/assets/appendix-e-transfer_sensitivity.png){width=88%}
 
 The randomly initialized model assigned the pituitary class to every external case, with a mean pituitary probability of only 0.375. The pretrained model classified 17 cases as pituitary and the other three as glioma. A constant predictor of the single available class has perfect recall by construction. The patient-level probabilities and the original three-class test are needed to interpret discrimination. The external subset cannot estimate specificity or three-class macro F1. Differences in acquisition site, maximum-lesion slice selection, preview intensity rendering, field of view and the tumor-gland mask further limit generalization claims.
 
@@ -221,7 +221,7 @@ Table: External pituitary sensitivity of the native reference CNNs under the sho
 | B1 | 4/20 | 20% | [8.1%, 41.6%] | 0.253 |
 | B2 | 1/20 | 5% | [0.9%, 23.6%] | 0.172 |
 
-![Pituitary sensitivity and Wilson intervals of the four frozen native models on the fixed 20-patient external sample.](runs/peer_protocol/external/evaluation/sensitivity.png){width=86%}
+![Pituitary sensitivity and Wilson intervals of the four frozen native models on the fixed 20-patient external sample.](latex/assets/appendix-e-sensitivity.png){width=86%}
 
 On the recovered internal test, the whole-image models correctly identify all 12 pituitary patients. Their higher observed sensitivity on the external sample is consistent with this class-specific pattern. Conversely, B1 and B2 assign the external cases much lower mean pituitary probabilities and frequently predict glioma or meningioma. This small single-diagnosis sample raises questions about transfer of the crop models under a short training schedule. It does not separate the effects of training duration, anatomical coverage and differences in sampling or acquisition.
 

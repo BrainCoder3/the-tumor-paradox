@@ -1,66 +1,89 @@
-# Supplementary experiments for The Tumor Paradox
+# Supplementary experiments
 
-These experiments extend the original whole-image and tumor-ROI study through transfer learning, regularization, patient-level baselines, attribution and occlusion, and calibration. The original implementation remains available in this repository. The native-resolution extensions use the reference architecture at commit `d5f78fa23fb979fa6ba0c45da445d6675b79c539`.
+This folder contains my extension of the [original study](https://github.com/OUSSAMA-444444/the-tumor-paradox/tree/d5f78fa23fb979fa6ba0c45da445d6675b79c539). I started by training compact classifiers and studying their errors, then worked with the original four CNN configurations at native resolution to investigate what remains predictive after tumor pixels are obscured.
 
-The [final report](report/final_report_extended.pdf) contains the complete original study and Appendices D and E, including the experimental results, interpretation, difficulties and limitations. The [LaTeX manuscript](report/latex/main.tex) and [compilation guide](report/latex/README.md) provide the whole report as a self-contained XeLaTeX project. The [exploration notebook](mon_projet/01_explorer.ipynb) shows the initial data inspection. The [extended notebook](mon_projet/02_extended_experiments.ipynb) reads experiment outputs and displays results after they have been generated locally.
+[Appendix D: local experiments](report/PEER_EXTENSION.md) · [Appendix E: reconstructed protocol](report/PEER_PROTOCOL_EXTENSION.md) · [Complete report](report/final_report_extended.pdf)
 
-## Main results
+## Results at a glance
 
-The original and local experiments use different training schedules and, for Appendix D, different patient partitions. Their scores should be interpreted within each experiment.
-
-| Experiment | Evaluation | Patient Macro F1 |
+| Model or control | Cohort | Patient macro F1 |
 | --- | --- | ---: |
-| Original B1 native model | 47 patients, original training campaign | 97.66% |
-| Partially fine-tuned MobileNet ROI | 35-patient local holdout | 96.91% |
-| Compact ROI CNN without dropout | 35-patient local holdout | 84.82% |
-| Compact ROI CNN with 0.2 dropout | 35-patient local holdout | 69.34% |
-| New native A1, one epoch | Recovered 47-patient holdout | 93.85% |
-| New native B1, one epoch | Recovered 47-patient holdout | 87.46% |
-| Fully trainable ImageNet MobileNet, one epoch | Recovered 47-patient holdout | 61.04% |
+| Compact ROI CNN, no dropout | 35 patients (Appendix D) | 84.82% |
+| Compact ROI CNN, dropout 0.2 | Same 35 patients | 69.34% |
+| Partially fine-tuned ImageNet MobileNet, ROI | Same 35 patients | 96.91% |
+| Native A1, one epoch | 47 recovered patients (Appendix E) | 93.85% |
+| Native A2, one epoch | Same 47 patients | 89.29% |
+| Native B1, one epoch | Same 47 patients | 87.46% |
+| Native B2, one epoch | Same 47 patients | 70.93% |
+| Geometry and slice-count baseline | Same 47 patients | 60.14% |
 
-The original holdout was recovered exactly; the local development folds match the published aggregate counts and can differ in individual membership. The original checkpoints are unavailable. In the new native experiment, A1 retained all 47 patient decisions after tumor occlusion despite assigning only 1.16% of its predicted-class Grad-CAM mass inside the tumor. Dropout did not improve validation performance in our compact CNN and the simpler baseline was retained. The external sample contains only pituitary tumors, so it evaluates sensitivity for that class.
+I used two patient partitions to investigate different questions. The Appendix D scores belong to the initial local experiments. The Appendix E scores come from shorter training runs on the recovered original development/test membership. The original weights and individual historical development-fold assignments are unavailable. The new fold manifests match the published class and slice counts. Prior exploration in Appendix D included 43 of the 47 recovered test patients in its training or validation partition. The external preview evaluates pituitary sensitivity only. These differences matter when interpreting the scores.
 
-## Installation
+## Setup
 
-Run the following commands from `extensions/`.
+The experiments were run with Python 3.14, PyTorch 2.10 and TorchVision 0.25. Use Linux/WSL or Windows with compatible packages. For the native GPU study I used CUDA on an NVIDIA T500; the compact experiments can run on CPU.
+
+From this `extensions/` directory:
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate          # Linux / WSL
-# On Windows PowerShell, use .venv\Scripts\Activate.ps1 instead.
+source .venv/bin/activate                    # Linux / WSL
+# On Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
 ```
 
-For GPU training, use a PyTorch and TorchVision build compatible with the installed CUDA driver. The reported native experiments used CUDA on an NVIDIA T500. Install `jupyter` if you want to open the notebooks locally and `pyarrow` if you want to prepare the external Parquet sample.
+Install an appropriate CUDA wheel instead of the CPU wheels for GPU training. Install `jupyter` for the notebooks and `pyarrow` for external Parquet preparation. From the repository root, `python scripts/smoke_check.py` checks models, crops, evaluation and the saved split without downloading any MRI files.
 
-Several experiments use the original reference code with a verified Git revision. Set up the pinned checkout once:
+Clone the pinned companion implementation for the context and native-resolution experiments:
 
 ```bash
 git clone https://github.com/OUSSAMA-444444/the-tumor-paradox.git upstream_reference
 git -C upstream_reference checkout --detach d5f78fa23fb979fa6ba0c45da445d6675b79c539
 ```
 
-Download the four original MRI ZIP archives from the [Cheng Figshare release](https://figshare.com/articles/dataset/brain_tumor_dataset/1512427) and put them in `data/raw/`. The script accepts the original filenames. The dataset is distributed by Figshare under CC BY 4.0. The original source images and derived cache arrays are downloaded or generated locally.
+Place the four MRI archives from the [Cheng Figshare release](https://figshare.com/articles/dataset/brain_tumor_dataset/1512427) in `extensions/data/raw/` with their original names:
 
-## Compact CNN and exploratory extensions
+```text
+brainTumorDataPublic_1-766.zip
+brainTumorDataPublic_767-1532.zip
+brainTumorDataPublic_1533-2298.zip
+brainTumorDataPublic_2299-3064.zip
+```
+
+The release is distributed under CC BY 4.0. The native data adapter checks the inventory, shape, class, patient and content fingerprints against the [published local manifests](runs/peer_protocol/splits/). The images are read from their original archives. The preprocessed arrays remain local.
+
+## Appendix D: compact models and controls
+
+Run the following from `extensions/` in a fresh checkout with the data and dependencies above. Use the default outputs on the first run or choose fresh output paths and pass them consistently to subsequent scripts.
 
 ```bash
 python data.py
-python train.py
-python explain.py
-python regularization.py
-python context_ablation.py
-python shortcut_baseline.py
-python calibration.py
-python enhance_attribution.py
+python train.py --device cpu
+python explain.py --run runs/final --device cpu
 ```
 
-The original compact CNN is implemented in `train.py`; `data.py` checks the annotations and creates the patient-disjoint split. The scripts generate results in `runs/`. The augmentation and dropout configurations, train/validation selection criteria, and cohort differences are explained in the report.
+Download the official [MobileNetV3 Small ImageNet weights](https://download.pytorch.org/models/mobilenet_v3_small-047dcff4.pth) into `.venv/weights/mobilenet_v3_small-047dcff4.pth`. The transfer script verifies their SHA-256 digest. Then run the transfer experiment and the subsequent controls:
 
-## Native-resolution study and transfer learning
+```bash
+python transfer_learning.py --device cpu
+python regularization.py --device cpu
+python context_ablation.py
+python shortcut_baseline.py --reference-run runs/final
+python shortcut_baseline.py --development-cv-only
+python calibration.py
+python enhance_attribution.py --device cpu
+python verify_results.py
+python verify_enhancements.py
+```
 
-The frozen split files in `runs/peer_protocol/splits/` contain the released dataset's derived patient and slice assignments. They serve as inputs for reproducing the reported reconstructed split without rerunning the time-limited optimization. Alternatively, `peer_protocol_split.py` reconstructs a count-matched split from the prepared inventory.
+The default `runs/final` and `runs/transfer` checkpoints are prerequisites for the attribution extension. The compact model comparison, regularization, geometry controls, matched occlusion and calibration are described in [Appendix D](report/PEER_EXTENSION.md). The transfer controls use frozen early modules and a four-epoch budget; an ImageNet initialization comparison under this policy is different from unrestricted training from random initialization.
+
+## Appendix E: recovered partition and native models
+
+The `runs/peer_protocol/splits/` directory contains the versioned patient/slice manifests and content checks for the reconstructed study. On the first run, keep these files in place and generate the remaining outputs alongside them. A new output directory must contain a copy of the published `splits/` directory before running result verification.
+
+The following reproduces the short native-resolution schedule. Run `python data.py` first if the compact prepared dataset from Appendix D has not yet been generated, because the geometry baseline reads it. Change `--device cuda` to `--device cpu` if necessary, and expect longer training on CPU. Keep test data preparation and evaluation after development and final training.
 
 ```bash
 python peer_protocol_data.py --split development
@@ -68,27 +91,44 @@ python peer_protocol_train.py --stage development --models B1 --seeds 42 43 --ep
 python peer_protocol_train.py --stage final --models A1 A2 B1 B2 --seeds 42 43 --epochs 1 --device cuda --threads 2 --prefetch 0
 python peer_protocol_data.py --split test
 python peer_protocol_train.py --stage test --models A1 A2 B1 B2 --seeds 42 43 --epochs 1 --device cuda --threads 2 --prefetch 0
+python peer_protocol_baseline.py
 python peer_protocol_explain.py --device cuda --batch-size 4 --threads 2
 python peer_protocol_calibration.py
+```
+
+Copying a verified cache to the Linux filesystem under WSL reduced data-loading overhead in the recorded experiment. To repeat that arrangement, use `--dev-cache`, `--test-cache` or `--cache` as applicable. Keep the source and copied cache fingerprints consistent.
+
+The fully trainable transfer comparison uses the same official MobileNetV3 Small checkpoint as Appendix D. Run all three stages with the recorded one-epoch budget:
+
+```bash
+python peer_protocol_transfer.py --stage development --folds fold_1 --epochs 1 --size 128 --view roi --micro-batch 8 --effective-batch 16 --device cuda
+python peer_protocol_transfer.py --stage final --folds fold_1 --epochs 1 --size 128 --view roi --micro-batch 8 --effective-batch 16 --device cuda
+python peer_protocol_transfer.py --stage test --folds fold_1 --epochs 1 --size 128 --view roi --micro-batch 8 --effective-batch 16 --device cuda
 python peer_protocol_results.py
 ```
 
-Set `--device cpu` when CUDA is unavailable. Under WSL, copying the checked development and test caches to the Linux filesystem can substantially reduce data-loading time. Pass the cache folder explicitly using `--dev-cache`, `--test-cache`, or `--cache` as applicable.
+### External pituitary preview
 
-The official pretrained MobileNetV3 Small weights are available from [TorchVision](https://download.pytorch.org/models/mobilenet_v3_small-047dcff4.pth). Store the file at `.venv/weights/mobilenet_v3_small-047dcff4.pth` for both transfer experiments. The scripts verify the weight digest. The native-study transfer run uses `peer_protocol_transfer.py` with `--stage development`, `--stage final`, then `--stage test`, each with `--folds fold_1 --epochs 1 --size 128 --view roi --micro-batch 8 --effective-batch 16`.
+The external experiment uses a fixed public 2D MRI preview rather than the complete UK volume archive. The [data source and fixed revision](peer_protocol_external.py) are recorded with the expected size and SHA-256. Download the pinned Parquet file from the [MedOtter dataset preview](https://huggingface.co/datasets/MedOtter/Pituitary_tumor/resolve/a1c133e54ebed240b0b0ea45f6d165689294bb5b/preview/train-00000-of-00001.parquet) as `runs/peer_protocol/external/source_preview.parquet`, then run:
 
-The external data source and fixed 20-patient selection are documented in `peer_protocol_external.py` and Appendix E. This experiment requires preparing the external archive with that script before running `--stage evaluate` or `peer_protocol_external_transfer.py`.
+```bash
+python -m pip install pyarrow
+python peer_protocol_external.py --stage prepare
+python peer_protocol_external.py --stage evaluate --device cuda
+python peer_protocol_external_transfer.py --threads 2
+```
 
-## Code and report files
+These 20 external patients all have pituitary tumors. The reported correct fraction estimates sensitivity for that class, and its uncertainty is given by a Wilson interval. See [Appendix E](report/PEER_PROTOCOL_EXTENSION.md) for the cohort selection, protocol and limitations.
 
-| Component | Location |
+## Code and evidence
+
+| Area | Entry points |
 | --- | --- |
-| Data inspection and preparation | `mon_projet/`, `data.py`, `peer_protocol_data.py` |
-| CNN training and transfer learning | `train.py`, `transfer_learning.py`, `peer_protocol_train.py`, `peer_protocol_transfer.py` |
-| Regularization and simple predictive controls | `regularization.py`, `shortcut_baseline.py`, `peer_protocol_baseline.py` |
-| Attribution and perturbation | `explain.py`, `enhance_attribution.py`, `context_ablation.py`, `peer_protocol_explain.py` |
-| Calibration and external evaluation | `calibration.py`, `peer_protocol_calibration.py`, `peer_protocol_external*.py` |
-| Result verification | `verify_results.py`, `verify_enhancements.py`, `peer_protocol_results.py` |
-| Report PDF and editable sources | `report/` |
+| Exploration | [Exploratory notebook](mon_projet/01_explorer.ipynb), [extended notebook](mon_projet/02_extended_experiments.ipynb) |
+| Data preparation | [Compact data](data.py), [native data](peer_protocol_data.py), [split reconstruction](peer_protocol_split.py) |
+| Training | [Compact CNN](train.py), [transfer](transfer_learning.py), [native CNNs](peer_protocol_train.py), [native transfer](peer_protocol_transfer.py) |
+| Model inspection | [Context ablation](context_ablation.py), [geometry baseline](shortcut_baseline.py), [native geometry baseline](peer_protocol_baseline.py) |
+| Explanation and confidence | [Attribution](enhance_attribution.py), [native attribution](peer_protocol_explain.py), [native calibration](peer_protocol_calibration.py) |
+| Published results | [Appendix D](report/PEER_EXTENSION.md), [Appendix E](report/PEER_PROTOCOL_EXTENSION.md), [full report](report/final_report_extended.pdf) |
 
-Model weights, patient-level prediction exports, raw data and large generated caches are kept in the local experimental workspace. The published report gives the recorded numerical results. To run the verification scripts or reproduce the figures, execute the corresponding training and evaluation stages to generate the required artifacts first. Training time and hardware can affect reproduced results, and the CUDA pooling operation is not bitwise deterministic.
+The versioned report contains the recorded numerical results and plots. Model checkpoints, prediction exports, caches and runtime logs are generated in the local `runs/` and `data/` directories. Commands above can reproduce the procedure after installing its prerequisites. They do not guarantee identical training outputs, especially across hardware and CUDA builds.

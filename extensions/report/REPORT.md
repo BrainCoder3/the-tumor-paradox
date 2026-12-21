@@ -276,7 +276,7 @@ Matching array dimensions alone could still conceal an axis error. In the script
 
 The first five `.mat` files shared patient identifier `100360`. That observation explained why shuffling files before splitting them would be risky. The inventory assigned each patient to one stratified split, then assigned every slice from that patient to the same split. The three pairwise patient intersections were empty, and the assignments covered all 233 patients. The training group contained 2,150 slices from 163 patients. The validation and test groups each contained 35 patients, with 494 and 420 slices respectively. The scripted preparation also checked for exact pixel duplicates between partitions. These checks addressed two distinct sources of leakage, repeated patients and duplicated images.
 
-![Saved English-language notebook output showing the patient set intersections and complete coverage check.](../mon_projet/captures/english/13-verify-patient-split.png){width=100%}
+![Saved English-language notebook output showing the patient set intersections and complete coverage check.](figures/patient_split_check.png){width=100%}
 
 Preparing a training example exposed an interface error. The notebook's `read_slice` function returned a dictionary. Calling `.astype()` on that dictionary raised an `AttributeError`. The corrected code converted `sample["image"]` to `float32`, normalized the full slice, then used `sample["mask"]` to crop the normalized image. For `1.mat`, observed intensities changed from 0–3,366 to 0–1. The notebook resized each view to 224 × 224 and added a grayscale channel. A real batch confirmed shape `[8, 1, 224, 224]` and `torch.float32` for both views, and shape `[8]` and `torch.int64` for the targets. Returning both views and their target together kept them paired when the data loader shuffled examples.
 
@@ -350,13 +350,13 @@ The four reference-architecture fits completed five epochs each. The global-aver
 | A2, spatial pyramid | Visible | 5 | 0.872 | 0.092 |
 | A2, spatial pyramid | Tumor-hidden | 2 | 0.839 | 0.110 |
 
-![Validation curves for the four visible and tumor-hidden reference CNN fits.](figures/context_validation.png){width=100%}
+![Validation curves for the four visible and tumor-hidden reference CNN fits.](latex/assets/appendix-d-context_validation.png){width=100%}
 
 ### Regularization results on validation
 
 The eight matched compact-CNN fits completed 64 epochs. The whole-image baseline reached the best validation macro F1 of 0.818. The dropout-only model reached 0.814, while the largest observed validation loss decreased from 2.334 to 0.914. In this run the lower loss peak did not improve the best validation class score. The other two whole-image policies achieved 0.696 and 0.708. On crops, the baseline reached 0.941. The combined policy reached 0.940, and the dropout-only and augmentation-only policies reached 0.891 and 0.841. We selected the policy with the highest validation F1 for each view. This selected the baseline in both cases.
 
-![Validation macro F1 by epoch for the four compact CNN regularization policies in each image representation. Larger markers indicate the selected checkpoints.](figures/regularization_validation.png){width=100%}
+![Validation macro F1 by epoch for the four compact CNN regularization policies in each image representation. Larger markers indicate the selected checkpoints.](latex/assets/appendix-d-regularization_validation.png){width=100%}
 
 These curves were particularly instructive because we originally expected that adding more training variation would be helpful for a small dataset. The results depended strongly on the view and the chosen training budget. A difference below one thousandth in validation macro F1 between the crop baseline and combined policy also makes the apparent ordering sensitive to a small number of patient decisions. Repeating the comparison over more training seeds would give a better estimate of that variation.
 
@@ -455,7 +455,7 @@ Four prediction rules are compared using the local patient manifest. The majorit
 
 The combined feature rule exceeds the majority rule by 42.25 macro-F1 percentage points (paired 95% interval +26.61 to +56.44). The intervals use 2,000 class-stratified paired patient bootstrap draws with fixed trained predictors. The majority rule's interval is degenerate because every resample preserves test class totals. These are marginal intervals. The analysis involves several exploratory comparisons.
 
-![Validation and test macro F1 of the four patient-level baseline predictors.](figures/geometric_baselines.png){width=100%}
+![Validation and test macro F1 of the four patient-level baseline predictors.](latex/assets/appendix-d-geometric_baselines.png){width=100%}
 
 Probability-sensitive measures offer a complementary comparison on the same patients. The combined feature rule has a multiclass Brier score of 0.4944 and negative log-likelihood of 0.7488. The archived full-slice and crop CNN results yield Brier scores of 0.2159 and 0.1983, and negative log-likelihood of 0.3990 and 0.3570, respectively. The multiclass Brier score is the mean squared probability error summed over classes. These scores summarize probability accuracy under the local test distribution. The following analysis assesses recalibration separately.
 
@@ -487,7 +487,7 @@ For the two original compact CNN checkpoints, we also tested a patient-level ada
 
 The crop checkpoint had correctly classified all 35 validation patients. Minimizing validation NLL reached the lower temperature boundary and sharpened confidence substantially. On test, its average confidence increased from 0.767 to 0.983 and 34 of the 35 patients entered the highest confidence bin. The NLL doubled, while the Brier and ECE estimates decreased. These metrics respond differently to probability errors, and the small test sample makes the calibration curve uncertain. The whole-image model's three probability metrics worsened slightly. The accuracy and macro F1 of both models stayed fixed because their predicted classes were preserved. Our validation cohort was also used for checkpoint selection. These observations favor caution about interpreting the output probabilities as reliable confidence, especially when validation is small.
 
-![Fixed-bin reliability plots for the two original compact CNNs before and after temperature scaling fitted on validation.](../runs/enhancements/calibration/reliability.png){width=100%}
+![Fixed-bin reliability plots for the two original compact CNNs before and after temperature scaling fitted on validation.](latex/assets/appendix-d-reliability.png){width=100%}
 
 ## Chapter 12. Model Attribution and Shortcut-Learning Investigation
 
@@ -546,7 +546,7 @@ The original attribution study focused on the compact whole-image CNN. The exten
 
 In the compact CNN, every original patient label persisted under both tumor replacement values, even though some slice probabilities changed. This included the four originally incorrect patient labels. The MobileNet's patient classification was more sensitive to the perturbation in the observed set. Under zero tumor replacement it retained 25 of the 29 originally correct patient decisions. When the lesion was replaced by the positive-pixel mean, 26 of the 29 originally correct decisions persisted. The mean fill and control comparisons indicate that conclusions about reliance also depend on the replacement operation.
 
-![Patient prediction retention for both whole-image checkpoints under the two replacement values and their matched controls.](../runs/enhancements/attribution/occlusion_patient_retention.png){width=100%}
+![Patient prediction retention for both whole-image checkpoints under the two replacement values and their matched controls.](latex/assets/appendix-d-occlusion_patient_retention.png){width=100%}
 
 **Table.** Patient-weighted loss of annotated-class probability, tumor occlusion minus the ensemble of matched controls.
 
@@ -559,13 +559,13 @@ In the compact CNN, every original patient label persisted under both tumor repl
 
 The compact model's mean probability drop was larger inside the lesion than under the matched controls for both fills, with the reported intervals above zero. All patient labels nevertheless persisted. The ImageNet estimates were positive with wide intervals that included zero. Its predicted-class Grad-CAM had a 4 × 4 native grid, with all maxima outside the annotated lesion in 321 of its 350 correctly classified slices. Across all patients the average positive attribution fraction inside the tumor was 2.62%, compared with a 1.44% mean tumor area. The corresponding average control mass was 1.53%. This coarse spatial resolution and the small lesion fractions limit what can be inferred from the maximum alone.
 
-![Paired probability drop under tumor masking relative to the average of translated control masks, with patient bootstrap intervals shown for both models and replacement values.](../runs/enhancements/attribution/occlusion_paired_differences.png){width=100%}
+![Paired probability drop under tumor masking relative to the average of translated control masks, with patient bootstrap intervals shown for both models and replacement values.](latex/assets/appendix-d-occlusion_paired_differences.png){width=100%}
 
 ### Choosing the target class for Grad-CAM
 
 On correctly classified slices, the class predicted by a model and the annotated class coincide. On mistakes, choosing one of those scores changes the gradients and possibly the resulting attribution. We recomputed the annotated-class Grad-CAM for the incorrectly classified slices and compared only pairs of maps with positive mass. For the compact model, the same 65 incorrect slices from 14 patients gave a predicted-class mean mass of 0.84% in the tumor and an annotated-class mean mass of 1.90%. The paired increase was 1.06 percentage points, with a 95% interval from +0.36 to +1.86. For MobileNet, 61 slices from 16 patients could be compared with positive mass in both maps. The corresponding means were 2.43% and 2.73%, producing a paired change of +0.31 points with interval [−0.71, +1.36]. Nine additional incorrect MobileNet slices had zero positive mass for the annotated-class target, and those were excluded from this paired map comparison.
 
-![Tumor attribution mass on incorrectly classified slices, comparing Grad-CAM targets for the predicted and annotated class. Only jointly valid maps enter the paired estimates.](../runs/enhancements/attribution/cam_target_comparison.png){width=100%}
+![Tumor attribution mass on incorrectly classified slices, comparing Grad-CAM targets for the predicted and annotated class. Only jointly valid maps enter the paired estimates.](latex/assets/appendix-d-cam_target_comparison.png){width=100%}
 
 The original compact-model occlusion result also varies by tumor class. Meningioma patients had an average paired tumor-minus-control decrease of +1.73 percentage points, glioma patients +1.52 points and pituitary tumor patients +0.63 points. Their 95% intervals were [+0.34, +3.44], [−0.60, +3.99] and [+0.19, +1.11] respectively. The class subgroups are small, with 13, 13 and 9 patients. Together with the differing map results, this warns against treating a single heatmap or an overall mean as a description of all classes.
 

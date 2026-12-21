@@ -1,58 +1,92 @@
 # The Tumor Paradox
 
-The original study is preserved in this repository. The supplementary experiments, cleaned Python scripts, notebooks, and final extended report are available in the [extensions guide](extensions/README.md). [Read the complete 94-page report](extensions/report/final_report_extended.pdf), open the [complete LaTeX source](extensions/report/latex/README.md), or view the [compiled LaTeX edition](extensions/report/LaTeX_Report.pdf).
+Can a brain tumor classifier be accurate while paying very little attention to the tumor itself?
 
-**Can AI be right without looking at the tumor?**
+I wanted to understand what happens when a model gets the classification right for reasons we haven't measured. I took the [original study by Oussama](https://github.com/OUSSAMA-444444/the-tumor-paradox) as a starting point and extended its experiments to examine attribution, shortcut learning, transfer learning, calibration, and robustness under controlled changes to the MRI.
 
-A brain MRI classifier can predict the correct tumor type for several reasons. It might recognize the tumor’s texture, use its anatomical location, or pick up a pattern specific to the dataset. This study asks how much each prediction depends on the visible tumor.
+The original implementation is preserved in this repository. My experimental work is in [`extensions/`](extensions/), with the methods, results and limitations documented in Appendices D and E of the report.
 
-[Study design](#study-design) · [Classification results](#classification-results) · [Attribution and occlusion](#attribution-and-occlusion) · [Repository guide](#repository-guide)
+[Read the complete report (94 pages)](extensions/report/final_report_extended.pdf) · [My experiments and how to run them](extensions/README.md) · [LaTeX source](extensions/report/latex/README.md)
 
-![Three contrast-enhanced MRI slices showing meningioma, glioma, and pituitary tumor from left to right.](assets/mri-examples.png)
+## What I found
 
-*From left to right, meningioma, glioma, and pituitary tumor. Each slice uses its own contrast window. [View the exploration notebook](notbooks/01_dataset_exploration.ipynb).*
+The result that surprised me most came from the one-epoch A1 experiment. The model classified 44 of 47 patients correctly, with a patient-level macro F1 of **93.85%**. Its predicted-class Grad-CAM maps placed just **1.16%** of their positive mass inside the expert tumor annotations, compared with an average tumor area of 1.47%. Under each of three matched tumor-occlusion protocols, all 47 original patient predictions were retained, including the 44 correct ones.
 
-## Study design
+These observations raise a question about what information the classifier uses. The surrounding anatomy, acquisition differences and other features may all contribute. The evidence shows limited sensitivity to these particular interventions, while the role of specific shortcuts and residual tumor information remains open.
 
-The study uses **3,064 contrast-enhanced T1 MRI slices from 233 patients** in the Cheng Brain Tumor Dataset. All slices from a patient stay together. The [patient split](notbooks/03_dataset_splitting.ipynb) reserves 186 patients for five-fold development cross-validation and 47 for independent testing.
+| Experiment | Result | Evaluation setting |
+| --- | --- | --- |
+| Whole-slice A1, one epoch | 93.85% macro F1, 44/47 correct | Recovered internal cohort, Appendix E |
+| A1 tumor occlusion | 47/47 predictions retained in each protocol | Same 47 patients, Appendix E |
+| Geometry and slice count only | 60.14% macro F1, 28/47 correct | Same 47 patients, Appendix E |
+| ImageNet-initialized MobileNetV3 ROI, partially fine-tuned | 96.91% macro F1, 34/35 correct | Separate local partition, Appendix D |
+| B1 probability calibration | Log loss 0.4518 to 0.3877 after temperature scaling | Recovered cohort, Appendix E |
 
-Four classifiers share the same [four-block convolutional architecture](src/models.py) and use independently trained weights. Two choices vary across the experiments.
+The MobileNet experiment used a different patient split and training budget, so its score belongs to a separate comparison. For the original whole-slice architecture, annotations and the number of available slices also carried class information without image intensities. That makes them useful controls when investigating possible shortcuts.
 
-- **Image region.** The model sees either the whole slice or a rectangular region of interest (ROI) around the tumor. The crop retains nearby tissue and requires an expert annotation at inference time.
-- **Pooling.** Global average pooling summarizes each feature map with a single value. Spatial pyramid pooling adds averages from a 2 × 2 grid, preserving coarse spatial information.
+![Paired probabilities and patient prediction retention for the whole-slice models.](extensions/report/latex/assets/appendix-e-occlusion-summary.png)
 
-## Classification results
+*[Attribution and occlusion results](extensions/report/PEER_PROTOCOL_EXTENSION.md#frozen-native-cnn-evaluation-and-attribution). Probability changes are measured against same-area controls, with uncertainty estimated at patient level.*
 
-**The tumor crop improved both models’ development scores. Its benefit on held-out patients was inconclusive.** The Phase 6 report gives the following patient-level Macro F1 scores. Each patient contributes one prediction, obtained by averaging class probabilities across their slices. Macro F1 gives equal weight to the three tumor classes.
+[View the six selected MRI cases, Grad-CAM maps and matched occlusions](extensions/report/latex/assets/appendix-e-examples-A1.png). The cases were selected by a fixed ordering within each class and slice-correctness group, including correct and incorrect predictions.
 
-| Model | Input       | Pooling         | Development (186 patients) | Test (47 patients) |
-| :---- | :---------- | :-------------- | -------------------------: | -----------------: |
-| A1    | Whole slice | Global average  |                     90.57% |             96.19% |
-| A2    | Whole slice | Spatial pyramid |                     89.53% |             96.19% |
-| B1    | Tumor ROI   | Global average  |           **96.64%** |   **97.66%** |
-| B2    | Tumor ROI   | Spatial pyramid |                     94.98% |             95.68% |
+## Dataset and study design
 
-B1 classified **46 of 47** held-out patients correctly, one more than A1. Its estimated advantage was 1.47 percentage points in Macro F1, with a [paired 95% bootstrap interval](src/evaluation/statistics.py) from −5.02 to +9.09 points. That range includes both a decrease and an increase. The test patients came from the same dataset, so performance at other sites remains unknown.
+The [Cheng brain tumor dataset](https://figshare.com/articles/dataset/brain_tumor_dataset/1512427) contains 3,064 contrast-enhanced T1 MRI slices from 233 patients, in three classes: meningioma, glioma and pituitary tumor. Every experiment splits the data by patient and aggregates their slice probabilities before calculating patient-level metrics.
 
-## Attribution and occlusion
+![Examples of the three MRI tumor classes.](assets/mri-examples.png)
 
-Both input types leave the tumor visible. To investigate what the whole-slice models rely on, the [analysis notebook](notbooks/phase_7_attribution_occlusion.ipynb) pairs two questions.
+The original study compares four configurations of the same four-block CNN. A1 and A2 receive the whole slice, B1 and B2 receive an expert-defined region of interest (ROI). A1/B1 use global average pooling, while A2/B2 also retain a coarse 2 × 2 spatial grid. A crop assumes that expert localization is available at inference time.
 
-**Where does the model assign importance?** Grad-CAM highlights regions associated with a class prediction. Comparing these maps with expert masks measures spatial alignment. A heatmap alone cannot establish causal reliance.
+### My extensions
 
-**What changes when the tumor is hidden?** The occlusion analysis compares predictions on the original slice, the slice with the tumor obscured, and the slice with an equally large region outside the tumor obscured. This control helps distinguish sensitivity to the tumor region from sensitivity to obscuring part of the image.
+- **Appendix D:** I trained models on a separate 163/35/35-patient partition, evaluated transfer learning and regularization, and tested whether shape, location and slice counts could predict the class. I then compared whole-image models under matched visible and hidden tumor conditions. [Methods and results](extensions/report/PEER_EXTENSION.md)
+- **Appendix E:** I recovered the original 186/47 development/test membership, verified it against the published inventory fingerprints, reconstructed balanced five-fold development splits and trained fresh models at native resolution. I also extended the attribution, calibration and external sensitivity experiments. [Methods and results](extensions/report/PEER_PROTOCOL_EXTENSION.md)
 
-![A glioma slice with its expert mask, contour, overlay, isolated tumor, tumor-centered crop, and tumor-hidden view.](assets/glioma-annotations.png)
+The recovered development/test membership is exact, but the reconstructed development folds can differ from the historical folds. In the earlier Appendix D exploration, 43 of the 47 recovered test patients had been used for training or validation. Later training was restricted to the recovered development cohort, but earlier exposure limits the independence of these experiments at the study level.
 
-*In this exploratory example, the crop keeps surrounding tissue and the hidden view still reveals the tumor’s outline. That outline can itself provide a clue. Both figures use [Jun Cheng’s brain tumor dataset](https://figshare.com/articles/dataset/brain_tumor_dataset/1512427) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).*
+## Original study results
+
+For context, the reference study reported the following patient macro F1 values after its longer development and training campaign. These are the original project's results.
+
+| Model | Input | Pooling | Development (186 patients) | Test (47 patients) |
+| --- | --- | --- | ---: | ---: |
+| A1 | Whole slice | Global average | 90.57% | 96.19% |
+| A2 | Whole slice | Spatial pyramid | 89.53% | 96.19% |
+| B1 | Tumor ROI | Global average | 96.64% | 97.66% |
+| B2 | Tumor ROI | Spatial pyramid | 94.98% | 95.68% |
+
+B1 classified one more test patient correctly than A1. The paired 95% bootstrap interval for its macro F1 advantage runs from −5.02 to +9.09 percentage points, so the benefit of cropping on held-out patients remains uncertain.
+
+## Try the code
+
+The fastest way to check the model and evaluation code is to run a small CPU check with synthetic inputs. It needs neither the MRI dataset nor pretrained checkpoints.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate                 # Linux / WSL
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -r extensions/requirements.txt
+python -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
+python scripts/smoke_check.py
+```
+
+The [experiment guide](extensions/README.md) covers the dataset archives, preserved manifests, training, attribution, calibration and external evaluation. Raw MRI files, model checkpoints and patient-level prediction exports are not included. The original trained weights are unavailable.
 
 ## Repository guide
 
-| Explore | Resources |
-| :--- | :--- |
-| Dataset | [Exploration](notbooks/01_dataset_exploration.ipynb) · [Annotation validation](notbooks/02_dataset_validation.ipynb) · [Patient splits](notbooks/03_dataset_splitting.ipynb) |
-| Preprocessing | [Data pipeline](src/data/) · [Integrity checks](dataset_integrity.py) · [Preprocessing validation](notbooks/04_preprocessing_validation.ipynb) |
-| Models and training | [Architecture](src/models.py) · [Training code](src/training/) · [Configurations](configs/) |
-| Evaluation | [Evaluation code](src/evaluation/) · [Attribution and occlusion notebook](notbooks/phase_7_attribution_occlusion.ipynb) · [All notebooks](notbooks/) |
+| Contents | Where to look |
+| --- | --- |
+| Complete report and figures | [PDF](extensions/report/final_report_extended.pdf), [report guide](extensions/report/README.md), [LaTeX manuscript](extensions/report/latex/) |
+| Experimental extensions | [Extension guide](extensions/README.md), [Appendix D](extensions/report/PEER_EXTENSION.md), [Appendix E](extensions/report/PEER_PROTOCOL_EXTENSION.md) |
+| Model architecture and training | [Reference CNNs](src/models.py), [original training](src/training/), [new native training](extensions/peer_protocol_train.py), [transfer learning](extensions/peer_protocol_transfer.py) |
+| Patient splits and preprocessing | [Original notebooks](notbooks/), [recovered manifests](extensions/runs/peer_protocol/splits/), [native data adapter](extensions/peer_protocol_data.py) |
+| Evaluation and reliability | [Patient aggregation](src/evaluation/aggregation.py), [bootstrap analysis](src/evaluation/statistics.py), [new occlusion analysis](extensions/peer_protocol_explain.py), [calibration](extensions/peer_protocol_calibration.py) |
 
-**Reproducibility.** The raw MRI files, accepted split manifests, and integrity baseline are excluded from Git. Reproducing the comparisons requires the original files and the approved patient assignments. Verify their integrity before processing and keep the test cohort separate from model selection.
+## Limits
+
+The experiments are research on small, retrospective cohorts. The external preview contains only 20 pituitary tumor patients, so it measures sensitivity for that class. A multicenter, independent evaluation would be necessary to determine whether the findings generalize. The models are not clinically validated.
+
+## Sources and acknowledgments
+
+The reference implementation and original results come from [OUSSAMA-444444/the-tumor-paradox](https://github.com/OUSSAMA-444444/the-tumor-paradox/tree/d5f78fa23fb979fa6ba0c45da445d6675b79c539), pinned at commit `d5f78fa23fb979fa6ba0c45da445d6675b79c539`. The supplementary experiments and report appendices describe my contributions. MRI examples and annotations come from the [Cheng dataset (CC BY 4.0)](https://figshare.com/articles/dataset/brain_tumor_dataset/1512427).
