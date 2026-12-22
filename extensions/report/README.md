@@ -12,6 +12,21 @@ The [reference report](Tumor_Paradox_Final_73p.pdf) is the compact 73-page submi
 
 The 47 historical test patients were recovered exactly from the published partition constraints. The reconstructed development folds match published class/slice counts, but individual assignments differ from the unavailable historical manifests. The historical fifteen-epoch checkpoints were also unavailable locally. The supplementary results are from newly trained models, with their own checkpoint identities. All three-class CNN metrics in the report use patient-level averaging of slice probabilities unless marked as slice-level results.
 
+Of the recovered 47 patients, 33 were in the compact training set, 10 in its validation set and four in its test set. The native fits exclude these 47 patients from development, but the earlier exposure limits study-level independence.
+
+## Selected figures and evidence
+
+| Experiment | Published material |
+| --- | --- |
+| Split and preparation | [Split check](figures/patient_split_check.png), [manifests](../runs/peer_protocol/splits/) |
+| Compact transfer learning | [Validation and test comparison](latex/assets/appendix-d-peer_transfer_results.png) |
+| Geometry and slice-count controls | [Native baselines](latex/assets/appendix-e-baseline_comparison.png) |
+| Native classification | [Patient confusion matrices](latex/assets/appendix-e-final_confusion.png) |
+| Tumor attribution | [A1 examples](latex/assets/appendix-e-examples-A1.png), [Grad-CAM summary](latex/assets/appendix-e-gradcam-summary.png) |
+| Matched tumor occlusion | [Probability and retention summary](latex/assets/appendix-e-occlusion-summary.png) |
+| Confidence calibration | [Reliability plot](latex/assets/appendix-e-reliability.png) |
+| External pituitary sensitivity | [External sample](latex/assets/appendix-e-subset_examples.png), [sensitivity](latex/assets/appendix-e-sensitivity.png) |
+
 ## Setup
 
 Run the following from the project root (`extensions/` in the public GitHub checkout). Use a fresh working copy to reproduce the experiment folders without replacing archived results.
@@ -109,3 +124,5 @@ python report/merge_report_73.py --base report/Tumor_Paradox_Final_73p.pdf --ori
 ```
 
 Run the merge command from the project root. The assembler verifies unchanged historical pages, restores internal navigation, and regenerates the supplementary contents and figure/table entries.
+
+The earlier full LaTeX manuscript can still be compiled by running `xelatex main.tex` twice from `report/latex/`. Its [compilation guide](latex/README.md) lists the required packages, and its figure assets are included. The [earlier standalone report source](REPORT.md) and the detailed original extension records are preserved with their figures.

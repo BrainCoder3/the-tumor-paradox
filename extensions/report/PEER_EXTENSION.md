@@ -36,7 +36,7 @@ For the whole-image model, switching from random initialization to ImageNet incr
 
 The random controls converged to single-class decisions on the observed test set. The whole-image arm predicted meningioma for all patients, while the crop arm predicted pituitary tumor. These controls intentionally retain the same frozen early modules and short update budget as the ImageNet arms. A fully trainable MobileNet initialized randomly would require a separate comparison. The large observed differences establish the importance of useful initial features under the tested adaptation policy, with generalization to other budgets and cohorts remaining uncertain.
 
-![Validation and test patient macro F1 for the four initialization and input-view combinations.](report/figures/peer_transfer_results.png){width=90%}
+![Validation and test patient macro F1 for the four initialization and input-view combinations.](latex/assets/appendix-d-peer_transfer_results.png){width=90%}
 
 The script `transfer_learning.py` uses the official TorchVision `IMAGENET1K_V1` checkpoint. `runs/transfer/` contains the four saved checkpoints, patient probability export and `metrics.json`, which records PyTorch 2.10.0+cpu, TorchVision 0.25.0+cpu and the source weights' SHA-256 digest.
 
@@ -59,7 +59,7 @@ Table: Validation-selected checkpoints in the compact-CNN regularization experim
 | Tumor crop | Augment. | 4 | 0.8409 | 32/35 | 0.9032 |
 | Tumor crop | Both | 8 | 0.9398 | 29/35 | 0.8233 |
 
-![Validation patient macro F1 by epoch for all eight regularization arms. Larger markers identify checkpoints selected by the development criterion.](report/figures/regularization_validation.png){width=100%}
+![Validation patient macro F1 by epoch for all eight regularization arms. Larger markers identify checkpoints selected by the development criterion.](latex/assets/appendix-d-regularization_validation.png){width=100%}
 
 Validation selects the baseline for both input views. Whole-slice dropout reduced the largest recorded validation loss from 2.334 to 0.914, but the best validation macro F1 decreased slightly from 0.8181 to 0.8136. The crop baseline and combined policy were separated by less than 0.001 macro F1 on validation. This illustrates the sampling sensitivity associated with small validation cohorts.
 
@@ -80,7 +80,7 @@ Table: Patient-level prediction using the available metadata or annotations.
 | Expert mask geometry | 0.550 | 16/35 | 0.464 | [0.305, 0.611] |
 | Geometry and slice count | 0.618 | 21/35 | 0.603 | [0.447, 0.745] |
 
-![Validation and test macro F1 for each geometry or slice-selection baseline.](report/figures/geometric_baselines.png){width=78%}
+![Validation and test macro F1 for each geometry or slice-selection baseline.](latex/assets/appendix-d-geometric_baselines.png){width=78%}
 
 The combined rule improved test macro F1 by 42.25 percentage points over the majority reference (paired 95% interval +26.61 to +56.44). The majority interval is degenerate because class-stratified resampling preserves the test class totals. To assess partition sensitivity, the fixed combined classifier was also evaluated through five stratified patient folds on all 198 development patients, repeated with partition seeds 42, 43 and 44. Both scaling and regression were fitted within each training fold. The pooled out-of-fold macro F1 values were 0.6830, 0.6863 and 0.6812 (mean 0.6835, sample SD 0.0026). Mean accuracy was 0.6785 (sample SD 0.0029). The narrow spread describes these repeated partition assignments among the same development patients.
 
@@ -103,7 +103,7 @@ Table: Validation and test results of the matched visible/hidden input experimen
 | A2 | Visible | 5 | 0.8716 | 29/35 | 0.8301 |
 | A2 | Hidden | 2 | 0.8386 | 29/35 | 0.8294 |
 
-![Validation macro F1 over five epochs for the four separately trained reference CNNs.](report/figures/context_validation.png){width=78%}
+![Validation macro F1 over five epochs for the four separately trained reference CNNs.](latex/assets/appendix-d-context_validation.png){width=78%}
 
 A1's independently trained visible and hidden models predicted identical patient labels for all 35 patients in the local holdout. Its observed hidden-minus-visible F1 difference and paired bootstrap interval are all zero. A2's models agreed on 33 of 35 patient labels, with an F1 difference of −0.07 percentage points (95% paired interval −7.87 to +7.49). These outcomes show that the prepared hidden inputs retain enough information for meaningful classification on this benchmark. The two masking conditions may still convey information from the annotation outline, surrounding anatomy or earlier preprocessing. The observed equality does not establish equivalence on another patient population or isolate a particular shortcut.
 
@@ -132,7 +132,7 @@ Table: Patient decisions under the four perturbation conditions for each model.
 | ImageNet MobileNet | Zero | 29 | 25 | 31 / 35 | 29 | 32 / 35 |
 | ImageNet MobileNet | Mean | 29 | 27 | 31 / 35 | 30 | 34 / 35 |
 
-![Patient label retention with tumor and matched-control occlusion.](runs/enhancements/attribution/occlusion_patient_retention.png){width=90%}
+![Patient label retention with tumor and matched-control occlusion.](latex/assets/appendix-d-occlusion_patient_retention.png){width=90%}
 
 Compact tumor masking preserved all 35 patient labels and 406 of 420 slice labels under zero fill, and 418 slice labels under mean fill. MobileNet retained 379 and 381 slice labels, respectively. With one fixed control per slice, compact patient labels again remained unchanged, and MobileNet retained 32 of 35 under each fill. The patient aggregation can preserve a decision despite changes on individual slices.
 
@@ -147,7 +147,7 @@ Table: Patient-weighted changes in annotated-class probability, in percentage po
 | ImageNet MobileNet | Zero | +4.26 | +1.75 | +2.51 [−0.59, +6.26] |
 | ImageNet MobileNet | Mean | +2.40 | +0.39 | +2.00 [−1.26, +5.21] |
 
-![Paired changes in annotated-class probability for the two replacement operations. Bars represent patient-bootstrap 95% intervals.](runs/enhancements/attribution/occlusion_paired_differences.png){width=90%}
+![Paired changes in annotated-class probability for the two replacement operations. Bars represent patient-bootstrap 95% intervals.](latex/assets/appendix-d-occlusion_paired_differences.png){width=90%}
 
 The compact model showed a modest positive contrast under both replacement values, with both intervals above zero. MobileNet showed larger estimated contrasts, with substantial uncertainty and intervals spanning zero. Persistence of the compact patient decisions therefore coexists with measurable changes in its tumor-class scores.
 
@@ -162,7 +162,7 @@ Table: Predicted-class and annotated-class Grad-CAM mass on jointly valid, incor
 | Compact CNN | 65 / 14 | 0.84 | 1.90 | +1.06 [+0.36, +1.86] |
 | ImageNet MobileNet | 61 / 16 | 2.43 | 2.73 | +0.31 [−0.71, +1.36] |
 
-![Positive activation inside the annotated tumor for the two target classes. Mask area is the corresponding uniform-map reference. The paired MobileNet sample excludes nine zero-mass annotated-class maps.](runs/enhancements/attribution/cam_target_comparison.png){width=90%}
+![Positive activation inside the annotated tumor for the two target classes. Mask area is the corresponding uniform-map reference. The paired MobileNet sample excludes nine zero-mass annotated-class maps.](latex/assets/appendix-d-cam_target_comparison.png){width=90%}
 
 Nine MobileNet annotated-class maps had zero positive mass and were excluded from the paired estimate. The paired mask-area references were 1.24% for compact and 1.28% for MobileNet. The compact model had more mass concentrated inside the lesion for the annotated class than for the incorrect predicted class. This is evidence of a target-dependent attribution pattern. The underlying class competition and the spatial distribution of positive activation are complementary aspects of the error.
 
@@ -181,7 +181,7 @@ Table: Confidence calibration on the same 35 test patients. Metric pairs report 
 | Full slice | 1.446 | 0.6094 / 0.5700 | 0.3990 / 0.4138 | 0.2159 / 0.2246 | 0.0445 / 0.0877 |
 | Expert crop | 0.100 | 0.2538 / 0.0095 | 0.3570 / 0.7152 | 0.1983 / 0.1379 | 0.1470 / 0.0691 |
 
-![Reliability plots showing empirical correctness and mean confidence for occupied test bins. Larger points represent more patients.](runs/enhancements/calibration/reliability.png){width=78%}
+![Reliability plots showing empirical correctness and mean confidence for occupied test bins. Larger points represent more patients.](latex/assets/appendix-d-reliability.png){width=78%}
 
 The crop checkpoint correctly classified all 35 validation patients, and the temperature fit reached the lower bound. Its mean test confidence increased from 0.767 to 0.983, while test NLL almost doubled. Its Brier score and five-bin ECE nevertheless improved. The full-slice model's three probability metrics worsened on test after recalibration. All patient labels remained fixed (31/35 full, 32/35 crop). These outcomes demonstrate how different probability metrics can respond differently to sharpening and how validation-selected confidence adjustments can transfer poorly. The calibration cohort had also been used for checkpoint selection, and a five-bin estimate with 35 patient predictions has limited resolution.
 

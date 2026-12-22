@@ -22,10 +22,13 @@ The [Cheng Brain Tumor Dataset](https://figshare.com/articles/dataset/brain_tumo
 | Compact ROI CNN without dropout | 35-patient local holdout, eight-epoch budget | 84.82% |
 | Compact ROI CNN with dropout 0.2 | 35-patient local holdout, eight-epoch budget | 69.34% |
 | Native A1, one epoch | Recovered 47-patient holdout | 93.85% |
+| Native A2, one epoch | Recovered 47-patient holdout | 89.29% |
 | Native B1, one epoch | Recovered 47-patient holdout | 87.46% |
+| Native B2, one epoch | Recovered 47-patient holdout | 70.93% |
+| Geometry and slice-count baseline | Recovered 47-patient holdout | 60.14% |
 | Fully trainable ImageNet MobileNet, one epoch | Recovered 47-patient holdout | 61.04% |
 
-The supplementary studies use different cohorts and training budgets. The recovered 47-patient holdout matches the historical cohort, and the reconstructed development folds match published aggregate counts. The historical checkpoints are unavailable locally. The audit independently recomputes the local experiments from their saved records and checks their checkpoint identities. The external sample measures pituitary sensitivity only.
+The supplementary studies use different cohorts and training budgets. The recovered 47-patient holdout matches the historical cohort, and the reconstructed development folds match published aggregate counts. Of its 47 patients, 33 had been in the compact training set, 10 in validation and 4 in test. The historical checkpoints are unavailable locally. The audit independently recomputes the local experiments from their saved records and checks their checkpoint identities. The external sample measures pituitary sensitivity only.
 
 ## Code and materials
 
@@ -35,5 +38,8 @@ The supplementary studies use different cohorts and training budgets. The recove
 - Native training and evaluation in `peer_protocol_*.py`
 - Result checks in `verify_results.py`, `verify_enhancements.py`, `peer_protocol_results.py` and `verify_report_73.py`
 - [Compact report source](report/final_75p/) and [earlier reflowed LaTeX manuscript](report/latex/)
+- Detailed records of the [local experiments](report/PEER_EXTENSION.md) and [native experiments](report/PEER_PROTOCOL_EXTENSION.md)
+
+From the repository root, `python scripts/smoke_check.py` checks models, crops, evaluation and the saved split using synthetic inputs. It needs neither MRI data nor a pretrained checkpoint.
 
 Run commands from `extensions/` with the setup described in the [reproduction guide](report/README.md). The public repository includes aggregate verified results and the local native split manifests. Model weights, per-patient predictions, raw MRI images and generated caches are kept in the local experimental workspace. Fresh training can produce different results on different hardware.

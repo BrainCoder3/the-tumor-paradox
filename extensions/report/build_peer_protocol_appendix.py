@@ -48,6 +48,8 @@ def main():
         encoding="utf-8",
     )
     body = body.replace(r"\begin{figure}", r"\begin{figure}[H]")
+    # Markdown links resolve from report/ on GitHub; LaTeX is compiled from ROOT.
+    body = body.replace("{latex/assets/", "{report/latex/assets/")
     body = re.sub(r"\\texttt\{([^{}]+)\}", breakable_paths, body)
     index = r"""
 \clearpage

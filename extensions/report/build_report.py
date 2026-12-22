@@ -377,7 +377,7 @@ def render_figure(token, source, figure_number, typography):
         "occlusion_paired_differences.png": 0.90,
         "cam_target_comparison.png": 0.90,
     }
-    image_width = WIDTH * image_scale.get(attachment.name, 1)
+    image_width = WIDTH * image_scale.get(attachment.name.removeprefix("appendix-d-"), 1)
     figure = Image(
         str(attachment), width=image_width, height=image_width * height / width, hAlign="CENTER"
     )
@@ -486,7 +486,7 @@ def render_body(nodes, source, typography):
             story.append(heading)
         elif kind == "paragraph":
             if len(children) == 1 and children[0]["type"] == "image":
-                if Path(children[0]["attrs"]["url"]).name == "cam_target_comparison.png":
+                if Path(children[0]["attrs"]["url"]).name.removeprefix("appendix-d-") == "cam_target_comparison.png":
                     ending_group_start = len(story)
                 figure_number += 1
                 story.append(
