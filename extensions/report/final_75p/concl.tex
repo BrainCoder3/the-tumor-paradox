@@ -1,0 +1,74 @@
+
+\documentclass[11pt,a4paper,oneside]{report}
+\usepackage[a4paper,left=24mm,right=24mm,top=25.2mm,bottom=19mm,headheight=12pt,headsep=13pt,footskip=23pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{Latin Modern Roman}
+\usepackage{lmodern}
+\usepackage{graphicx,booktabs,longtable,array,calc,float,etoolbox,caption,xcolor,titlesec,fancyhdr}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\emergencystretch=2em
+\raggedbottom
+\definecolor{Body}{HTML}{222D36}
+\definecolor{Heading}{HTML}{14273D}
+\definecolor{Accent}{HTML}{087B78}
+\definecolor{Header}{HTML}{46515B}
+\hypersetup{colorlinks=true,linkcolor=Heading,urlcolor=Accent,pdftitle={The Tumor Paradox}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 1pt minus 1pt}
+\setlength{\tabcolsep}{4pt}
+\setlength{\LTpre}{5pt}
+\setlength{\LTpost}{5pt}
+\setlength{\LTcapwidth}{\textwidth}
+\AtBeginEnvironment{longtable}{\small}
+\captionsetup{font=small,labelfont={bf,color=Heading},textfont={color=Body},skip=5pt}
+\titleformat{\chapter}[display]{\normalfont\bfseries\color{Heading}}{\large\color{Accent}\chaptertitlename\ \thechapter}{4pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{20pt}{14pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{Heading}}{\thesection}{1em}{}
+\titlespacing*{\section}{0pt}{14pt plus 2pt minus 1pt}{7pt}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{Heading}}{\thesubsection}{1em}{}
+\titlespacing*{\subsection}{0pt}{11pt plus 2pt minus 1pt}{6pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{Header}The Tumor Paradox}
+\fancyhead[R]{\small\color{Header}\nouppercase{\rightmark}}
+\fancyfoot[R]{\small\color{Header}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{\small\color{Header}\thepage}\renewcommand{\headrulewidth}{0pt}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection. #1}}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\makeatletter
+\define@key{Gin}{alt}{}
+\makeatother
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+% Original captions use the published labels, even when the manuscript reflows.
+\newcommand{\referencecaption}[3]{%
+  \phantomsection
+  \par\smallskip\noindent{\small\textbf{#1 #2:} #3\par}%
+  \def\refkind{#1}\def\refkindfigure{Figure}%
+  \ifx\refkind\refkindfigure
+    \addcontentsline{lof}{figure}{\protect\numberline{#2}#3}%
+  \else
+    \addcontentsline{lot}{table}{\protect\numberline{#2}#3}%
+  \fi\smallskip
+}
+\begin{document}
+\color{Body}
+\pagenumbering{arabic}\setcounter{page}{48}\setcounter{chapter}{14}
+\chapter{General Conclusion}
+The Tumor Paradox asked whether successful MRI classification establishes that a CNN uses medically relevant tumor information. The project developed a patient-disjoint comparison of two native input representations and two spatial summaries, validated an annotated 233-patient cohort, and conducted a reproducible development and independent test campaign. Its engineering work included annotation-coordinate verification, immutable patient assignments, variable-shape batching, stage-gated training, and verified checkpoint recovery across Colab and Kaggle.
+
+The saved results account for 34 completed training runs and 602 completed epochs. Expert-guided crops improved the primary patient metric in pooled development cross-validation for both pooling strategies. On the 47-patient independent holdout B1 achieved the highest recorded patient Macro F1 (97.66\%), and A2 achieved the highest slice Macro F1 (97.48\%). Paired intervals on the test cohort leave the generalization benefit of localization uncertain. The comparison establishes the viability of both visible-tumor input conditions and highlights how confidently interpreting a single score can obscure meaningful errors at another unit of analysis.
+
+The frozen models could classify correctly while assigning most positive Grad-CAM mass outside the expert annotation. On correct development slices, A1 and A2 assigned just 1.56\% and 1.07\% to the tumor. The small size of the lesion matters. Relative to an area-matched uniform baseline, A1 showed modest enrichment and A2 showed less than expected. Both expert-guided models showed stronger mean enrichment across the cohort, yet the regional models also made errors with strongly tumor-centered maps.
+
+\textbf{Did correct classification persist after hiding the original tumor intensities?} Yes, for both whole-image models on the development cohort. A1 and A2 each retained all 163 initially correct patient predictions and the same 23 errors across all three conditions. Their patient accuracy was 87.63\% and Macro F1 was 88.62\%. A2 corrected six slice predictions and introduced six errors after tumor masking. These changes canceled in the slice accuracy and left every patient label intact.
+
+Neither model showed a greater average probability loss under tumor masking than under the matched control. This finding supports persistence under the tested intervention. The remaining image still contained the tumor footprint, surrounding anatomy and acquisition cues. The experiment leaves open which of those signals the models used and whether the same behavior extends to unseen patients.
+
+The additional experiments of Appendix D (transfer learning, dropout and augmentation, annotation-only baselines, hidden-tumor training, calibration, a one-epoch replication and an external pituitary sample) lead to the same cautious reading. Expert crops benefited the original development comparison and the local pretrained model. Their held-out advantage remains uncertain, and the ranking reverses after a single epoch in the native replication. Simple predictors based on annotation geometry and slice count reach a macro F1 of about 0.60 without image texture. Practical lessons include freezing patient splits early, measuring epoch cost and checking validation curves before adding regularization.
+
+\end{document}

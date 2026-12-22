@@ -87,12 +87,16 @@ def subset_figure(directory, rows):
 def prepare(directory):
     parquet = directory / "source_preview.parquet"
     if parquet.stat().st_size != SOURCE_BYTES or digest(parquet) != SOURCE_SHA256:
-        raise ValueError("Pinned preview archive failed its expected size or SHA-256 check")
+        raise ValueError(
+            "Pinned preview archive failed its expected size or SHA-256 check"
+        )
     # PyArrow is optional and only needed to prepare the external cohort.
     try:
         import pyarrow.parquet as pq
     except ImportError:
-        optional = Path(__file__).resolve().parent / ".venv/report-build/external-python"
+        optional = (
+            Path(__file__).resolve().parent / ".venv/report-build/external-python"
+        )
         sys.path.insert(0, str(optional))
         import pyarrow.parquet as pq
     table = pq.read_table(
@@ -108,7 +112,9 @@ def prepare(directory):
         ],
     )
     entries = table.to_pylist()
-    if len(entries) != 136 or {int(row["patient_id"]) for row in entries} != set(range(1, 137)):
+    if len(entries) != 136 or {int(row["patient_id"]) for row in entries} != set(
+        range(1, 137)
+    ):
         raise ValueError("Expected exactly 136 unique external patient IDs")
     if {row["slice_selection"] for row in entries} != {"max_tumor_area"}:
         raise ValueError("Preview slice selection does not match the documented rule")
@@ -120,10 +126,14 @@ def prepare(directory):
     for row in absent_carotid:
         tumor, carotid = decode_tumor(read_png(row["mask"]["bytes"], "RGB"))
         if carotid.any():
-            raise ValueError("The preview's documented absent carotid has a nonempty carotid color")
+            raise ValueError(
+                "The preview's documented absent carotid has a nonempty carotid color"
+            )
 
     # Rank patients by identifier before inspecting model predictions.
-    selected = sorted(entries, key=lambda row: selection_rank(row["patient_id"]))[:SAMPLE_SIZE]
+    selected = sorted(entries, key=lambda row: selection_rank(row["patient_id"]))[
+        :SAMPLE_SIZE
+    ]
     rows = []
     patients_dir = directory / "patients"
     if patients_dir.exists():
@@ -193,7 +203,8 @@ def prepare(directory):
     save_json(directory / "dataset_metadata.json", metadata)
     subset_figure(directory, rows)
     print(
-        f"Prepared {len(rows)} external patients: {', '.join(metadata['selected_ids'])}", flush=True
+        f"Prepared {len(rows)} external patients: {', '.join(metadata['selected_ids'])}",
+        flush=True,
     )
 
 
@@ -211,7 +222,10 @@ class ExternalDataset:
         patient_id = row["patient_id"]
         patient_dir = self.directory / "patients" / patient_id
         image_file, mask_file = patient_dir / "image.png", patient_dir / "mask.png"
-        if digest(image_file) != row["image_sha256"] or digest(mask_file) != row["mask_sha256"]:
+        if (
+            digest(image_file) != row["image_sha256"]
+            or digest(mask_file) != row["mask_sha256"]
+        ):
             raise ValueError("External source image or mask digest mismatch")
         raw = read_png(image_file.read_bytes(), "L")
         mask, _ = decode_tumor(read_png(mask_file.read_bytes(), "RGB"))
@@ -246,7 +260,9 @@ def wilson(successes, total):
 def evaluate(directory, run_directory, models, device, threads):
     from peer_protocol_train import get_reference_model
 
-    metadata = json.loads((directory / "dataset_metadata.json").read_text(encoding="utf-8"))
+    metadata = json.loads(
+        (directory / "dataset_metadata.json").read_text(encoding="utf-8")
+    )
     manifest = directory / "subset_manifest.csv"
     if (
         digest(manifest) != metadata["subset_manifest_sha256"]
@@ -289,7 +305,9 @@ def evaluate(directory, run_directory, models, device, threads):
     observations = []
     for model_id, (checkpoint, checkpoint_sha) in selected.items():
         model = get_reference_model(model_id)
-        model.load_state_dict(torch.load(checkpoint, weights_only=True, map_location="cpu"))
+        model.load_state_dict(
+            torch.load(checkpoint, weights_only=True, map_location="cpu")
+        )
         model.requires_grad_(False).to(device).eval()
         dataset = ExternalDataset(
             directory, rows, "whole" if model_id.startswith("A") else "roi", size
@@ -297,7 +315,9 @@ def evaluate(directory, run_directory, models, device, threads):
         result = []
         for samples in shape_batches(dataset, 4):
             probabilities, maps, grid = grad_cams(model, samples, device)
-            for i, (sample, scores) in enumerate(zip(samples, probabilities, strict=True)):
+            for i, (sample, scores) in enumerate(
+                zip(samples, probabilities, strict=True)
+            ):
                 entry = {
                     "model": model_id,
                     "patient_id": sample["patient_id"],
@@ -312,7 +332,9 @@ def evaluate(directory, run_directory, models, device, threads):
                     entry.update(
                         {
                             f"{target}_{key}": value
-                            for key, value in localization(maps[target][i], sample["mask"]).items()
+                            for key, value in localization(
+                                maps[target][i], sample["mask"]
+                            ).items()
                         }
                     )
                 result.append(entry)
@@ -322,7 +344,9 @@ def evaluate(directory, run_directory, models, device, threads):
             "pituitary_correct": hits,
             "sensitivity": hits / SAMPLE_SIZE,
             "wilson_ci95": wilson(hits, SAMPLE_SIZE),
-            "mean_pituitary_probability": float(np.mean([r["original_p2"] for r in result])),
+            "mean_pituitary_probability": float(
+                np.mean([r["original_p2"] for r in result])
+            ),
             "predictions": {
                 str(label): sum(r["original_prediction"] == label for r in result)
                 for label in range(3)
@@ -374,11 +398,13 @@ def evaluate(directory, run_directory, models, device, threads):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage", choices=("prepare", "evaluate"), default="prepare")
-    parser.add_argument("--external", type=Path, default=Path("runs/peer_protocol/external"))
+    parser.add_argument(
+        "--external", type=Path, default=Path("runs/peer_protocol/external")
+    )
     parser.add_argument("--run", type=Path, default=Path("runs/peer_protocol"))
     parser.add_argument("--models", nargs="+", choices=MODELS, default=MODELS)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
-    parser.add_argument("--threads", type=int, default=4)
+    parser.add_argument("--threads", type=int, default=2)
     args = parser.parse_args()
     if args.stage == "prepare":
         prepare(args.external)

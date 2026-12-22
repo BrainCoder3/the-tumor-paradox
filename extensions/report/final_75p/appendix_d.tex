@@ -1,0 +1,146 @@
+\chapter{Additional Experiments}\label{app:additional}
+
+The main study (Chapters 1--15) asks one question: when a network classifies a brain MRI correctly, does it really look at the tumor? This appendix adds experiments that a deep learning course usually covers, and each one helps answer that question from a different side:
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{D.1--D.2} Can we make the network better? (fine-tuning a pretrained network, dropout, data augmentation)
+\item \textbf{D.3--D.5} Is a good score really due to the tumor? (baselines without image texture, training without the tumor, occlusion)
+\item \textbf{D.6--D.7} Can we trust the scores? (confidence calibration, a short-training replication, how much results vary)
+\end{itemize}
+These \emph{exploratory} experiments mostly use a local split of 163 training, 35 validation and 35 test patients (2,150, 494 and 420 slices). The local test was previously evaluated. Native and transfer checks recover the original 186/47-patient split and reconstruct its five development folds. Earlier local experiments had used 33/10/4 of these 47 patients for training, validation and test. Short-budget scores need their own protocol for interpretation. We average slice probabilities per patient and report patient macro F1. Intervals are 95\% patient-bootstrap intervals.
+
+\section{Transfer learning}
+\textbf{Question.} Does starting from a network already trained on millions of natural images (ImageNet) help on a small MRI dataset? \textbf{Method.} We used a small pretrained network (MobileNetV3-Small) and compared it with the same network with random weights, on whole slices and on expert crops. This is fine-tuning: the first layers were kept frozen and only the later layers and a new three-class output were trained, for four epochs.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{llrrrr}\toprule
+Input & Initialization & Epoch & Val.\ F1 & Test correct & Test F1\\\midrule
+Whole MRI & Random & 1 & 0.170 & 13/35 & 0.181\\
+Whole MRI & ImageNet & 3 & 0.923 & 29/35 & 0.835\\
+Tumor crop & Random & 1 & 0.136 & 9/35 & 0.136\\
+Tumor crop & ImageNet & 3 & 0.974 & 34/35 & 0.969\\\bottomrule
+\end{tabular}
+\caption{Transfer learning with a partly frozen MobileNetV3-Small.}
+\end{table}
+\textbf{Result.} Pretraining raised test macro F1 by 65.4 points on whole images and 83.3 points on crops. With pretraining, the crop gained 13.4 points over the whole image (interval $+3.2$ to $+25.3$), classifying all glioma and pituitary patients and 12 of 13 meningioma patients correctly. The partly frozen random models collapsed to one class. A separate, fully trainable MobileNet comparison using one epoch on the recovered 186/47-patient split gave 61.0\% with ImageNet weights and 13.6\% with random weights. \textbf{Meaning.} Pretraining helped with short budgets, especially on the crop in the local experiment. Longer training may change these comparisons.
+
+\section{Dropout and intensity augmentation}
+\textbf{Question.} Do two common regularization techniques improve our small CNN? Dropout randomly switches off some neurons during training ($p=0.2$ here) so that the network does not rely on a few of them. Augmentation slightly changes the training images (random contrast and noise, each with probability 0.3). \textbf{Method.} We trained the compact CNN for eight epochs with four policies: baseline, dropout, augmentation, and both.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{llrrr}\toprule
+Input & Policy & Epoch & Val.\ F1 & Test F1\\\midrule
+Whole & Baseline & 5 & 0.818 & 0.861\\
+Whole & Dropout & 4 & 0.814 & 0.861\\
+Whole & Augmentation & 5 & 0.696 & 0.748\\
+Whole & Both & 2 & 0.708 & 0.801\\
+Crop & Baseline & 5 & 0.941 & 0.848\\
+Crop & Dropout & 7 & 0.891 & 0.693\\
+Crop & Augmentation & 4 & 0.841 & 0.903\\
+Crop & Both & 8 & 0.940 & 0.823\\\bottomrule
+\end{tabular}
+\caption{Regularization experiment (validation-selected checkpoints).}
+\end{table}
+\textbf{Result.} Validation selected the baseline for both inputs. Dropout lowered a whole-image validation loss peak but left its test F1 unchanged. Crop dropout reduced test F1 from 0.848 to 0.693. Crop augmentation reached 0.903 on test, though the baseline had higher validation F1. With 35 validation patients, the curves are noisy (Figure~\ref{fig:reg}). \textbf{Meaning.} The tested settings offered no consistent validation benefit. The lesson is to examine the training and validation curves when choosing regularization.
+
+\begin{figure}[H]\centering\includegraphics[width=.9\linewidth,height=.27\textheight,keepaspectratio]{assets/appendix-d-regularization_validation.png}\caption{Validation macro F1 per epoch for the eight regularization arms.}\label{fig:reg}\end{figure}
+
+\section{Annotation-only baselines}
+\textbf{Question.} How much of the score can be obtained without looking at the image content at all? \textbf{Method.} We trained a simple logistic regression that sees only the expert mask (its relative area, its position and its shape) and the number of slices of the patient, never the pixel intensities.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrr}\toprule
+Predictor & Val.\ F1 & Test correct & Test F1\\\midrule
+Majority class & 0.190 & 13/35 & 0.181\\
+Slice count & 0.246 & 16/35 & 0.354\\
+Mask geometry & 0.550 & 16/35 & 0.464\\
+Geometry and slice count & 0.618 & 21/35 & 0.603\\\bottomrule
+\end{tabular}
+\caption{Patient-level baselines that use no image intensities.}
+\end{table}
+\textbf{Result.} Mask geometry and slice count together reach 0.603 macro F1, against 0.181 for always guessing the most frequent class. On the main split (47 test patients) the same predictor reached 0.601 (28/47). \textbf{Meaning.} Tumor position and shape carry medical information, and slice count may reflect image selection. These features are predictive without image texture and are candidate cues for future analyses of the CNNs.
+
+\begin{figure}[H]\centering\includegraphics[width=.75\linewidth,height=.24\textheight,keepaspectratio]{assets/appendix-d-geometric_baselines.png}\caption{Validation and test macro F1 of the geometry and slice-count baselines.}\end{figure}
+
+\section{Training on hidden-tumor images}
+\textbf{Question.} Chapter 12 examines masking in inference. Can a model learn from images masked during training? \textbf{Method.} We trained A1 and A2 on visible and hidden-tumor images for five epochs. The hidden pixels were replaced with the non-tumor foreground mean (zero after normalization).
+
+\begin{table}[H]\centering\small
+\begin{tabular}{llrrrr}\toprule
+Model & Input & Epoch & Val.\ F1 & Test correct & Test F1\\\midrule
+A1 & Visible & 3 & 0.839 & 29/35 & 0.826\\
+A1 & Hidden & 3 & 0.839 & 29/35 & 0.826\\
+A2 & Visible & 5 & 0.872 & 29/35 & 0.830\\
+A2 & Hidden & 2 & 0.839 & 29/35 & 0.829\\\bottomrule
+\end{tabular}
+\caption{Models trained with the tumor visible or hidden.}
+\end{table}
+\textbf{Result.} A1 gave identical patient labels in both conditions. The two A2 models agreed on 33 of 35 patients (F1 difference $-0.07$ points, interval $-7.9$ to $+7.5$). Masked images retain enough information for classification. Possible cues include the outline of the hidden region, surrounding anatomy and image preparation. \textbf{Meaning.} This agrees with the persistence seen in Chapter 12 and motivates examining which cues the CNNs use.
+
+\section{Occlusion and Grad-CAM on held-out patients}
+\textbf{Question.} On patients the models never trained on, does hiding the tumor change the prediction more than hiding another region? \textbf{Method.} Same idea as Chapter 12: we replaced the tumor by zero or by the mean intensity, and compared with five control regions of the same shape, for the compact CNN and for the pretrained MobileNet.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{llrrrr}\toprule
+Model & Fill & Original correct & Tumor retained & Control retained & Tumor $-$ control (pp)\\\midrule
+Compact CNN & Zero & 31 & 35/35 & 35/35 & $+1.37$ [$+0.42$, $+2.55$]\\
+Compact CNN & Mean & 31 & 35/35 & 35/35 & $+1.05$ [$+0.18$, $+2.02$]\\
+MobileNet & Zero & 29 & 31/35 & 32/35 & $+2.51$ [$-0.59$, $+6.26$]\\
+MobileNet & Mean & 29 & 31/35 & 34/35 & $+2.00$ [$-1.26$, $+5.21$]\\\bottomrule
+\end{tabular}
+\caption{Patient labels kept after occlusion, and extra drop in true-class probability caused by hiding the tumor.}
+\end{table}
+\textbf{Result.} All compact CNN patient labels stayed unchanged, but tumor masking lowered the true-class probability slightly more than control masking (the intervals are above zero). The MobileNet effects are larger and uncertain. On the 65 misclassified compact-CNN slices, annotated-class Grad-CAM placed 1.90\% of its mass inside the tumor versus 0.84\% for the predicted class (difference $+1.06$ points, interval $+0.36$ to $+1.86$). \textbf{Meaning.} These interventions suggest limited sensitivity to the replaced intensities. The role of mask geometry and surrounding anatomy remains uncertain.
+
+\section{Probability calibration}
+\textbf{Question.} Is a confidence of 0.8 really right 80\% of the time? This is called calibration. \textbf{Method.} We fitted one number $T$ (temperature scaling) on the validation patients to soften or sharpen the probabilities, then measured on the 35 test patients three error measures where lower is better: log loss (NLL), Brier score and expected calibration error (ECE).
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrr}\toprule
+Input & $T$ & Test NLL & Test Brier & Test ECE\\\midrule
+Whole slice & 1.446 & 0.399 $\to$ 0.414 & 0.216 $\to$ 0.225 & 0.045 $\to$ 0.088\\
+Expert crop & 0.100 & 0.357 $\to$ 0.715 & 0.198 $\to$ 0.138 & 0.147 $\to$ 0.069\\\bottomrule
+\end{tabular}
+\caption{Calibration metrics before $\to$ after temperature scaling.}
+\end{table}
+\textbf{Result.} Calibration improved some measures and worsened others, and the crop temperature hit its lower limit of 0.1. \textbf{Meaning.} With 35 patients and five confidence bins, the estimates are too coarse to rely on. On the main partition, scaling the B1 probabilities ($T=0.79$, fitted on the development out-of-fold predictions) lowered the test log loss from 0.452 to 0.388 and the expected calibration error from 0.204 to 0.147, without changing any label.
+
+\begin{figure}[H]\centering\includegraphics[width=.8\linewidth,height=.24\textheight,keepaspectratio]{assets/appendix-d-reliability.png}\caption{Reliability plots on the 35 held-out patients, before and after scaling.}\end{figure}
+
+\section{Short native-resolution replication}
+\textbf{Question.} How do short native-resolution fits compare with the main study? \textbf{Method.} We trained A1, A2, B1 and B2 for \emph{one epoch} on the recovered 186 development patients and tested on the exact original 47-patient holdout. The development folds are reconstructed.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrr}\toprule
+Model & Patients correct & Patient F1 & 95\% interval & Slice F1\\\midrule
+A1 & 44/47 & 0.938 & [0.861, 1.000] & 0.891\\
+A2 & 42/47 & 0.893 & [0.803, 0.977] & 0.870\\
+B1 & 42/47 & 0.875 & [0.763, 0.953] & 0.776\\
+B2 & 37/47 & 0.709 & [0.576, 0.837] & 0.711\\\bottomrule
+\end{tabular}
+\caption{Test results after a single training epoch.}
+\end{table}
+\textbf{Result.} The ranking changes: B1 $-$ A1 is $-6.4$ points (interval $-19.3$ to $+5.3$) and B2 $-$ A2 is $-18.4$ points (interval $-33.9$ to $-3.3$). B1 recognised 8 of 12 pituitary patients and B2 recognised 3 of 12, missing four and nine respectively. Crop gains in the original development comparison did not establish a reliable held-out advantage. \textbf{Meaning.} Short-budget results depend on the training setting. A1 assigns 1.16\% of its predicted-class Grad-CAM mass to the tumor (area 1.47\%), and both whole-image models retained all 47 patient labels across three occlusion protocols.
+
+\begin{figure}[H]\centering\includegraphics[width=.9\linewidth,height=.2\textheight,keepaspectratio]{assets/appendix-e-final_confusion.png}\caption{Patient confusion matrices after one epoch (M: meningioma, G: glioma, P: pituitary).}\end{figure}
+
+\textbf{Variability between runs.} B1 was trained ten times (five reconstructed folds, two seeds, one epoch each). Pooled development macro F1 was 0.809 with seed 42 and 0.877 with seed 43 (mean 0.843, standard deviation 0.048), with single folds ranging from 0.590 to 0.945. This variation motivates repeated training and cautious interpretation of small score differences.
+
+We also evaluated the four models on a small external sample of 20 pituitary patients from another hospital (a one-class test, so only sensitivity can be measured). The whole-image models found 19/20 (A1) and 20/20 (A2) patients, but the crop models found only 4/20 (B1) and 1/20 (B2). This single-class sample cannot measure specificity or macro F1, and the images differ in scanner, field of view and annotation.
+
+\section{Computing constraints and lessons learned}
+\textbf{Hardware.} The additional experiments ran on a laptop with a 4~GB NVIDIA T500 GPU under WSL, after a first phase on CPU. The native images have different sizes, so we trained with up to four equally sized slices per step and gradient accumulation to keep an effective batch of 16.
+
+\textbf{Data loading.} Reading files from the Windows filesystem inside WSL was the main bottleneck: one epoch of A1 took 503~s. After copying the cache to the Linux filesystem and checking it with SHA-256, the same epoch took 164~s (about 67\% less) with identical loss and validation F1.
+
+\textbf{Interruptions.} One fold became unusually slow (327~s against 108--181~s for the others). We stopped it, kept the finished checkpoints and resumed, saving metrics after each fit so that the five folds did not have to be redone.
+
+\textbf{Budget.} The recorded successful runs of this appendix add up to about 1~h~35~min. The main campaign used 602 epochs; at about three minutes per epoch on our hardware, that would be roughly 30 hours, which is why these checks used one-epoch budgets.
+
+\textbf{What we would do again.} Inspect the archive and the patient identifiers first, freeze the patient splits, train a simple baseline while measuring time and memory, choose preprocessing and training budget on development patients only, and save the weights with the split manifest. Add dropout only when the curves show overfitting, and compare classification metrics with occlusion and Grad-CAM evidence before trusting a score.
+
+\section{Summary and reproducibility}
+\textbf{An open question.} Chapter 12 reports A1 slice accuracy of 91.6\% on its development patients, versus 97.4\% on the 47-patient test. Cohort difficulty could explain the gap. The original study records source and weight checks, but its historical checkpoints are unavailable locally for replay, leaving this question unresolved.
+
+These experiments support three messages. Predictive information persists beyond tumor texture (D.3 and D.4). Whole-image labels often persist under masking at training or inference (D.4, D.5 and D.7). Crop performance varies across experiments and training budgets (D.1 and D.7). Small test sets and mainly single-seed fits limit these conclusions despite the two-seed B1 replication.
+
+The repository includes the scripts, split manifests, reproduction guide and aggregate results (Appendix E). Full run artifacts and local weights are kept in \texttt{runs/}. The code and the documentation of this appendix were prepared with implementation and drafting assistance.

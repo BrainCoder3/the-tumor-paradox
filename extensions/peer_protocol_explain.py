@@ -80,7 +80,9 @@ def grad_cams(model, samples, device):
     independent batch examples are the corresponding per-example gradients.
     GroupNorm is per sample and dropout is disabled in evaluation mode.
     """
-    inputs = torch.from_numpy(np.stack([s["image"] for s in samples])[:, None]).to(device)
+    inputs = torch.from_numpy(np.stack([s["image"] for s in samples])[:, None]).to(
+        device
+    )
     inputs.requires_grad_(True)
     labels = torch.tensor([s["label"] for s in samples], device=device)
     features = []
@@ -100,12 +102,19 @@ def grad_cams(model, samples, device):
             maps[name] = maps["true"]
             continue
         (gradients,) = torch.autograd.grad(
-            logits.gather(1, targets[:, None]).sum(), activation, retain_graph=name == "true"
+            logits.gather(1, targets[:, None]).sum(),
+            activation,
+            retain_graph=name == "true",
         )
-        weighted = (activation * gradients.mean((2, 3), keepdim=True)).sum(1, keepdim=True)
+        weighted = (activation * gradients.mean((2, 3), keepdim=True)).sum(
+            1, keepdim=True
+        )
         maps[name] = (
             F.interpolate(
-                weighted.relu(), size=inputs.shape[-2:], mode="bilinear", align_corners=False
+                weighted.relu(),
+                size=inputs.shape[-2:],
+                mode="bilinear",
+                align_corners=False,
             )[:, 0]
             .detach()
             .cpu()
@@ -130,7 +139,13 @@ def localization(heat, tumor):
         raise ValueError("Aligned nonempty mask required for attribution")
     if not np.isfinite(heat).all() or heat.max() <= 0:
         issue = "nonfinite" if not np.isfinite(heat).all() else "all_zero"
-        return {"mass": None, "area": area, "enrichment": None, "peak_hit": None, "issue": issue}
+        return {
+            "mass": None,
+            "area": area,
+            "enrichment": None,
+            "peak_hit": None,
+            "issue": issue,
+        }
     scaled = heat.astype(np.float64) / float(heat.max())
     mass = float(scaled[mask].sum() / scaled.sum())
     return {
@@ -203,7 +218,9 @@ def choose_controls(sample):
     ry, rx = ry - 2 * radius, rx - 2 * radius
     distances = np.linalg.norm(positions - original, axis=1)
     close = np.argsort(distances, kind="stable")[:64]
-    seed = int.from_bytes(hashlib.sha256(str(sample["slice_id"]).encode()).digest()[:8], "little")
+    seed = int.from_bytes(
+        hashlib.sha256(str(sample["slice_id"]).encode()).digest()[:8], "little"
+    )
     rng = np.random.default_rng(seed)
     spread = rng.choice(len(positions), min(64, len(positions)), replace=False)
     selected = np.unique(np.concatenate([close, spread]))
@@ -261,7 +278,9 @@ def predict_perturbations(model, images, device, batch_size):
     arrays = []
     for start in range(0, len(images), batch_size):
         batch = np.stack(images[start : start + batch_size])[:, None]
-        arrays.append(model(torch.from_numpy(batch).to(device)).softmax(1).cpu().numpy())
+        arrays.append(
+            model(torch.from_numpy(batch).to(device)).softmax(1).cpu().numpy()
+        )
     values = np.concatenate(arrays)
     if not np.isfinite(values).all():
         raise ValueError("Nonfinite occlusion probabilities")
@@ -283,7 +302,9 @@ def occlusion_batch(model, samples, rows, device, batch_size):
     for sample, row in zip(samples, rows, strict=True):
         nearest, interior, radius = choose_controls(sample)
         row.update(
-            nearest_controls=len(nearest), interior_controls=len(interior), interior_radius=radius
+            nearest_controls=len(nearest),
+            interior_controls=len(interior),
+            interior_radius=radius,
         )
         for protocol, controls, fill in (
             ("nearest_zero", nearest, "zero"),
@@ -295,7 +316,9 @@ def occlusion_batch(model, samples, rows, device, batch_size):
                 continue
             # Every eligible slice has the same set of perturbation conditions.
             tumor = obscure(sample, sample["mask"], fill, radius)
-            control_images = [obscure(sample, control, fill, radius) for control in controls]
+            control_images = [
+                obscure(sample, control, fill, radius) for control in controls
+            ]
             if tumor is None or any(image is None for image in control_images):
                 continue
             images = [tumor, *control_images]
@@ -328,7 +351,11 @@ def cam_summary(rows, target):
         "valid_slices": len(valid),
         "valid_patients": len(valid_patients),
         "invalid_reasons": dict(
-            Counter(row[f"{target}_issue"] for row in rows if row[f"{target}_issue"] is not None)
+            Counter(
+                row[f"{target}_issue"]
+                for row in rows
+                if row[f"{target}_issue"] is not None
+            )
         ),
         **field_means,
     }
@@ -351,7 +378,10 @@ def paired_interval(values, labels):
     vals, labels = np.asarray(values), np.asarray(labels)
     rng = np.random.default_rng(SEED)
     groups = [vals[labels == label] for label in np.unique(labels)]
-    draws = [rng.choice(group, size=(BOOTSTRAPS, len(group)), replace=True) for group in groups]
+    draws = [
+        rng.choice(group, size=(BOOTSTRAPS, len(group)), replace=True)
+        for group in groups
+    ]
     return np.quantile(np.concatenate(draws, axis=1).mean(1), [0.025, 0.975]).tolist()
 
 
@@ -362,7 +392,9 @@ def paired_metrics(eligible, protocol):
     tumor = patient_probabilities(eligible, f"{protocol}_tumor")
     control = patient_probabilities(eligible, f"{protocol}_control")
     labels = np.array([entry[1] for entry in orig])
-    p0, pt, pc = (np.stack([entry[2] for entry in group]) for group in (orig, tumor, control))
+    p0, pt, pc = (
+        np.stack([entry[2] for entry in group]) for group in (orig, tumor, control)
+    )
     pred0, predt, predc = (p.argmax(1) for p in (p0, pt, pc))
     correct = pred0 == labels
     idx = np.arange(len(labels)), labels
@@ -383,8 +415,12 @@ def paired_metrics(eligible, protocol):
         "control_correct": int((predc == labels).sum()),
         "tumor_prediction_retained": int((predt == pred0).sum()),
         "control_prediction_retained": int((predc == pred0).sum()),
-        "originally_correct_still_correct_tumor": int(((predt == labels) & correct).sum()),
-        "originally_correct_still_correct_control": int(((predc == labels) & correct).sum()),
+        "originally_correct_still_correct_tumor": int(
+            ((predt == labels) & correct).sum()
+        ),
+        "originally_correct_still_correct_control": int(
+            ((predc == labels) & correct).sum()
+        ),
         "mean_tumor_drop": float(tumor_drop.mean()),
         "mean_control_drop": float(control_drop.mean()),
         "mean_paired_drop": float(difference.mean()),
@@ -410,7 +446,9 @@ def summarize(rows, whole):
     result = {
         "slices": len(rows),
         "patients": len(original),
-        "original_correct_patients": sum(int(p.argmax() == label) for _, label, p in original),
+        "original_correct_patients": sum(
+            int(p.argmax() == label) for _, label, p in original
+        ),
         "cam": cam,
     }
     if whole:
@@ -425,19 +463,33 @@ def patient_rows(rows, whole):
     result = []
     for patient, group in sorted(by_patient(rows).items()):
         item = {"patient_id": patient, "label": group[0]["label"], "slices": len(group)}
-        attach_probs(item, "original", np.mean([probs_for(r, "original") for r in group], axis=0))
+        attach_probs(
+            item, "original", np.mean([probs_for(r, "original") for r in group], axis=0)
+        )
         for target in CAM_TARGETS:
             for field in CAM_FIELDS:
-                item[f"{target}_{field}"] = average([r[f"{target}_{field}"] for r in group])
+                item[f"{target}_{field}"] = average(
+                    [r[f"{target}_{field}"] for r in group]
+                )
         if whole:
             for protocol in OCCLUSIONS:
                 paired = [r for r in group if r[f"{protocol}_eligible"]]
                 item[f"{protocol}_slices"] = len(paired)
                 if paired:
-                    for condition in ("original", f"{protocol}_tumor", f"{protocol}_control"):
-                        name = f"{protocol}_original" if condition == "original" else condition
+                    for condition in (
+                        "original",
+                        f"{protocol}_tumor",
+                        f"{protocol}_control",
+                    ):
+                        name = (
+                            f"{protocol}_original"
+                            if condition == "original"
+                            else condition
+                        )
                         attach_probs(
-                            item, name, np.mean([probs_for(r, condition) for r in paired], axis=0)
+                            item,
+                            name,
+                            np.mean([probs_for(r, condition) for r in paired], axis=0),
                         )
         result.append(item)
     return result
@@ -448,7 +500,11 @@ def examples_plot(path, examples, model_id):
         return
     ordered = sorted(examples.items())
     fig, axes = plt.subplots(
-        len(ordered), 5, figsize=(12, 2.55 * len(ordered)), squeeze=False, layout="constrained"
+        len(ordered),
+        5,
+        figsize=(12, 2.55 * len(ordered)),
+        squeeze=False,
+        layout="constrained",
     )
     for axis, ((label, correct), (_, sample, row, heatmaps, controls)) in zip(
         axes, ordered, strict=True
@@ -463,7 +519,9 @@ def examples_plot(path, examples, model_id):
             axis[index].imshow(image, cmap="gray")
             heat = heatmaps[target]
             if np.isfinite(heat).all() and heat.max() > 0:
-                axis[index].imshow(heat / heat.max(), cmap="magma", alpha=0.55, vmin=0, vmax=1)
+                axis[index].imshow(
+                    heat / heat.max(), cmap="magma", alpha=0.55, vmin=0, vmax=1
+                )
             axis[index].contour(mask, levels=[0.5], colors=["#51d8cf"], linewidths=0.9)
             value = row[f"{target}_mass"]
             title = "undefined" if value is None else f"{value:.1%} mass in tumor"
@@ -471,7 +529,9 @@ def examples_plot(path, examples, model_id):
         if controls:
             nearest, interior, radius = controls
             tumor_image = obscure(sample, mask, "local", radius)
-            control_image = obscure(sample, interior[0], "local", radius) if interior else None
+            control_image = (
+                obscure(sample, interior[0], "local", radius) if interior else None
+            )
             for plot, shown, title in (
                 (axis[3], tumor_image, "Tumor · local mean"),
                 (axis[4], control_image, "Interior control · local mean"),
@@ -480,16 +540,24 @@ def examples_plot(path, examples, model_id):
                     plot.imshow(shown, cmap="gray", vmin=image.min(), vmax=image.max())
                 else:
                     plot.text(
-                        0.5, 0.5, "No eligible control", transform=plot.transAxes, ha="center"
+                        0.5,
+                        0.5,
+                        "No eligible control",
+                        transform=plot.transAxes,
+                        ha="center",
                     )
                 plot.set_title(title)
         else:
             axis[3].imshow(mask, cmap="gray")
             axis[3].set_title("Visible ROI annotation")
-            axis[4].text(0.5, 0.5, "ROI-only input", transform=axis[4].transAxes, ha="center")
+            axis[4].text(
+                0.5, 0.5, "ROI-only input", transform=axis[4].transAxes, ha="center"
+            )
         for plot in axis:
             plot.axis("off")
-    fig.suptitle(f"{model_id} · hash-selected examples by true class and slice correctness")
+    fig.suptitle(
+        f"{model_id} · hash-selected examples by true class and slice correctness"
+    )
     fig.savefig(path, dpi=180, bbox_inches="tight")
     plt.close(fig)
 
@@ -517,7 +585,9 @@ def analyze_model(model, dataset, device, batch_size, model_id, output):
                 row.update(
                     {
                         f"{target}_{key}": value
-                        for key, value in localization(maps[target][index], sample["mask"]).items()
+                        for key, value in localization(
+                            maps[target][index], sample["mask"]
+                        ).items()
                     }
                 )
             group.append(row)
@@ -530,7 +600,9 @@ def analyze_model(model, dataset, device, batch_size, model_id, output):
             zip(samples, group, controls, strict=True)
         ):
             key = row["label"], row["correct"]
-            rank = hashlib.sha256(f"peer-examples-v1:{sample['slice_id']}".encode()).hexdigest()
+            rank = hashlib.sha256(
+                f"peer-examples-v1:{sample['slice_id']}".encode()
+            ).hexdigest()
             if key not in examples or rank < examples[key][0]:
                 examples[key] = (
                     rank,
@@ -541,7 +613,11 @@ def analyze_model(model, dataset, device, batch_size, model_id, output):
                 )
         rows.extend(group)
         grid_sizes[f"{grid[0]}x{grid[1]}"] += len(group)
-        if len(rows) == len(group) or len(rows) % 64 < len(group) or len(rows) == len(dataset):
+        if (
+            len(rows) == len(group)
+            or len(rows) % 64 < len(group)
+            or len(rows) == len(dataset)
+        ):
             print(
                 f"{model_id}: {len(rows)}/{len(dataset)} slices · {perf_counter() - started:.1f}s",
                 flush=True,
@@ -565,7 +641,9 @@ def summary_plots(output, summary):
         return
     fig, ax = plt.subplots(figsize=(8.1, 4.1), layout="constrained")
     x = np.arange(len(ids))
-    for index, (target, color) in enumerate((("true", "#173a53"), ("predicted", "#068888"))):
+    for index, (target, color) in enumerate(
+        (("true", "#173a53"), ("predicted", "#068888"))
+    ):
         vals = [models[name]["cam"][target]["all"]["mean_mass"] for name in ids]
         ax.bar(
             x + (index - 0.5) * 0.24,
@@ -604,7 +682,11 @@ def summary_plots(output, summary):
     if not entries:
         return
     fig, (ax, retention) = plt.subplots(
-        1, 2, figsize=(11, 4.4), layout="constrained", gridspec_kw={"width_ratios": (1.3, 1)}
+        1,
+        2,
+        figsize=(11, 4.4),
+        layout="constrained",
+        gridspec_kw={"width_ratios": (1.3, 1)},
     )
     names = {
         "nearest_zero": "Nearest / zero",
@@ -653,14 +735,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, default=Path("data/peer_protocol_cache"))
     parser.add_argument(
-        "--manifest", type=Path, default=Path("runs/peer_protocol/splits/local_manifest.csv")
+        "--manifest",
+        type=Path,
+        default=Path("runs/peer_protocol/splits/local_manifest.csv"),
     )
     parser.add_argument("--run", type=Path, default=Path("runs/peer_protocol"))
     parser.add_argument("--output", type=Path)
     parser.add_argument("--models", nargs="+", choices=MODELS, default=MODELS)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
-    parser.add_argument("--batch-size", type=int, default=8)
-    parser.add_argument("--threads", type=int, default=4)
+    parser.add_argument("--batch-size", type=int, default=4)
+    parser.add_argument("--threads", type=int, default=2)
     args = parser.parse_args()
     if args.batch_size < 1 or args.threads < 1:
         parser.error("Positive batch size and thread count required")
@@ -674,7 +758,9 @@ def main():
     protocol = run["protocol"]
     manifest_sha = digest(args.manifest)
     if protocol["manifest_sha256"] != manifest_sha:
-        raise ValueError("The evaluated manifest differs from the frozen training manifest")
+        raise ValueError(
+            "The evaluated manifest differs from the frozen training manifest"
+        )
     size = protocol["image_size"]
     if size is not None and (not isinstance(size, int) or size < 9):
         raise ValueError("The saved input resolution is invalid")
@@ -684,7 +770,9 @@ def main():
             "Expected the reconstructed independent cohort: 619 slices from 47 patients"
         )
     device_name = (
-        ("cuda" if torch.cuda.is_available() else "cpu") if args.device == "auto" else args.device
+        ("cuda" if torch.cuda.is_available() else "cpu")
+        if args.device == "auto"
+        else args.device
     )
     device = torch.device(device_name)
     torch.set_num_threads(args.threads)
@@ -699,7 +787,9 @@ def main():
             raise ValueError(f"Checkpoint hash mismatch: {model_id}")
         selected[model_id] = (checkpoint, recorded["checkpoint_sha256"])
     if not selected:
-        raise FileNotFoundError("No locally frozen checkpoints found for requested models")
+        raise FileNotFoundError(
+            "No locally frozen checkpoints found for requested models"
+        )
     output.mkdir(parents=True)
     summary = {
         "scope": "held-out reconstructed reference-protocol experiment",
@@ -725,7 +815,9 @@ def main():
     }
     for model_id, (checkpoint, _) in selected.items():
         model = get_reference_model(model_id)
-        model.load_state_dict(torch.load(checkpoint, weights_only=True, map_location="cpu"))
+        model.load_state_dict(
+            torch.load(checkpoint, weights_only=True, map_location="cpu")
+        )
         model.requires_grad_(False).to(device).eval()
         cache = args.cache.parent if args.cache.name == "test" else args.cache
         dataset = PeerDataset(

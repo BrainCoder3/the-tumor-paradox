@@ -1,6 +1,6 @@
 # The Tumor Paradox
 
-The original study is preserved in this repository. The supplementary experiments, cleaned Python scripts, notebooks, and final extended report are available in the [extensions guide](extensions/README.md). [Read the complete 94-page report](extensions/report/final_report_extended.pdf), open the [complete LaTeX source](extensions/report/latex/README.md), or view the [compiled LaTeX edition](extensions/report/LaTeX_Report.pdf).
+The original study and supplementary experiments are documented in the [73-page final report](extensions/report/Tumor_Paradox_Final_73p.pdf). The [verified aggregate results](extensions/report/results_73.json), [extensions guide](extensions/README.md) and [reproduction instructions](extensions/report/README.md) describe the additional experiments. The earlier [94-page report](extensions/report/final_report_extended.pdf), [complete LaTeX source](extensions/report/latex/README.md) and [compiled LaTeX edition](extensions/report/LaTeX_Report.pdf) remain available as detailed research records.
 
 **Can AI be right without looking at the tumor?**
 

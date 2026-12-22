@@ -1,0 +1,42 @@
+\chapter{Glossary and Reproduction Guide}
+
+\section{Glossary}
+\begin{description}\setlength\itemsep{2pt}
+\item[Slice, patient] One 2D MRI image; one person, who has several slices. All slices of a patient stay in the same split.
+\item[Patient-disjoint split] No patient appears in more than one of training, validation and test. This avoids a score inflated by images that look alike.
+\item[ROI (region of interest)] A rectangle around the tumor, taken from the expert mask and enlarged by a margin (20\% here).
+\item[Global average pooling] One average value per channel of the last feature map.
+\item[Spatial pyramid pooling] The global averages plus averages over a $2\times2$ grid, which keeps coarse position information.
+\item[Macro F1] The mean of the F1 scores of the three classes, so that each class counts equally.
+\item[Out-of-fold (OOF)] A prediction made by a model that did not train on that patient (cross-validation).
+\item[Grad-CAM] A heat map built from the gradients of a class score. It shows which regions support that score, not what the model truly needs.
+\item[TAR and AE] Share of the heat inside the tumor, and that share divided by the tumor's area share. AE $=1$ means a uniform map.
+\item[Occlusion, matched control] Replacing the tumor pixels by a constant, and doing the same to a region of equal shape elsewhere, to see if the tumor matters more.
+\item[Shortcut learning] Using a cue that works on the dataset but is not the real object of interest.
+\item[Calibration] Agreement between a model's confidence and its real accuracy; temperature scaling rescales the scores to improve it.
+\item[Epoch] One pass over the training set.
+\end{description}
+
+\section{How to reproduce the experiments}
+The data are the four CC BY 4.0 Figshare archives (\texttt{brainTumorDataPublic\_*.zip}). Follow the setup, arguments and execution order in \path{report/README.md} from the project folder. Reuse the published frozen split files for the reported native runs.
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}p{.39\linewidth}p{.56\linewidth}@{}}\toprule
+Step & Script\\\midrule
+Prepare the local patient split & \path{data.py}\\
+Train the CNNs and compare whole image and crop & \texttt{train.py}\\
+Grad-CAM and occlusion & \texttt{explain.py}\\
+Transfer learning on the local split & \path{transfer_learning.py}\\
+Dropout and augmentation (Appendix D) & \texttt{regularization.py}\\
+Hidden or visible tumor training & \texttt{context\_ablation.py}\\
+Annotation-only baselines & \texttt{shortcut\_baseline.py}\\
+Held-out attribution and occlusion & \texttt{enhance\_attribution.py}\\
+Local calibration & \path{calibration.py}\\
+Recover main split, reconstruct folds and cache data & \path{peer_protocol_split.py}, \path{peer_protocol_data.py}\\
+Native training and transfer learning & \path{peer_protocol_train.py}, \path{peer_protocol_transfer.py}\\
+Native baseline, explanations and calibration & \path{peer_protocol_baseline.py}, \path{peer_protocol_explain.py}, \path{peer_protocol_calibration.py}\\
+External pituitary evaluation & \path{peer_protocol_external.py}\\
+Check reported supplementary results & \path{verify_report_73.py}\\\bottomrule
+\end{tabular}
+\caption{Main scripts of the project.}
+\end{table}
+The main seed is 42, with a seed-43 repeat in D.7. The recovered holdout is exact, while development folds are reconstructed. Public aggregate results are in \path{report/results_73.json}, and local metrics and checkpoints are stored in \texttt{runs/}. The notebooks in \texttt{mon\_projet} show the local workflow. GPU training can vary across systems, so retain checkpoint fingerprints and the corresponding split manifests.

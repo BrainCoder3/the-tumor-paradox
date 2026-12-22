@@ -1,0 +1,57 @@
+
+\documentclass[11pt,a4paper,oneside]{report}
+\usepackage[a4paper,left=24mm,right=24mm,top=25.2mm,bottom=19mm,headheight=12pt,headsep=13pt,footskip=23pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{Latin Modern Roman}
+\usepackage{lmodern}
+\usepackage{graphicx,booktabs,longtable,array,calc,float,etoolbox,caption,xcolor,titlesec,fancyhdr}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\emergencystretch=2em
+\raggedbottom
+\definecolor{Body}{HTML}{222D36}
+\definecolor{Heading}{HTML}{14273D}
+\definecolor{Accent}{HTML}{087B78}
+\definecolor{Header}{HTML}{46515B}
+\hypersetup{colorlinks=true,linkcolor=Heading,urlcolor=Accent,pdftitle={The Tumor Paradox}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 1pt minus 1pt}
+\setlength{\tabcolsep}{4pt}
+\setlength{\LTpre}{5pt}
+\setlength{\LTpost}{5pt}
+\setlength{\LTcapwidth}{\textwidth}
+\AtBeginEnvironment{longtable}{\small}
+\captionsetup{font=small,labelfont={bf,color=Heading},textfont={color=Body},skip=5pt}
+\titleformat{\chapter}[display]{\normalfont\bfseries\color{Heading}}{\large\color{Accent}\chaptertitlename\ \thechapter}{4pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{20pt}{14pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{Heading}}{\thesection}{1em}{}
+\titlespacing*{\section}{0pt}{14pt plus 2pt minus 1pt}{7pt}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{Heading}}{\thesubsection}{1em}{}
+\titlespacing*{\subsection}{0pt}{11pt plus 2pt minus 1pt}{6pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{Header}The Tumor Paradox}
+\fancyhead[R]{\small\color{Header}\nouppercase{\rightmark}}
+\fancyfoot[R]{\small\color{Header}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{\small\color{Header}\thepage}\renewcommand{\headrulewidth}{0pt}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection. #1}}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\makeatletter
+\define@key{Gin}{alt}{}
+\makeatother
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+% Original captions use the published labels, even when the manuscript reflows.
+\newcommand{\referencecaption}[3]{%
+  \phantomsection
+  \par\smallskip\noindent{\small\textbf{#1 #2:} #3\par}%
+  \def\refkind{#1}\def\refkindfigure{Figure}%
+  \ifx\refkind\refkindfigure
+    \addcontentsline{lof}{figure}{\protect\numberline{#2}#3}%
+  \else
+    \addcontentsline{lot}{table}{\protect\numberline{#2}#3}%
+  \fi\smallskip
+}

@@ -1,100 +1,111 @@
-# Beyond the Diagnosis
+# The Tumor Paradox — 73-page edition
 
-The [extended reference report](final_report_extended.pdf) keeps the original companion report's 65-page structure, with the abstract and general conclusion updated to synthesize the subsequent experiments. It appends the supplementary experiments, figures, evidence and limitations in Appendix D and the reference-protocol extensions in Appendix E. The original contents and lists of figures and tables have clickable additions. The printed page numbering of the appendices begins at 59 and 72. Their editable sources are [Appendix D](PEER_EXTENSION.md), [Appendix E](PEER_PROTOCOL_EXTENSION.md), the corresponding [D](peer_extension.tex) and [E](peer_protocol_appendix.tex) LaTeX files, and the [revised abstract and conclusion](summary_conclusion.tex).
+The [reference report](Tumor_Paradox_Final_73p.pdf) is the compact 73-page submission. Appendix D contains the additional experiments and Appendix E gives the glossary and reproduction guide. [Verified aggregate results](results_73.json) record the numerical checks for the submitted tables and claims. The earlier 94-page [extended report](final_report_extended.pdf), its [appendix D source](PEER_EXTENSION.md), [appendix E source](PEER_PROTOCOL_EXTENSION.md), and [103-page LaTeX edition](LaTeX_Report.pdf) are detailed research records.
 
-The earlier [standalone report](Beyond_the_Diagnosis.pdf) and its [editable source](REPORT.md) remain available. The previous standalone edition is preserved in [previous_edition](previous_edition/).
+## Experimental scope
 
-The [complete LaTeX manuscript](latex/main.tex), [chapter sources and assets](latex/) and [compilation guide](latex/README.md) form a self-contained XeLaTeX project. The original chapter prose was recovered from the author's PDF, with key tables and equations transcribed and the remaining historical visual regions preserved as vector PDF assets. Appendices D and E and the revised abstract and conclusion use their editable sources directly. The [compiled LaTeX edition](LaTeX_Report.pdf) contains 103 pages because the source manuscript is reflowed. The verified 94-page PDF retains the original layout.
+| Study | Development | Test | Training |
+| --- | ---: | ---: | --- |
+| Historical reference (Chapters 1–15) | 186 | 47 | Original five-fold campaign; 15 final epochs |
+| Local compact experiments (D.1–D.6) | 163 train + 35 validation | 35 | 4–16 epochs according to experiment |
+| Native supplementary study (D.1, D.3, D.6, D.7) | 186 | 47 | One epoch; B1 repeated on five folds, seeds 42 and 43 |
 
-To rebuild the merged version from the project root, compile `report/peer_extension.tex` twice with XeLaTeX into `.venv/report-build/`, then run `python report/merge_peer_report.py --original <path-to-original-final_report.pdf>`. This command verifies the original page content, index additions and retained outline before producing the merged report.
+The 47 historical test patients were recovered exactly from the published partition constraints. The reconstructed development folds match published class/slice counts, but individual assignments differ from the unavailable historical manifests. The historical fifteen-epoch checkpoints were also unavailable locally. The supplementary results are from newly trained models, with their own checkpoint identities. All three-class CNN metrics in the report use patient-level averaging of slice probabilities unless marked as slice-level results.
 
-| Work | Entry point | Saved evidence |
-| --- | --- | --- |
-| Explore the archives, visualize the annotations and debug a CNN | [Exploratory notebook](../mon_projet/01_explorer.ipynb) | [Executed notebook captures](../mon_projet/captures/english) |
-| Prepare paired full slices and crops and split by patient | [data.py](../data.py) | [Dataset summary](../data/prepared/dataset_summary.json) |
-| Train two matched custom CNNs | [train.py](../train.py) | [Primary metrics](../runs/final/metrics.json) |
-| Measure Grad-CAM overlap and matched occlusion on test | [explain.py](../explain.py) | [Explanation summary](../runs/final/explanations/summary.json) |
-| Compare random and ImageNet initialization of the same MobileNet | [transfer_learning.py](../transfer_learning.py) | [Transfer metrics](../runs/transfer/metrics.json) |
-| Verify the stored patient scores and explanation results | [verify_results.py](../verify_results.py) | Printed audit from the saved checkpoints |
-| Recreate the English plots | [make_figures.py](make_figures.py) | [Figure files](figures) |
-| Inspect the new experiments interactively | [Extended notebook](../mon_projet/02_extended_experiments.ipynb) | Saved outputs from each enhancement |
-| Test dropout and intensity augmentation | [regularization.py](../regularization.py) | [Regularization grid](../runs/enhancements/regularization/metrics.json) |
-| Train the reference CNN on visible and tumor-hidden views | [context_ablation.py](../context_ablation.py) | [Paired context results](../runs/enhancements/context_ablation/summary.json) |
-| Test geometry-only classification and repeated development CV | [shortcut_baseline.py](../shortcut_baseline.py) | [Metrics](../runs/enhancements/shortcut_baseline/metrics.json), [development CV](../runs/enhancements/shortcut_baseline/development_cv.json) |
-| Compare frozen predictions after masking and CAM class targets | [enhance_attribution.py](../enhance_attribution.py) | [Attribution extension](../runs/enhancements/attribution/summary.json) |
-| Recalibrate patient probabilities on validation | [calibration.py](../calibration.py) | [Calibration metrics](../runs/enhancements/calibration/metrics.json) |
+## Setup
 
-## Reference repository
+Run the following from the project root (`extensions/` in the public GitHub checkout). Use a fresh working copy to reproduce the experiment folders without replacing archived results.
 
-The companion project [The Tumor Paradox](https://github.com/OUSSAMA-444444/the-tumor-paradox) was cloned into `upstream_reference/` at commit `d5f78fa23fb979fa6ba0c45da445d6675b79c539`. No software license is included in the upstream checkout. Its source remains attributed and separate; the local context adapter imports the original model factory in place. Its original split manifests, integrity baseline, and MRI data are omitted from the public repository. The reference report's historical scores and the local experiments are reported with their own protocols and patient counts.
-
-## Reproduce the models
-
-Run these commands from the project root using an activated Python environment. The reported runs used Python 3.14, PyTorch 2.10.0 and TorchVision 0.25.0 with CPU wheels. The [project README](../README.md) lists the four original Figshare ZIPs and their official checksums. Place the ZIPs in `data/raw/` before preparing a new copy of the data.
-
-```text
+```bash
 python -m pip install -r requirements.txt
 python -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
-python data.py --output data/reproduction
-python train.py --prepared data/reproduction --epochs 16 --device cpu --run runs/reproduction
-python explain.py --prepared data/reproduction --device cpu --run runs/reproduction
 ```
 
-The fine-tuning experiment requires the [official MobileNetV3 Small weights](https://download.pytorch.org/models/mobilenet_v3_small-047dcff4.pth). Save the file to a weights directory and provide its path with `--weights`. The script checks its SHA-256 digest.
+Use the compatible CUDA build of PyTorch and TorchVision for native GPU training. The recorded compact CNN used PyTorch 2.10.0+cpu. The native run records PyTorch 2.14.1+cu126, CUDA 12.6, Kali Linux under WSL and an NVIDIA T500. Install `jupyter` to run notebooks and `pyarrow` to prepare the independent external Parquet sample. The four original Figshare archives belong in `data/raw/`; see the [dataset download table](../README.md). The pinned upstream source is required for the reference CNNs and its preprocessing. An LF checkout also preserves the original configuration file identities.
 
-```text
-python transfer_learning.py --prepared data/reproduction --weights .venv/weights/mobilenet_v3_small-047dcff4.pth --run runs/transfer_reproduction
+```bash
+git -c core.autocrlf=false clone https://github.com/OUSSAMA-444444/the-tumor-paradox.git upstream_reference
+git -C upstream_reference checkout --detach d5f78fa23fb979fa6ba0c45da445d6675b79c539
 ```
 
-The saved run directories contain the checkpoints and prediction tables for both studies. The following commands verify the primary results and regenerate the figures used in the report.
+For both transfer experiments, place the [official MobileNetV3 Small checkpoint](https://download.pytorch.org/models/mobilenet_v3_small-047dcff4.pth) at `.venv/weights/mobilenet_v3_small-047dcff4.pth`. The loader verifies its SHA-256.
 
-```text
-python verify_results.py
-python report/make_figures.py
-```
+## Appendix D.1–D.6: compact study and controls
 
-## Reproduce the extensions
+These commands use the paths expected by the notebooks and verification scripts. Their output folders must be new for a fresh reproduction.
 
-From the project root, use new run directories whenever a script saves checkpoints or a new experiment. These CPU experiments can take several minutes each. The notebook reads the existing saved outputs without retraining.
-
-```text
-python shortcut_baseline.py --reference-run runs/final --run runs/reproduction_shortcut
-python shortcut_baseline.py --development-cv-only --run runs/reproduction_shortcut
-python regularization.py --run runs/reproduction_regularization --epochs 8
-python context_ablation.py --run runs/reproduction_context --epochs 5 --threads 2
-python enhance_attribution.py --output runs/reproduction_attribution --device cpu
-python calibration.py --run runs/reproduction_calibration
+```bash
+python data.py
+python train.py --epochs 16 --batch-size 32 --seed 42 --device cpu
+python explain.py --run runs/final --device cpu --seed 42
+python transfer_learning.py --epochs 4 --batch-size 32 --seed 42 --threads 4 --device cpu
+python regularization.py --epochs 8 --batch-size 32 --seed 42 --threads 4 --device cpu
+python shortcut_baseline.py --reference-run runs/final
+python shortcut_baseline.py --development-cv-only
+python context_ablation.py --epochs 5 --size 64 --batch-size 32 --threads 2 --seed 42
+python enhance_attribution.py --device cpu
+python calibration.py
 python report/make_enhancement_figures.py
-python verify_enhancements.py
 ```
 
-Run `git clone https://github.com/OUSSAMA-444444/the-tumor-paradox.git upstream_reference` and check out the pinned commit if the reference folder must be recreated. The context adapter checks the commit before importing the original model definitions. The enhancement figures read the archived directories by default.
+The four transfer arms in Table D.1 use the same partly frozen MobileNet architecture. The D.2 factorial comparison uses a separate eight-epoch budget; its checkpoints are selected by validation Macro F1. D.3 fits logistic-regression controls on annotation geometry and slice count. D.4 uses the pinned reference A1/A2 architecture on 64-pixel visible and hidden inputs. D.5 uses frozen compact and MobileNet checkpoints, and D.6 fits temperature on development probabilities. The compact test had already been evaluated, so these are secondary exploratory comparisons.
 
-## Reference-protocol experiment (Appendix E)
+## Appendix D.7: native short-budget study
 
-The saved [local slice manifest](../runs/peer_protocol/splits/local_manifest.csv) reconstructs the reference's 186 development and 47 test patients exactly. Its five local validation folds reproduce the published class and slice counts, but their individual assignments may differ from the unavailable original fold manifest. The source files match the published content fingerprint in [the integrity check](../runs/peer_protocol/splits/dataset_content_check.json). The [reference-protocol training summary](../runs/peer_protocol/summary.json), [transfer summary](../runs/peer_protocol/transfer/summary.json), [baseline metrics](../runs/peer_protocol/baseline/metrics.json), and [external sensitivity metrics](../runs/peer_protocol/external/transfer_metrics.json) contain the saved predictions and evaluation summaries.
+Use the published local split manifest and supporting evidence in `runs/peer_protocol/splits/`. The optional `peer_protocol_split.py` reconstructs a count-matched partition from the prepared inventory and is unnecessary when the frozen manifest is present.
 
-The native models were trained using Kali Linux in WSL with Python from `~/asr-env`, CUDA 12.6 and an NVIDIA T500. To reproduce the short development study in that environment, use the original archives and the saved manifest. The commands below assume that `python` refers to the activated environment, and that no files already exist in the chosen reproduction run directories.
+Prepare the development cache, perform the repeated B1 screen, then train the final native CNNs and both fully trainable MobileNet arms. The report uses seed 42 for the final fits and seeds 42 and 43 for the repeated B1 development fits.
 
-```text
+```bash
 python peer_protocol_data.py --split development
-python peer_protocol_train.py --stage development --models B1 --seeds 42 43 --epochs 1 --device cuda --threads 2 --prefetch 0 --run runs/peer_protocol_reproduction
-python peer_protocol_train.py --stage final --models A1 A2 B1 B2 --seeds 42 43 --epochs 1 --device cuda --threads 2 --prefetch 0 --run runs/peer_protocol_reproduction
+python peer_protocol_train.py --stage development --models B1 --seeds 42 43 --epochs 1 --device cuda --threads 2 --prefetch 0
+python peer_protocol_train.py --stage final --models A1 A2 B1 B2 --seeds 42 --epochs 1 --device cuda --threads 2 --prefetch 0
+python peer_protocol_transfer.py --stage development --folds fold_1 --epochs 1 --micro-batch 8 --effective-batch 16 --device cuda --threads 2
+python peer_protocol_transfer.py --stage final --folds fold_1 --epochs 1 --micro-batch 8 --effective-batch 16 --device cuda --threads 2
 python peer_protocol_data.py --split test
-python peer_protocol_train.py --stage test --models A1 A2 B1 B2 --seeds 42 43 --epochs 1 --device cuda --threads 2 --prefetch 0 --run runs/peer_protocol_reproduction
+python peer_protocol_train.py --stage test --models A1 A2 B1 B2 --seeds 42 --epochs 1 --device cuda --threads 2 --prefetch 0
+python peer_protocol_transfer.py --stage test --folds fold_1 --epochs 1 --micro-batch 8 --effective-batch 16 --device cpu --threads 2
+python peer_protocol_baseline.py
+python peer_protocol_calibration.py --seed 42
+python peer_protocol_explain.py --device cuda --batch-size 4 --threads 2
 ```
 
-The recorded cache was copied to a Linux filesystem, with source and destination SHA-256 checks, to reduce WSL I/O time. Use `--dev-cache` and `--test-cache` to specify that copy if you make one. The `peer_protocol_transfer.py` development, final and test stages use `--folds fold_1 --epochs 1 --size 128 --view roi --micro-batch 8 --effective-batch 16`. Their architecture and short budget are documented separately in Appendix E. The [attribution results](../runs/peer_protocol/explanations/summary.json), [attribution audit](../runs/peer_protocol/explanations/result_audit.json), [calibration metrics](../runs/peer_protocol/calibration/metrics.json) and [external CNN evaluation](../runs/peer_protocol/external/evaluation/sensitivity.json) are also saved. The last four sections of the [extended notebook](../mon_projet/02_extended_experiments.ipynb) display the executed native-study checks and plots.
+Use `--device cpu` when CUDA is unavailable. Use the same explicit cache folder (`--dev-cache`, `--test-cache`, or `--cache` as applicable) if copying the verified cache to a Linux filesystem under WSL. Hardware and software variation can change freshly trained weights and scores.
 
-To generate Appendix E, run `python report/build_peer_protocol_appendix.py` from the project root and compile `report/peer_protocol_appendix.tex` twice with XeLaTeX into `.venv/report-build`. The merger accepts the archived 78-page D edition as `--base`, the compiled E PDF as `--appendix` and a new output path. It verifies original page renders, links, named destinations, page numbering and bookmarks before writing the merged report.
+The external evaluation uses a fixed 20-patient, pituitary-only sample. Download the pinned preview to the expected path and let its preparation script verify the digest and select the predefined patients. It can be run after the frozen final classifiers exist.
 
-After merging Appendix E, compile `report/summary_conclusion.tex` with pdfLaTeX into `.venv/report-build/`. Run `python report/refresh_summary_conclusion.py --source <merged-report.pdf> --replacement .venv/report-build/summary_conclusion.pdf --output <revised-report.pdf>`. This updates the two body texts on their original pages and verifies that other pages, bookmarks, page labels and links are preserved.
-
-## Build the report PDF
-
-The Markdown is rendered with ReportLab. From the project root, install the rendering packages and run the builder.
-
-```text
-python -m pip install mistune PyYAML reportlab
-python report/build_report.py --output report/Beyond_the_Diagnosis.pdf
+```bash
+python -c "from pathlib import Path; from urllib.request import urlretrieve; from peer_protocol_external import SOURCE_URL; p=Path('runs/peer_protocol/external/source_preview.parquet'); p.parent.mkdir(parents=True,exist_ok=True); urlretrieve(SOURCE_URL,p)"
+python peer_protocol_external.py --stage prepare
+python peer_protocol_external.py --stage evaluate --device cuda --threads 2
+python peer_protocol_results.py
 ```
+
+The external study reports sensitivity for the pituitary class, with Wilson intervals, since all external cases have that diagnosis.
+
+## Verify saved results
+
+The original local experiment archive contains the saved checkpoints, patient/slice prediction records and generated caches. Run these commands against that archive to independently recompute classification and explanation metrics and check artifact identity.
+
+```bash
+python verify_results.py
+python verify_enhancements.py
+python peer_protocol_results.py
+python verify_report_73.py
+```
+
+`verify_report_73.py` checks the actual saved records against the rounded values in Appendix D and exports the aggregate checks to `report/results_73.json`. The public repository includes this JSON and the local split manifests. Full image archives, cache arrays, per-patient predictions, and trained weights are kept in the local experimental workspace. A newly trained model can differ from the archived checkpoint, so the exact reported-table audit applies to the archived results.
+
+The notebooks [01_explorer.ipynb](../mon_projet/01_explorer.ipynb) and [02_extended_experiments.ipynb](../mon_projet/02_extended_experiments.ipynb) present the data workflow and numerical results. Use the scripts above to generate their inputs on a fresh checkout.
+
+## Report sources
+
+The compact report's revised abstract, conclusion and appendices are in `final_75p/`. The [complete reflowed LaTeX manuscript](latex/main.tex) belongs to the older extended edition, with its editable chapter sources and historical visual assets.
+
+To rebuild the compact PDF after editing its LaTeX sections, compile `abs.tex`, `concl.tex` and `app.tex` from the `report/final_75p/` directory with XeLaTeX (compile `app.tex` twice). Install PyMuPDF with `python -m pip install pymupdf`. Keep a separate output PDF and assemble the 73-page report from the original body, revised abstract, conclusion and new appendices:
+
+```bash
+python report/merge_report_73.py --base report/Tumor_Paradox_Final_73p.pdf --original report/final_report_extended.pdf --build report/final_75p --output report/Tumor_Paradox_rebuilt.pdf
+```
+
+Run the merge command from the project root. The assembler verifies unchanged historical pages, restores internal navigation, and regenerates the supplementary contents and figure/table entries.
