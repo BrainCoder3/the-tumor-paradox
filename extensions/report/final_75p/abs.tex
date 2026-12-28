@@ -1,0 +1,75 @@
+
+\documentclass[11pt,a4paper,oneside]{report}
+\usepackage[a4paper,left=24mm,right=24mm,top=25.2mm,bottom=19mm,headheight=12pt,headsep=13pt,footskip=23pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{Latin Modern Roman}
+\usepackage{lmodern}
+\usepackage{graphicx,booktabs,longtable,array,calc,float,etoolbox,caption,xcolor,titlesec,fancyhdr}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\emergencystretch=2em
+\raggedbottom
+\definecolor{Body}{HTML}{222D36}
+\definecolor{Heading}{HTML}{14273D}
+\definecolor{Accent}{HTML}{087B78}
+\definecolor{Header}{HTML}{46515B}
+\hypersetup{colorlinks=true,linkcolor=Heading,urlcolor=Accent,pdftitle={The Tumor Paradox}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 1pt minus 1pt}
+\setlength{\tabcolsep}{4pt}
+\setlength{\LTpre}{5pt}
+\setlength{\LTpost}{5pt}
+\setlength{\LTcapwidth}{\textwidth}
+\AtBeginEnvironment{longtable}{\small}
+\captionsetup{font=small,labelfont={bf,color=Heading},textfont={color=Body},skip=5pt}
+\titleformat{\chapter}[display]{\normalfont\bfseries\color{Heading}}{\large\color{Accent}\chaptertitlename\ \thechapter}{4pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{20pt}{14pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{Heading}}{\thesection}{1em}{}
+\titlespacing*{\section}{0pt}{14pt plus 2pt minus 1pt}{7pt}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{Heading}}{\thesubsection}{1em}{}
+\titlespacing*{\subsection}{0pt}{11pt plus 2pt minus 1pt}{6pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{Header}The Tumor Paradox}
+\fancyhead[R]{\small\color{Header}\nouppercase{\rightmark}}
+\fancyfoot[R]{\small\color{Header}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{\small\color{Header}\thepage}\renewcommand{\headrulewidth}{0pt}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection. #1}}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\makeatletter
+\define@key{Gin}{alt}{}
+\makeatother
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+% Original captions use the published labels, even when the manuscript reflows.
+\newcommand{\referencecaption}[3]{%
+  \phantomsection
+  \par\smallskip\noindent{\small\textbf{#1 #2:} #3\par}%
+  \def\refkind{#1}\def\refkindfigure{Figure}%
+  \ifx\refkind\refkindfigure
+    \addcontentsline{lof}{figure}{\protect\numberline{#2}#3}%
+  \else
+    \addcontentsline{lot}{table}{\protect\numberline{#2}#3}%
+  \fi\smallskip
+}
+\begin{document}
+\color{Body}
+\pagenumbering{roman}\setcounter{page}{1}
+\chapter*{Abstract}
+High brain tumor classification scores establish predictive agreement on a benchmark. The image evidence a classifier uses requires a separate investigation. Using the Cheng contrast-enhanced MRI release, we compared a native whole-slice input with an expert-mask-guided rectangular tumor neighborhood and crossed both inputs with two pooling strategies in a common 2D convolutional architecture. The accepted release comprised 3,064 slices from 233 patients. Five-fold development used 186 patients. An independent holdout from the same release retained 47 patients and 619 slices. Each patient's prediction was obtained by averaging the probabilities of their slices, and patient-level Macro F1 was the primary outcome.
+
+The saved campaign accounts for 34 completed training runs and 602 completed epochs. A one-fold pilot tie selected a shared 20\% ROI margin per side, and the ceiling of the median selected cross-validation epoch set a common 15-epoch final schedule. The ROI model with global average pooling (B1) achieved the highest pooled development patient Macro F1 (96.64\%) and the highest independent patient Macro F1 (97.66\%, 46/47 patients correct). The whole-slice spatial pyramid model (A2) led independent slice Macro F1 (97.48\%, 604/619 correct). The paired test effects of localization were $+1.47$ percentage points with global pooling (95\% interval [$-5.02$, $+9.09$]) and $-0.50$ points with pyramid pooling (95\% interval [$-5.79$, $+5.28$]). The held-out benefit of expert localization remains inconclusive.
+
+We examined 9,780 true-class Grad-CAM maps on the 186 development patients used for final training. On correctly classified slices, whole-image models A1 and A2 assigned an average of 1.56\% and 1.07\% of positive attribution to the tumor, compared with 50.70\% and 64.36\% for regional models B1 and B2. Across all slices, patient-averaged enrichment relative to tumor area was 1.148, 0.840, 1.419 and 1.802, respectively.
+
+After replacing the annotated intensities with the normalized foreground mean, A1 and A2 each retained all 163 initially correct patient labels and all 23 errors. Patient accuracy was 87.63\% and Macro F1 was 88.62\% under original, tumor-masked and matched-control conditions. Mean true-class probability differed by $+0.095$ percentage points for A1 and $+0.023$ for A2 under tumor versus control masking. Correct classification therefore persisted on these development images. Mask shape, surrounding anatomy and acquisition cues remained available, leaving the source of the retained information uncertain.
+
+Additional experiments (Appendix D) on transfer learning, regularization, annotation-only baselines, hidden-tumor training, calibration and a short-training replication show that crop performance varies across training settings and that useful classification cues persist outside tumor texture.
+
+\vspace{5pt}
+\textbf{Keywords} Brain MRI, patient-level classification, tumor localization, regions of interest, spatial pyramid pooling, shortcut learning, explainability, reproducibility.
+
+\end{document}

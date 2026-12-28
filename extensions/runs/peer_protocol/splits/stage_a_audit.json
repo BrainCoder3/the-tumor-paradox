@@ -1,0 +1,120 @@
+{
+  "reference": {
+    "metadata_sha256": "606c8ed89cacfa38875811dba31d056bbd1c3a0a2bfeefdac646b9296361096a",
+    "published_stage_a_integer_tie_objective": 45941,
+    "published_stage_a_only_manifest_sha256": null,
+    "full_historical_patient_manifest_sha256": "d2799b068c8793943c3d96b0da6fdda1a2c705a4e00df0f0d8bee7b16844c495",
+    "full_historical_slice_manifest_sha256": "6866c3153cc1dc122299ea04aebe6930431ff066494740375a67a253858b06bb"
+  },
+  "independent_checks": {
+    "metadata_hash_matches": true,
+    "tie_cost_all_development": 55201,
+    "actual_optimal_tie_cost": 45941,
+    "unique_stage_a_optimum_given_published_counts": true,
+    "stage_a_committed_allocation_sha256": "d6087197a5d053e380a70f4afa926fc431d0cf9c1c2d1aa4ffd89d5eb484ae60",
+    "test_patient_csv_sha256": "3d7148544268de3aa60f899c0246a199f970e838c3e8d6632bb1200057a4b393",
+    "small_image_patient_in_test": true,
+    "class_counts": {
+      "meningioma": {
+        "development_patients": 65,
+        "test_patients": 17,
+        "development_slices": 565,
+        "test_slices": 143,
+        "optimal_test_cost_delta_from_all_development": -2739,
+        "number_of_class_optima": 1
+      },
+      "glioma": {
+        "development_patients": 71,
+        "test_patients": 18,
+        "development_slices": 1138,
+        "test_slices": 288,
+        "optimal_test_cost_delta_from_all_development": -3793,
+        "number_of_class_optima": 1
+      },
+      "pituitary tumor": {
+        "development_patients": 50,
+        "test_patients": 12,
+        "development_slices": 742,
+        "test_slices": 188,
+        "optimal_test_cost_delta_from_all_development": -2728,
+        "number_of_class_optima": 1
+      }
+    },
+    "reconstructed_fold_counts": {
+      "fold_1": {
+        "patients_by_class": [
+          13,
+          15,
+          10
+        ],
+        "slices_by_class": [
+          116,
+          233,
+          151
+        ]
+      },
+      "fold_2": {
+        "patients_by_class": [
+          13,
+          14,
+          10
+        ],
+        "slices_by_class": [
+          112,
+          227,
+          147
+        ]
+      },
+      "fold_3": {
+        "patients_by_class": [
+          13,
+          14,
+          10
+        ],
+        "slices_by_class": [
+          113,
+          226,
+          148
+        ]
+      },
+      "fold_4": {
+        "patients_by_class": [
+          13,
+          14,
+          10
+        ],
+        "slices_by_class": [
+          112,
+          226,
+          148
+        ]
+      },
+      "fold_5": {
+        "patients_by_class": [
+          13,
+          14,
+          10
+        ],
+        "slices_by_class": [
+          112,
+          226,
+          148
+        ]
+      }
+    },
+    "selected_local_manifest_sha256": "9ada1ec2a07aeee6f2ea219b0d3ba49b38c6af856b7934e9d40a823ed376d77b",
+    "stage_a_scientific_objectives": {
+      "patient_class_sum": 2.8598277775537153,
+      "slice_class_minimax": 0.04337994369837094,
+      "aggregate_slice_deviation": 0.24960380620416756,
+      "all_match_notebook_printed_values_to_six_decimal_places": true
+    },
+    "stage_b_reconstruction_scientific_objectives": {
+      "patient_class_sum": 3.113736180524004,
+      "slice_class_minimax": 0.10752688172043011,
+      "aggregate_slice_deviation": 1.0279557435155693,
+      "all_match_notebook_printed_values_to_six_decimal_places": true
+    }
+  },
+  "scope": "The published metadata inventory and unique Stage A tie objective establish the historical test membership. The original report supplies complete patient/slice manifest hashes including Stage B folds, but no separate hash for Stage A. The selected fold assignment matches the published aggregates with a different historical manifest hash and is therefore a reconstruction."
+}

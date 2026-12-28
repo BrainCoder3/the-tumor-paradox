@@ -1,0 +1,47 @@
+\chapter{Training Strategy and Computational Infrastructure}
+
+\section{Common optimization and validation}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p30-040.pdf}
+\end{center}
+
+Seed 42 anchored versioned streams for initialization, per-epoch order and augmentation. Corresponding runs used paired initialization and ordered sample windows, preserving independent parameter storage. Validation traversed the accepted fold in manifest order without augmentation, checked exact coverage and aggregated probabilities by patient. A failed numerical or membership check stopped the work at the affected boundary. Deterministic settings were besteffort and warnings were retained [14]. The project tested recovery from committed state; a claim of identical floating-point results across GPU kernels, library releases or hardware requires additional evidence.
+
+\section{Selection, scientific gates and frozen checkpoints}
+
+Technical integration used four two-epoch runs on Fold 1, with the 40\% ROI arms exercising larger crops and four short targeted checks addressing smaller 20\% and 30\% crops. Integration examined real-data feasibility, coverage, numerical diagnostics and recovery. The six margin pilots subsequently used both ROI models at all three margins and 15 fixed epochs. Each candidate was scored by the mean of B1 and B2 patient Macro F1 at epoch 15, with ties going to the smaller feasible margin.
+
+Primary training comprised 20 runs, with up to 30 epochs per run and a 30-epoch cosine horizon. Patience counted consecutive epochs without strict improvement in patient Macro F1. Ten such epochs permitted early termination from epoch 20 onward. Checkpoint selection first maximized full-precision patient Macro F1, then minimized validation slice cross-entropy, then used the earliest epoch at an exact tie. A same-F1 improvement in validation loss could replace a selected checkpoint while patience continued. A deterministic pass with the selected weights generated the exported validation predictions.
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p30-041.pdf}
+\end{center}
+
+margin and duration evidence to approved decisions and their report digests. An authorized transition was separate from declaring a stage computationally complete.
+
+\section{From Ubuntu to Colab and Kaggle}
+
+Local CPU execution was appropriate for HDF5 inspection, cohort checks, preprocessing, plotting and synthetic regression. Training the native whole-slice CNN repeatedly across all folds involved much larger convolution workloads. The approved route used a remote CUDA worker while preserving the same development content, file layout, class mapping and config identities. Phase 5 Colab used the VS Code extension and a Tesla T4 with 14.56 GiB (CUDA 13.0, PyTorch 2.11.0+cu130). Phase 6 preparation recorded 15,637,086,208 bytes of T4 memory, validated all 2,445 development MRI entries, and confirmed Fold 1 membership of 1,945 training and 500 validation slices. Its strict FP32 matrix multiply and backward probe reproduced the observed result twice under the configured cuBLAS workspace. That probe covers the exercised operation. Archived CNN runs retain separate determinism warnings. Free Colab access is resource-dependent [8]. The team reported quota and availability difficulties without an exact quota event export.
+
+\begin{center}
+\includegraphics[width=438.00bp,height=.84\textheight,keepaspectratio]{assets/reference-p31-042.pdf}
+\end{center}
+
+\referencecaption{Figure}{8.1}{Conceptual reconstruction from the Colab and Kaggle setup records and the saved Phase 6 report. The Drive recovery boundary and pinned inputs supported continuation across environments. The independent test ran after freezing.}
+
+The original A1 integration intentionally paused after a verified epoch-1 checkpoint as part of the recovery design. The preserved status and the saved timing of 76.5 seconds through backup precede continuation to epoch 2 under the original reviewed implementation. Durable recovery required a matching manifest, ordered history, hashes, and compatible restoration of optimizer, scheduler and RNG state. The fresh runner could reconcile a locally saved epoch with a failed backup before advancing. Drive receipts and content-addressed checkpoint objects made restoration possible without relying on ephemeral runtime files. The observed A1 result verifies completion through the recovery path. A separate uninterrupted GPU numerical equivalence run is unverified.
+
+Kaggle provisioning used a pinned T4 environment, a reviewed base plus a separate source overlay, and development and campaign-recovery bundles (Figure 8.1). The transport adapter wrote private, versioned artifacts and checked size and SHA-256 after readback. Preparation included a disposable readback probe and capacity controls. Those controls used measured checkpoint sizes, pending epochs and retained versions to estimate required local and private-storage space. They also required the reported available quota. The staged design kept checked inputs and completed attempts portable. The Phase 6 evidence records verified backups for the four frozen models and a single independent evaluation on Kaggle Tesla T4, CUDA device 0, PyTorch 2.11.0+cu130, FP32 [17, 16]. The notebook outputs in Figure 8.2 and Figure 8.3 document an additional recovery check at epoch 10 and the export of all four frozen checkpoints. General platform availability and storage policies provide context [10]. Exact final resource utilization and a complete backup/readback transcript remain unavailable locally.
+
+\begin{center}
+\includegraphics[width=446.00bp,height=.84\textheight,keepaspectratio]{assets/reference-p32-043.pdf}
+\end{center}
+
+\referencecaption{Figure}{8.2}{Saved Kaggle checkpoint recovery output. The verification cell reports restoration of model, optimizer, scheduler and CUDA RNG state through epoch 10, with epoch 11 next. Cropped from the existing notebook output [16].}
+
+\begin{center}
+\includegraphics[width=446.00bp,height=.84\textheight,keepaspectratio]{assets/reference-p32-044.pdf}
+\end{center}
+
+\referencecaption{Figure}{8.3}{Saved Kaggle frozen-checkpoint export. The notebook records the archive checksum and verifies four checkpoints before the held-out MRI was opened. Cropped from the existing notebook output [16].}

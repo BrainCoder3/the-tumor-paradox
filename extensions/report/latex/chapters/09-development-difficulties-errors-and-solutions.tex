@@ -1,0 +1,37 @@
+\chapter{Development Difficulties, Errors, and Solutions}
+
+\section{Scientific problems and design trade-offs}
+
+The first problems were methodological. A usable dataset had to support both classification and lesion localization, with reliable patient grouping. The Phase 2 review records acquisition, orientation and annotation study before final selection. The Cheng candidate met the required label and annotation structure. The group refined the data acceptance rule after the full cohort audit. Excluding all small frames or resampling to a canonical grid would have changed cohort coverage or introduced preprocessing differences. The accepted design retained them and documented the identified confounding. The record lacks a rejected-dataset incident log and a proven site-level explanation for the smaller frames.
+
+Slice counts initially appeared to give a very large sample. Inspection revealed correlated observations and class-dependent slices per patient. The accepted patient-level allocation controls leakage and balances both quantities. A grouped split with proven slice-balance optima for development folds was preferred during design. The solver returned nearly proportional counts under its time limits, so the accepted alternative was to retain the verified feasible allocation with the proof gap recorded. Likewise, there were competing plausible contextual margins. Developmentonly feasibility and matched pilots preceded the deterministic tie break. Metric choice evolved from classification accuracy and provisional overlap measures toward patient Macro F1, multiple error views and paired bootstrap uncertainty. Optional IoU and Dice for attribution are separate from the annotation-agreement audit.
+
+\section{Technical and cloud incidents}
+
+Table 9.1 distinguishes observed incidents from controls and records how each was addressed. The saved notebook outputs and validation reports document these findings. Some Python and dependency concerns were handled by recording actual local and remote versions and pinning the source and data transport. The records reviewed contain no diagnosed dependency installation failure, GPU out-of-memory incident, corrupted scientific checkpoint, exhausted Kaggle storage or missed quota reset.
+
+\referencecaption{Table}{9.1}{Problem, cause or detection, correction, and verification}
+
+\begin{center}
+\includegraphics[width=456.67bp,height=.84\textheight,keepaspectratio]{assets/reference-p33-045.pdf}
+\end{center}
+
+\begin{center}
+\includegraphics[width=456.67bp,height=.84\textheight,keepaspectratio]{assets/reference-p34-046.pdf}
+\end{center}
+
+\begin{center}
+\includegraphics[width=456.67bp,height=.84\textheight,keepaspectratio]{assets/reference-p35-047.pdf}
+\end{center}
+
+The historical Colab outputs give two distinct diagnoses. A kernel connection error explains why a current notebook cell has no successful output. A separate ROI reporting exception occurred after the historical integration output for A2, B1 and B2 had recorded complete epochs. Treating the latter as a failed classifier would have discarded usable saved results and confused a reporting defect with infeasible model geometry. The provenance-based reuse saved work while preserving the original implementation and checkpoint identities.
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p35-048.pdf}
+\end{center}
+
+\section{Phase 7 implementation checks}
+
+Synthetic checks confirmed native map dimensions, stable predictions and exact control shapes. The evaluator checks each cropped mask against its whole-image coordinates and excludes unmatched slices from all three perturbation conditions.
+
+The original Kaggle download timed out after the draft session ended. We recovered the selected epoch-15 files from version 16 of the four private backups. Each file matched its recorded SHA-256 in both the campaign summary and the independent evaluation. Repackaging changed the ZIP digest while preserving all four weight files (Table C.6). The frozen loader verified the source, configuration and split identities before development inference.

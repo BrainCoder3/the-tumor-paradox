@@ -1,0 +1,98 @@
+\chapter{Scientific Background and Literature Review}
+
+\section{Brain tumors and what MRI measures}
+
+The three study labels describe tumors with different biological origins and spatial relationships. Gliomas are a heterogeneous family of glial-lineage tumors, often intra-axial and arising within brain parenchyma. Some infiltrate surrounding tissue beyond the portion that enhances. Meningiomas arise from the meninges and are often extra-axial, with attachment to the dura and displacement of adjacent brain. Pituitary tumors arise in the pituitary region at the skull base. Growth can extend from the sella toward suprasellar structures. These are typical patterns. A class label in the dataset cannot establish the molecular subtype, grade or full extent of a lesion [12, 6].
+
+In MRI, the main magnetic field aligns a fraction of hydrogen nuclear magnetization. A radiofrequency pulse tips the magnetization, and receiver coils detect the signal as it evolves. Magnetic-field gradients encode spatial position. Reconstruction maps the measured signal to voxels. Sequence timing and pulse design determine how relaxation, proton density and other tissue properties influence brightness. MRI intensities also vary with acquisition settings and signal reconstruction. The numerical intensity on a slice therefore has no universal cross-scan meaning.
+
+\referencecaption{Table}{2.1}{Common MRI contrasts and their relationship to the study input}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p09-002.pdf}
+\end{center}
+
+Table 2.1 distinguishes commonly used sequences [6]. Axial views separate superior and inferior anatomy, sagittal views separate left and right, and coronal views separate anterior and posterior anatomy. A reconstructed 3D volume preserves voxel spacing, ordering and spatial continuity across a series. A 2D image retains only one sampling plane. The Cheng release provides selected contrast-enhanced T1 slices [3, 4]. Independently classifying each available slice and averaging probabilities by patient combines decisions across images. It does not expose a continuous 3D volume to the classifier.
+
+The dataset examples in Figure 2.1 illustrate why the tumor itself and surrounding anatomy can both be informative. Intrinsic clues include morphology, margins and internal texture, including heterogeneous enhancement or cystic components in some lesions. Outside the annotation, a lesion’s location relative to the sella, dural surfaces or ventricles, the displacement of normal tissue, and peritumoral signal can carry medical information. Enhancement also depends on the acquisition and may not cover infiltrative tumor. A contour outlines the annotated boundary and its rasterized mask marks labeled pixels. An axis-aligned bounding box encloses the mask. The study ROI is an expanded rectangular box containing the lesion and nearby tissue, as shown by the annotation examples in Figure 4.5 and Figure C.3. Its framing and scale partly reflect the annotation procedure.
+
+\begin{center}
+\includegraphics[width=439.33bp,height=.84\textheight,keepaspectratio]{assets/reference-p10-003.pdf}
+\end{center}
+
+\referencecaption{Figure}{2.1}{Examples of the three contrast-enhanced MRI labels. Existing dataset exploration panel. It illustrates the available representation and the variation in visible lesion position, shape and surroundings. These examples predate the attribution study.}
+
+\section{What the classifier learns}
+
+\subsection{Convolution, feature maps and receptive field}
+
+For a batch element with input channels $X_i$, a convolutional layer applies shared filters $W_{kiuv}$ to local spatial neighborhoods. With stride $s$ and padding $p$,
+\[
+A_k(r,c)=b_k+\sum_{i,u,v}W_{kiuv}X_i(sr+u-p,sc+v-p).
+\]
+Here $r,c$ are the output location and $u,v$ index the kernel. A filter may respond to a bright-to-dark transition or a texture pattern at several locations because its weights are shared. Its responses form a feature map. Stride selects the sampling step and reduces spatial resolution. Padding defines what a filter sees near the boundary and can make sensitivity to borders position dependent. A feature's receptive field is the input region that can influence that feature. Stacking layers expands this region and can combine local edges and textures into more complex patterns.
+
+The study CNN applies four convolutional blocks with channel widths 16, 32, 64 and 128. Each block contains two $3\times3$ convolutions. Striding in the first three blocks gives the final map an effective stride of eight. Each convolution is followed by group normalization and the rectifier $\operatorname{ReLU}(z)=\max(0,z)$. Group normalization uses the spatial and channel elements within each group of one sample, independent of other samples in the batch [19]. The eight groups in the study make this normalization compatible with small and variable native-shape batches. Within a group $G$,
+\[
+\widehat A_i=\gamma_i\frac{A_i-\mu_G}{\sqrt{\sigma_G^2+\varepsilon}}+\beta_i.
+\]
+
+The mean and variance depend on the input. The scale and offset are learned. ReLU lets the hierarchy represent nonlinear combinations of features.
+
+\subsection{From spatial features to class probabilities}
+
+Global adaptive average pooling computes $g_k=(hw)^{-1}\sum_{r,c}A_k(r,c)$ over a final feature map of dimensions $h\times w$. It supplies one value per channel to the classification head. Spatial pyramid pooling combines global features with a $2\times2$ output grid in this study. Each channel contributes one global and four regional averages. The fixed descriptor can represent coarse relative location across inputs of different dimensions [9, 14]. A given bin can correspond to a different anatomical structure in a native crop than it does in a whole slice. The two approaches also produce different head sizes. Chapter 6 gives the exact model and parameter counts.
+
+For pooled features $g$, a linear head produces three logits $z=Wg+b$. Softmax converts them to per-class probabilities $p_c=e^{z_c}/\sum_j e^{z_j}$. For a true class $y$, cross-entropy is $-\log p_y$. Backpropagation uses the chain rule to compute how this loss changes with each parameter. AdamW updates the weights using adaptive estimates of gradients and their magnitudes with decoupled weight decay [11]. The optimizer sees the class label directly. The loss does not prescribe which pixels should drive the score. Gradients can therefore favor reliable lesion features or reproducible shortcuts whenever either predicts the label in the training data.
+
+\begin{center}
+\includegraphics[width=\linewidth,height=.84\textheight,keepaspectratio]{assets/original-figure-2-2.pdf}
+\end{center}
+
+\referencecaption{Figure}{2.2}{Study classifier and supervisory signal. The dashed arrow denotes the backward training signal. Spatial annotation defines the ROI input where applicable. The training loss uses the label and predicted scores.}
+
+\section{The Tumor Paradox}
+
+Figure 2.2 explains how a model can classify correctly without being directed toward the lesion. A correct prediction agrees with the reference label. Confidence is the score assigned by the classifier and requires a separate calibration assessment before it can be interpreted as a reliable probability. Spatial attribution gives a model- and method-specific description of the image locations associated with a score. Perturbation sensitivity measures how a frozen model’s output changes under a defined intervention. Generalization concerns how performance transfers to a new sample or acquisition setting. Medical reliability adds requirements such as clinically relevant error rates and robustness across settings. High scores on a benchmark can coexist with uncertainty at every other level.
+
+A shortcut is a rule that performs well on the observed distribution yet may fail when its correlations change [7]. Scanner-related background, borders, field of view, slice orientation, framing or annotation-dependent cropping can have spurious associations with a class. A network may exploit these features, producing a Clever Hans effect when apparent recognition is driven by an unintended cue. Distinguish such cues from meaningful anatomy outside the tumor. For example, the location of a lesion near the sella and the structures it displaces may be clinically relevant even when the signal lies outside the annotated mask. Data leakage is a distinct evaluation defect. Placing neighboring slices from one patient in training and testing lets the model capitalize on shared patient information. Patient-level separation addresses that defect. Cohort-wide acquisition or selection associations can survive patient separation and then break under distribution shift.
+
+Wallis and Buvat demonstrated that a widely used brain-tumor MRI benchmark can support high classification performance even when tumor information is unavailable in the tested representation [18]. They propose that radiologists’ selection of which 2D slices to release helped create the observed bias. The result establishes a credible alternative explanation for benchmark performance on this kind of data. It motivates testing this project’s frozen classifiers and cannot establish how A1–B2 learned to classify. Equally, a correlation with framing in exploratory analysis identifies a candidate cue and does not identify what the fitted models actually use.
+
+\section{Grad-CAM and spatial interpretation}
+
+Grad-CAM uses the derivative of one class score $z_c$ with respect to a convolutional feature map [15]. With $hw$ spatial locations and channel $k$,
+\[
+\alpha_k^c=\frac{1}{hw}\sum_{r,c'}\frac{\partial z_c}{\partial A_k(r,c')},
+\qquad H^c(r,c')=\operatorname{ReLU}\!\left(\sum_k\alpha_k^cA_k(r,c')\right).
+\]
+
+Mean gradients weight channels by local class sensitivity. The positive part of the weighted sum is a coarse map of support for that logit. Both the selected class and the chosen layer matter. Maps for the predicted class explain the score the classifier actually favored. Maps for the true class support consistent comparisons across correctly and incorrectly classified slices. The project uses the final convolutional block before pooling so that all four models have a comparable spatial target. As Figure 2.3 shows, the coarse heatmap is resized to the evaluated native input and matched to the annotated mask. For an ROI, the mapped footprint is shifted to its origin in the whole MRI. Areas outside that footprint were unobserved by the model.
+
+\begin{center}
+\includegraphics[width=434.00bp,height=.84\textheight,keepaspectratio]{assets/reference-p12-007.pdf}
+\end{center}
+
+\referencecaption{Figure}{2.3}{Conceptual Grad-CAM workflow. The figure describes the method and contains no trained-model heatmap.}
+
+TAR measures the share of observed attribution mass inside the mask. Its uniform baseline is the tumor’s area fraction of the visible input. Attribution enrichment divides TAR by this fraction, so a value of one corresponds to the uniform baseline and a value above one to concentration above that baseline. This matters when comparing whole MRI against smaller crops. A smaller field of view can raise the expected inside-mask share even at uniform attribution. Padding an ROI map with zeros would confuse unobserved space with observed zero activation. Zero-mass and nonfinite maps require explicit invalid counts. Interpolation only aligns the coarse values, and does not recover fine tumor boundaries. Grad-CAM is a class-score visualization, whereas segmentation predicts pixel labels. Neither the presence nor absence of highlighted tumor pixels alone establishes causal reliance [2, 1]. Chapter 12 gives the implementation and evidence status.
+
+\section{Controlled occlusion and residual information}
+
+Occluding annotated tumor intensities and measuring a frozen model’s response probes dependence on the removed input under a specific replacement operator. A matched foreground control outside the mask estimates sensitivity to corruption of a comparable region. If tumor occlusion produces a larger drop on identical slices, that supports relative sensitivity under the chosen intervention. Similar drops are compatible with broader corruption sensitivity. Sustained performance shows that predictive information survives the intervention. Surrounding anatomy, partial tumor extent, or a visibly shaped replacement can account for the surviving signal. Neither the occlusion nor its control produces a natural counterfactual MRI.
+
+A separately trained classifier on tumor-hidden images addresses another question: whether a model can learn to use the information retained by that construction. Its weights can adapt to mask silhouettes or new intensity patterns. The frozen experiment tests an already fitted model under a change in its input distribution. The control reduces some ambiguities, while factors such as tissue composition, position and the interaction of mask boundaries with receptive fields can still differ. Random input masking and deletion tests in the literature similarly measure model response to a specified intervention [13].
+
+\section{Comparative literature and contribution}
+
+\referencecaption{Table}{2.2}{Primary literature informing the study design}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p13-008.pdf}
+\end{center}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p14-009.pdf}
+\end{center}
+
+The project compares full-image and expert-localized inputs crossed with global and spatial pyramid pooling. Patient-disjoint evaluation measures classification with the tumor visible. Grad- CAM on the development cohort measures where the fitted models assign positive attribution. Paired perturbations address a separate question about sensitivity to the annotated intensities.

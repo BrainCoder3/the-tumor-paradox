@@ -1,0 +1,47 @@
+\chapter{Scientific Discussion and Interpretation}
+
+\section{Localization and generalization}
+
+The controlled patient-level development comparison favored expert-guided ROIs under both pooling policies. B1 gained 6.08 points relative to A1 and B2 gained 5.45 points relative to A2. Both reported marginal intervals were above zero on development. Error patterns suggest one contribution to the improvement. Whole-frame models often assigned development glioma patients to meningioma (17/71 for A1 and 19/71 for A2), while B1 made none of those errors and B2 made one. The regional fits may benefit from presenting lesion-centered texture or restricting potentially misleading distant context. The input change also introduces annotation-dependent framing and increases lesion area relative to the input. The observed score differences cannot isolate which mechanism contributed.
+
+On the independent cohort, the matched localization effects were small and in opposite directions, with intervals spanning declines and improvements. B1 was numerically first in the patient analysis and correctly classified one additional patient relative to the other configurations. Clinical or statistical superiority is inconclusive. The slices gave a different ordering, and a major class discrepancy was pituitary slice performance under the ROI models. Probability averaging at the patient level can preserve correct predictions despite slice mistakes. A cohort-wide slice score also reflects unequal slice counts per patient. These are complementary measures at different grains.
+
+\begin{center}
+\includegraphics[width=376.67bp,height=.84\textheight,keepaspectratio]{assets/reference-p51-081.pdf}
+\end{center}
+
+\section{Pooling and possible reliance on context}
+
+Adding the spatial pyramid changed the feature descriptor and the head. Its lower development patient scores relative to global pooling and its negligible or negative point estimates on held-out patients offer no consistent evidence of a patient-level benefit. A2 had the top independent slice Macro F1, with a narrow numerical lead over A1. The small natural-head capacity difference, relative bins over variable inputs and aggregation grain all matter when interpreting H6. A performance gain from some spatial data at a given grain would not by itself establish that attention had shifted toward the lesion.
+
+The development maps help interpret the pooling comparison. Spatial pyramid pooling accompanied lower mean enrichment on whole MRI and higher enrichment within the ROI. B2 had the strongest average enrichment, yet B1 led the held-out patient comparison. The two rankings concern different endpoints and patient groups. A model can localize a class response within the lesion and still assign a higher score to a competing class, as in Figure 12.3.
+
+In the selected examples, whole-image models assigned positive mass to surrounding anatomy or image margins. Those regions can contain relevant context, acquisition patterns or boundary effects. Wallis and Buvat demonstrated a dataset bias under a separate intervention [18]. The maps cannot identify that mechanism here. The crop comparison extends Cheng et al.’s study of regional information with a matched 2D CNN design [4].
+
+\section{Do the classifiers focus on the tumor?}
+
+B1 and B2 concentrated more positive attribution inside the tumor than its area would predict. A1 showed modest enrichment and A2 fell below the uniform baseline. On correct whole-image predictions, most attribution lay outside the lesion.
+
+\referencecaption{Table}{13.1}{Direct answers from completed experiments and remaining evidence}
+
+\begin{center}
+\includegraphics[width=448.67bp,height=.84\textheight,keepaspectratio]{assets/reference-p52-082.pdf}
+\end{center}
+
+Table 11.2 gives the classification contrasts. Table 12.3 reports spatial overlap by correctness. Figure 12.7 compares sensitivity to the two perturbations.
+
+\section{Assessment of the six hypotheses}
+
+\referencecaption{Table}{13.2}{Hypothesis assessment against the available evidence}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p53-083.pdf}
+\end{center}
+
+\subsection{Persistence and the limits of the intervention}
+
+The results support H4 and the frozen-model interpretation of H5. A1 and A2 gave the same patient labels after we replaced the annotated intensities. Nevertheless, A2 assigned a lower probability to the true class in 96 patients and a higher one in 90. In one case the decrease reached 24.75 percentage points without changing the winning class. Probability averaging and the gap between the leading scores can preserve a label through a substantial shift in class probabilities.
+
+The matched control sharpens the interpretation. In A1, mean true-class probability was slightly higher under tumor masking than under control masking. This difference came from the pituitary group. In A2 the interval included effects in either direction. The results offer little evidence that the original intratumoral intensities were uniquely important to these patient labels under the tested conditions.
+
+H1 remains less certain. Replacing intensities preserves the location and shape of the annotation, and the surrounding image may carry legitimate signs of mass effect. Moreover, some translated controls reached dark regions beyond the brain (Figure 12.5). The experiment shows that the perturbed images retained enough information to preserve these decisions. It cannot identify a particular shortcut.

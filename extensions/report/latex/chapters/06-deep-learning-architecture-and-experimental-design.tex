@@ -1,0 +1,41 @@
+\chapter{Deep Learning Architecture and Experimental Design}
+
+\section{Framework and common backbone}
+
+PyTorch was selected for explicit control of model construction, automatic differentiation and native-shape training on CPU and CUDA, while the preprocessing and evaluation contracts remained framework-independent. The Phase 2 review considered transfer learning and larger CNN families. The approved comparison adopted a compact four-block custom CNN trained from scratch, so the representation and pooling factors could be examined with a fixed backbone design and independent model weights. GroupNorm normalizes per sample and fits the variable physical batch sizes of the native-shape data [19]. PyTorch default initialization was retained, with matched initialization streams for shapes shared across paired configurations.
+
+\begin{center}
+\includegraphics[width=439.33bp,height=.84\textheight,keepaspectratio]{assets/reference-p26-032.pdf}
+\end{center}
+
+\referencecaption{Figure}{6.1}{Conceptual architecture based on the model definitions and Phase 5 tests. Each block contains two convolution–GroupNorm–ReLU sequences. The branches share an architectural specification and have separately instantiated weights. Each linear head emits three logits.}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p26-033.pdf}
+\end{center}
+
+\section{Pooling, contrasts, and representation}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p26-034.pdf}
+\end{center}
+
+linear weights. Changing the ROI also changes the scale and framing over which the bins are defined.
+
+\referencecaption{Table}{6.1}{Final model configurations and observed parameter counts}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p27-035.pdf}
+\end{center}
+
+\section{Native-shape execution and feasibility}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p27-036.pdf}
+\end{center}
+
+On the Colab T4, all four synthetic forward/backward smoke tests passed exact count, shape and finite-gradient checks. A targeted CUDA case passed in 0.945 s and verified nonzero, finite gradients at the Grad-CAM target. The effective-window test used four batches of four full slices or sixteen successive single ROI slices. It completed one optimizer update for each configuration at an effective size of 16 (Table A.5). Whole-image peak allocated memory was approximately 206 MiB in that particular synthetic accumulation check and approximately 59 MiB for the prescribed ROI workloads. Tensor sizes and physical batch sizes differ between the comparisons. Allocator data and single-run timings address feasibility, with no controlled speed benchmark or diagnosed GPU-memory exhaustion.
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p27-037.pdf}
+\end{center}

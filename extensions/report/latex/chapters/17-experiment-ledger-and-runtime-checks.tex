@@ -1,0 +1,38 @@
+\appendix
+\chapter{Experiment Ledger and Runtime Checks}
+
+Numbers below are transcribed from the Phase 6 analytical report [17]. The reporting script regenerated the table rows and checked the aggregate counts. Each primary row distinguishes the last completed epoch from the selected checkpoint. Training loss is measured at the first and last completed epochs, and validation measures use the integration or pilot terminal epoch, or the primary selected checkpoint. F1 denotes Macro F1. Percent signs are omitted from headers where every score is a percentage.
+
+\referencecaption{Table}{A.1}{Technical integration ledger, epoch 2 validation}
+
+\begin{center}
+\includegraphics[width=374.00bp,height=.84\textheight,keepaspectratio]{assets/reference-p57-084.pdf}
+\end{center}
+
+\referencecaption{Table}{A.2}{Six development-only ROI pilots at epoch 15}
+
+\begin{center}
+\includegraphics[width=421.33bp,height=.84\textheight,keepaspectratio]{assets/reference-p57-085.pdf}
+\end{center}
+
+\referencecaption{Table}{A.3}{Final runs on the full development cohort}
+
+\begin{center}
+\includegraphics[width=320.67bp,height=.84\textheight,keepaspectratio]{assets/reference-p57-086.pdf}
+\end{center}
+
+\referencecaption{Table}{A.4}{Twenty primary development training runs}
+
+\begin{center}
+\includegraphics[width=455.33bp,height=.84\textheight,keepaspectratio]{assets/reference-p58-087.pdf}
+\end{center}
+
+\section{Synthetic T4 resource checks}
+
+Table A.5 combines metrics from the saved Phase 5 GPU notebook. The accumulation values refer to a single optimizer step under the specified synthetic batch policy. They establish feasibility within that workload.
+
+\referencecaption{Table}{A.5}{Saved synthetic CUDA feasibility tests on a Tesla T4}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p58-088.pdf}
+\end{center}

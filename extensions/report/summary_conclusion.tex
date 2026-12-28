@@ -1,0 +1,38 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,left=24mm,right=24mm,top=46.15mm,bottom=21mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,xcolor}
+\definecolor{Body}{HTML}{222D36}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 1pt minus 1pt}
+\pagestyle{empty}
+\begin{document}
+\color{Body}
+
+Can a deep learning model correctly identify a brain tumor while paying very little attention to the tumor itself? We investigated this question using 3,064 contrast-enhanced MRI slices from 233 patients, covering meningioma, glioma and pituitary tumors. The main study compared four CNNs that combined complete MRI slices or expert-defined tumor crops with two pooling strategies. We separated the data by patient, used five-fold cross-validation on 186 development patients, and reserved 47 patients for testing. After the original 602 training epochs, the best patient-level model, B1, achieved a Macro F1 of 97.66\% (46/47 correctly classified patients). The test comparison left the benefit of cropping uncertain.
+
+We extended these experiments by testing dropout, intensity augmentation, MobileNet fine-tuning, and models trained with the tumor pixels hidden. On a separate 35-patient holdout, the partially fine-tuned ImageNet crop classifier obtained 96.91\% Macro F1. Models trained on tumor-masked and visible scans each classified 29 of the 35 patients correctly. This encouraged us to investigate what information still remained in the images.
+
+We then recovered the original 47-patient test allocation and repeated the native-resolution study with reconstructed development folds and a shorter training budget. The fully trainable MobileNet achieved 61.04\% test Macro F1 with ImageNet initialization and 13.56\% with random initialization after one epoch. A geometry-and-slice-count baseline reached 60.14\%. The whole-image A1 CNN achieved 93.85\% Macro F1, although its predicted-class Grad-CAM mass inside the tumor averaged just 1.16\%. All 47 patient predictions remained unchanged under three tumor-occlusion protocols. We also evaluated confidence calibration and tested sensitivity on 20 external pituitary-tumor patients. A1 correctly classified 19 of them.
+
+The results show why classification accuracy alone is insufficient to explain a medical imaging model. Preparing the data, preventing patient overlap, managing limited computing resources and comparing models under matched conditions were as important to this project as training the CNNs themselves.
+
+\vspace{5pt}
+\textbf{Keywords} Brain MRI, tumor classification, CNN, fine-tuning, Grad-CAM, patient-level evaluation, occlusion, shortcut learning.
+
+\newgeometry{a4paper,left=24mm,right=24mm,top=52.9mm,bottom=21mm}
+
+We began this project with a question that sounded simple: can a neural network predict the correct type of brain tumor without mainly using the tumor region? To investigate it, we first had to understand the data. The MRI images were distributed across four archives, with several slices belonging to the same patient. Reading the MATLAB files, identifying patient IDs, checking the tumor masks and separating the patients into independent groups were essential steps. Through this work, we learned that data preparation and evaluation choices can influence a result before the first convolutional layer is even trained.
+
+The original experiments compared two image views and two pooling strategies. The B1 model achieved 97.66\% patient Macro F1 on 47 held-out patients, while A2 achieved 97.48\% slice Macro F1. Tumor crops improved the development scores, but the paired test intervals were inconclusive. The original Grad-CAM and occlusion results also showed that whole-image models retained patient decisions when tumor intensities were hidden on the development images. We therefore wanted to examine whether the same pattern could be observed under other training and evaluation conditions.
+
+The additional work covered dropout, intensity augmentation and transfer learning. On the separate 35-patient holdout, the partially fine-tuned crop model reached 96.91\% Macro F1, and CNNs trained with visible or hidden tumor pixels each classified 29 patients correctly. The compact CNN baseline was selected on validation for both input views in the regularization experiment.
+
+In our shorter native-resolution study, B1 achieved 80.93\% and 87.71\% pooled development Macro F1 across two seeds and five folds. On the recovered 47-patient test, A1 obtained 93.85\% while B1 obtained 87.46\%. Geometry and slice count alone gave 60.14\% Macro F1. Fully trainable ImageNet MobileNet reached 61.04\%, compared with 13.56\% from random initialization after the same one-epoch budget. Calibrating B1's probabilities reduced test log loss from 0.452 to 0.388 without changing the predicted labels.
+
+What surprised us most was that A1 placed only 1.16\% of predicted-class Grad-CAM mass inside the annotated tumor and retained all 47 patient predictions after tumor occlusion. The crop models showed greater enrichment inside the tumor, although their test scores were lower under the short training schedule. On the small external pituitary sample, A1 correctly identified 19 of 20 patients. A single tumor class cannot establish general performance on a different hospital population. The results leave questions about surrounding anatomy, image acquisition and annotation geometry, and about the longer training schedule.
+
+Training also changed the way we choose techniques. In our compact CNN, crop Macro F1 fell from 84.82\% to 69.34\% with dropout at 0.2. We learned to check for overfitting first and to keep dropout only when validation supports it. The 4 GB GPU and slow file access limited the experiments we could repeat. Moving the data cache to the Linux filesystem reduced one epoch from 8 minutes 23 seconds to 2 minutes 44 seconds, and saving checkpoints helped us resume after interruptions. If we started a similar project again, we would inspect the data, freeze patient splits, train a simple baseline, measure the time and memory needed by one epoch, then validate each change before evaluating the test set. Above all, we learned to question what a good score measures and to investigate model behavior before trusting its predictions.
+
+\end{document}

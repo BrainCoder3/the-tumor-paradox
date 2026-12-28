@@ -1,0 +1,166 @@
+{
+  "architecture": "MobileNetV3 Small, ROI, progressive unfreezing",
+  "class_names": [
+    "Méningiome",
+    "Gliome",
+    "Tumeur hypophysaire"
+  ],
+  "input_size": 128,
+  "frozen_feature_modules": 9,
+  "seed": 42,
+  "device": "cpu",
+  "threads": 3,
+  "torch": "2.10.0+cpu",
+  "torchvision": "0.25.0+cpu",
+  "optimizer": "AdamW",
+  "batch_size": 32,
+  "head_epochs": 2,
+  "max_fine_tuning_epochs": 6,
+  "patience": 3,
+  "selection": "First maximum validation patient macro F1 within each stage.",
+  "imagenet_weights_sha256": "047dcff4addef86ea5bc2eff13c9614dc11f47ab1160d0a71a25e7db994f4e1f",
+  "manifest_sha256": "99fb09e8c2bf7e79fb21740bd8f69e4cb1f40f60b921f17d81e96aa5879616b4",
+  "checkpoint_sha256": "d77bc21580a7358f4ac940f35b9613e6d46736c1bc22fb7844ad44d3394c8b86",
+  "stages": {
+    "head": {
+      "best_epoch": 2,
+      "best_val_macro_f1": 0.9406588571742837,
+      "trainable_parameters": 1731,
+      "learning_rates": [
+        0.003
+      ],
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.5084004157920217,
+          "val_loss": 0.41482314678580173,
+          "val_macro_f1": 0.8645074224021592,
+          "seconds": 0.3819510999965132
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.3275951174802558,
+          "val_loss": 0.32406472927524976,
+          "val_macro_f1": 0.9406588571742837,
+          "seconds": 0.24622969999472843
+        }
+      ]
+    },
+    "fine_tuning": {
+      "best_epoch": 4,
+      "best_val_macro_f1": 0.9740129935032483,
+      "trainable_parameters": 738219,
+      "learning_rates": [
+        0.0005,
+        0.001
+      ],
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.29879256300454915,
+          "val_loss": 0.3289228358799931,
+          "val_macro_f1": 0.8742200328407225,
+          "seconds": 18.634454600003664
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.07434643509776093,
+          "val_loss": 0.2958378564012105,
+          "val_macro_f1": 0.9363636363636364,
+          "seconds": 7.176581499996246
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.04286156756240268,
+          "val_loss": 0.2428559955875936,
+          "val_macro_f1": 0.9406588571742837,
+          "seconds": 6.9722164000049816
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.03631248146988625,
+          "val_loss": 0.26983953382949977,
+          "val_macro_f1": 0.9740129935032483,
+          "seconds": 11.479326600005152
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.02598030872816263,
+          "val_loss": 0.27257526502673524,
+          "val_macro_f1": 0.9740129935032483,
+          "seconds": 10.385333699996409
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.032737016669301275,
+          "val_loss": 0.23304049025940368,
+          "val_macro_f1": 0.9740129935032483,
+          "seconds": 6.3078642999971635
+        }
+      ]
+    }
+  },
+  "test": {
+    "patients": 35,
+    "slices": 420,
+    "arms": {
+      "roi_imagenet": {
+        "macro_f1": 0.9691228070175438,
+        "accuracy": 0.9714285714285714,
+        "balanced_accuracy": 0.9743589743589745,
+        "recall_by_class": {
+          "Méningiome": 0.9230769230769231,
+          "Gliome": 1.0,
+          "Tumeur hypophysaire": 1.0
+        },
+        "confusion_matrix": [
+          [
+            12,
+            0,
+            1
+          ],
+          [
+            0,
+            13,
+            0
+          ],
+          [
+            0,
+            0,
+            9
+          ]
+        ]
+      }
+    },
+    "contrasts": {},
+    "train_majority_class": "Gliome",
+    "majority_baseline": {
+      "macro_f1": 0.18055555555555555,
+      "accuracy": 0.37142857142857144,
+      "balanced_accuracy": 0.3333333333333333,
+      "recall_by_class": {
+        "Méningiome": 0.0,
+        "Gliome": 1.0,
+        "Tumeur hypophysaire": 0.0
+      },
+      "confusion_matrix": [
+        [
+          0,
+          13,
+          0
+        ],
+        [
+          0,
+          13,
+          0
+        ],
+        [
+          0,
+          9,
+          0
+        ]
+      ]
+    }
+  },
+  "seconds": 78.447534299994
+}

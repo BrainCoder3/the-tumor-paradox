@@ -1,0 +1,7 @@
+numpy>=2.2,<3
+scipy>=1.15,<2
+h5py>=3.13,<4
+Pillow>=11,<14
+scikit-learn>=1.6,<2
+matplotlib>=3.10,<4
+pandas>=2.2,<4

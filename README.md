@@ -1,5 +1,9 @@
 # The Tumor Paradox
 
+[Reproduce the additional experiments](extensions/report/README.md) · [Three-model numerical checks](scripts/check_submission.py) · [Progressive fine-tuning](extensions/PROGRESSIVE.md) · [Browser inference](web/engine/README.md) · [73-page report](extensions/report/Tumor_Paradox_Final_73p.pdf)
+
+The four native models and the original study below are the reference project. The team extension compares a compact whole-slice CNN, the same architecture trained on expert crops and a progressively fine-tuned MobileNetV3-Small on the same 35 test patients. Its code and interpretations are documented in [extensions/](extensions/). [Validation and replay commands](VALIDATION.md) distinguish tests that run on a clean checkout from checks that require the original experiment archive.
+
 **Can AI be right without looking at the tumor?**
 
 A brain MRI classifier can predict the correct tumor type for several reasons. It might recognize the tumor’s texture, use its anatomical location, or pick up a pattern specific to the dataset. This study asks how much each prediction depends on the visible tumor.

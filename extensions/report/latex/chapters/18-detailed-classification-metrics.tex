@@ -1,0 +1,31 @@
+\chapter{Detailed Classification Metrics}
+
+Class metrics in Table B.1 and Table B.2 are precision, recall and F1 in percent with one decimal place. The classification reports preserve the class order meningioma, glioma and pituitary tumor. The matrix graphics annotate each cell with its exact count and color by row fraction.
+
+\referencecaption{Table}{B.1}{Pooled development per-class classification results}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p59-089.pdf}
+\end{center}
+
+Development patient confusion is illustrated in Figure B.1. Whole MRI missed more glioma patients, with 17 and 19 of 71 assigned meningioma. The localized inputs reduced those specific errors to zero for B1 and one for B2. Conversely, three B1 and four B2 meningioma patients were assigned pituitary, compared with zero A1 and one A2. The corresponding slice errors are given in Figure B.2. The ROI arms correctly classified more glioma slices but missed more meningioma and pituitary slices. The results express the changed error profile at both levels.
+
+\begin{center}
+\includegraphics[width=437.33bp,height=.84\textheight,keepaspectratio]{assets/reference-p59-090.pdf}
+\end{center}
+
+\referencecaption{Figure}{B.1}{Pooled development patient confusion counts. Model-specific selected checkpoints contributed one out-of-fold prediction per patient. Rows are the reference class and columns the predicted class. Source: Phase 6 Appendix A [17].}
+
+The independent patient and slice confusion matrices are in Figure 11.1 and Figure 11.2. All accuracy and Macro F1 values in the main tables and all per-class rounded values here were recomputed from these 16 matrices during report production. Intervals and losses were carried through from the saved record.
+
+\begin{center}
+\includegraphics[width=437.33bp,height=.84\textheight,keepaspectratio]{assets/reference-p60-091.pdf}
+\end{center}
+
+\referencecaption{Figure}{B.2}{Pooled development slice confusion counts. Each eligible development slice contributes to one held-out fold for each configuration. Source: Phase 6 Appendix A [17].}
+
+\referencecaption{Table}{B.2}{Independent test per-class classification results}
+
+\begin{center}
+\includegraphics[width=459.20bp,height=.84\textheight,keepaspectratio]{assets/reference-p60-092.pdf}
+\end{center}

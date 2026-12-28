@@ -1,0 +1,704 @@
+[
+  {
+    "caseId": "case-01",
+    "modelId": "baseline",
+    "masked": false,
+    "probabilities": [
+      0.9211199283599854,
+      0.005472809076309204,
+      0.07340719550848007
+    ],
+    "predicted": 0,
+    "grid": 16,
+    "heatmapMean": 68.1551513671875
+  },
+  {
+    "caseId": "case-01",
+    "modelId": "baseline",
+    "masked": true,
+    "probabilities": [
+      0.9512193202972412,
+      0.012765128165483475,
+      0.03601554036140442
+    ],
+    "predicted": 0,
+    "grid": 16,
+    "heatmapMean": 67.88885498046875
+  },
+  {
+    "caseId": "case-02",
+    "modelId": "baseline",
+    "masked": false,
+    "probabilities": [
+      0.9898200631141663,
+      0.0030298037454485893,
+      0.007150149438530207
+    ],
+    "predicted": 0,
+    "grid": 16,
+    "heatmapMean": 68.476318359375
+  },
+  {
+    "caseId": "case-02",
+    "modelId": "baseline",
+    "masked": true,
+    "probabilities": [
+      0.984748899936676,
+      0.00791681557893753,
+      0.007334213238209486
+    ],
+    "predicted": 0,
+    "grid": 16,
+    "heatmapMean": 61.16204833984375
+  },
+  {
+    "caseId": "case-03",
+    "modelId": "baseline",
+    "masked": false,
+    "probabilities": [
+      0.9969679713249207,
+      0.0030315278563648462,
+      5.159042757441057e-07
+    ],
+    "predicted": 0,
+    "grid": 16,
+    "heatmapMean": 74.77215576171875
+  },
+  {
+    "caseId": "case-03",
+    "modelId": "baseline",
+    "masked": true,
+    "probabilities": [
+      0.9400723576545715,
+      0.05992705002427101,
+      5.736673074352439e-07
+    ],
+    "predicted": 0,
+    "grid": 16,
+    "heatmapMean": 87.76751708984375
+  },
+  {
+    "caseId": "case-04",
+    "modelId": "baseline",
+    "masked": false,
+    "probabilities": [
+      0.0024978641886264086,
+      0.9974159002304077,
+      8.618349966127425e-05
+    ],
+    "predicted": 1,
+    "grid": 16,
+    "heatmapMean": 46.19696044921875
+  },
+  {
+    "caseId": "case-04",
+    "modelId": "baseline",
+    "masked": true,
+    "probabilities": [
+      0.003074836917221546,
+      0.9969039559364319,
+      2.115292227244936e-05
+    ],
+    "predicted": 1,
+    "grid": 16,
+    "heatmapMean": 49.196044921875
+  },
+  {
+    "caseId": "case-05",
+    "modelId": "baseline",
+    "masked": false,
+    "probabilities": [
+      0.12197495251893997,
+      0.8775728940963745,
+      0.0004521413648035377
+    ],
+    "predicted": 1,
+    "grid": 16,
+    "heatmapMean": 50.20660400390625
+  },
+  {
+    "caseId": "case-05",
+    "modelId": "baseline",
+    "masked": true,
+    "probabilities": [
+      0.07664824277162552,
+      0.9232269525527954,
+      0.0001247768523171544
+    ],
+    "predicted": 1,
+    "grid": 16,
+    "heatmapMean": 52.17266845703125
+  },
+  {
+    "caseId": "case-06",
+    "modelId": "baseline",
+    "masked": false,
+    "probabilities": [
+      0.023104218766093254,
+      0.9753046631813049,
+      0.0015911285299807787
+    ],
+    "predicted": 1,
+    "grid": 16,
+    "heatmapMean": 54.20050048828125
+  },
+  {
+    "caseId": "case-06",
+    "modelId": "baseline",
+    "masked": true,
+    "probabilities": [
+      0.02746163122355938,
+      0.9716686606407166,
+      0.0008696389268152416
+    ],
+    "predicted": 1,
+    "grid": 16,
+    "heatmapMean": 53.35015869140625
+  },
+  {
+    "caseId": "case-07",
+    "modelId": "baseline",
+    "masked": false,
+    "probabilities": [
+      0.8413726091384888,
+      0.02235778421163559,
+      0.13626958429813385
+    ],
+    "predicted": 0,
+    "grid": 16,
+    "heatmapMean": 54.2198486328125
+  },
+  {
+    "caseId": "case-07",
+    "modelId": "baseline",
+    "masked": true,
+    "probabilities": [
+      0.8255916237831116,
+      0.08731622248888016,
+      0.08709210157394409
+    ],
+    "predicted": 0,
+    "grid": 16,
+    "heatmapMean": 51.01080322265625
+  },
+  {
+    "caseId": "case-08",
+    "modelId": "baseline",
+    "masked": false,
+    "probabilities": [
+      0.00802400428801775,
+      1.1869712579937186e-05,
+      0.9919641017913818
+    ],
+    "predicted": 2,
+    "grid": 16,
+    "heatmapMean": 83.11944580078125
+  },
+  {
+    "caseId": "case-08",
+    "modelId": "baseline",
+    "masked": true,
+    "probabilities": [
+      0.007485255133360624,
+      1.2391809832479339e-05,
+      0.9925023317337036
+    ],
+    "predicted": 2,
+    "grid": 16,
+    "heatmapMean": 83.2374267578125
+  },
+  {
+    "caseId": "case-09",
+    "modelId": "baseline",
+    "masked": false,
+    "probabilities": [
+      0.8741515278816223,
+      0.046015676110982895,
+      0.07983273267745972
+    ],
+    "predicted": 0,
+    "grid": 16,
+    "heatmapMean": 56.6087646484375
+  },
+  {
+    "caseId": "case-09",
+    "modelId": "baseline",
+    "masked": true,
+    "probabilities": [
+      0.90743088722229,
+      0.04450436308979988,
+      0.048064667731523514
+    ],
+    "predicted": 0,
+    "grid": 16,
+    "heatmapMean": 59.72235107421875
+  },
+  {
+    "caseId": "case-01",
+    "modelId": "crop",
+    "masked": false,
+    "probabilities": [
+      0.8905074596405029,
+      0.07578396052122116,
+      0.0337085984647274
+    ],
+    "predicted": 0,
+    "grid": 16,
+    "heatmapMean": 75.41973876953125
+  },
+  {
+    "caseId": "case-01",
+    "modelId": "crop",
+    "masked": true,
+    "probabilities": [
+      0.12963081896305084,
+      0.42160820960998535,
+      0.4487609565258026
+    ],
+    "predicted": 2,
+    "grid": 16,
+    "heatmapMean": 40.0694580078125
+  },
+  {
+    "caseId": "case-02",
+    "modelId": "crop",
+    "masked": false,
+    "probabilities": [
+      0.9830189347267151,
+      0.0012807479361072183,
+      0.01570037566125393
+    ],
+    "predicted": 0,
+    "grid": 16,
+    "heatmapMean": 101.19073486328125
+  },
+  {
+    "caseId": "case-02",
+    "modelId": "crop",
+    "masked": true,
+    "probabilities": [
+      0.2753177583217621,
+      0.5755442380905151,
+      0.149137943983078
+    ],
+    "predicted": 1,
+    "grid": 16,
+    "heatmapMean": 56.341796875
+  },
+  {
+    "caseId": "case-03",
+    "modelId": "crop",
+    "masked": false,
+    "probabilities": [
+      0.49317100644111633,
+      0.5065395832061768,
+      0.00028935985756106675
+    ],
+    "predicted": 1,
+    "grid": 16,
+    "heatmapMean": 78.933837890625
+  },
+  {
+    "caseId": "case-03",
+    "modelId": "crop",
+    "masked": true,
+    "probabilities": [
+      0.02958751656115055,
+      0.9661570191383362,
+      0.004255509935319424
+    ],
+    "predicted": 1,
+    "grid": 16,
+    "heatmapMean": 67.177001953125
+  },
+  {
+    "caseId": "case-04",
+    "modelId": "crop",
+    "masked": false,
+    "probabilities": [
+      0.02500929869711399,
+      0.9749532341957092,
+      3.7461108149727806e-05
+    ],
+    "predicted": 1,
+    "grid": 16,
+    "heatmapMean": 60.03033447265625
+  },
+  {
+    "caseId": "case-04",
+    "modelId": "crop",
+    "masked": true,
+    "probabilities": [
+      0.12642574310302734,
+      0.8699525594711304,
+      0.0036217630840837955
+    ],
+    "predicted": 1,
+    "grid": 16,
+    "heatmapMean": 55.84832763671875
+  },
+  {
+    "caseId": "case-05",
+    "modelId": "crop",
+    "masked": false,
+    "probabilities": [
+      0.2360791712999344,
+      0.7620168924331665,
+      0.0019039922626689076
+    ],
+    "predicted": 1,
+    "grid": 16,
+    "heatmapMean": 75.84039306640625
+  },
+  {
+    "caseId": "case-05",
+    "modelId": "crop",
+    "masked": true,
+    "probabilities": [
+      0.1048252061009407,
+      0.7975238561630249,
+      0.09765087068080902
+    ],
+    "predicted": 1,
+    "grid": 16,
+    "heatmapMean": 48.31707763671875
+  },
+  {
+    "caseId": "case-06",
+    "modelId": "crop",
+    "masked": false,
+    "probabilities": [
+      0.5717400908470154,
+      0.40528908371925354,
+      0.022970806807279587
+    ],
+    "predicted": 0,
+    "grid": 16,
+    "heatmapMean": 57.00115966796875
+  },
+  {
+    "caseId": "case-06",
+    "modelId": "crop",
+    "masked": true,
+    "probabilities": [
+      0.061616554856300354,
+      0.9284254312515259,
+      0.00995808094739914
+    ],
+    "predicted": 1,
+    "grid": 16,
+    "heatmapMean": 55.8634033203125
+  },
+  {
+    "caseId": "case-07",
+    "modelId": "crop",
+    "masked": false,
+    "probabilities": [
+      0.6521267890930176,
+      0.0933564305305481,
+      0.2545167803764343
+    ],
+    "predicted": 0,
+    "grid": 16,
+    "heatmapMean": 48.0401611328125
+  },
+  {
+    "caseId": "case-07",
+    "modelId": "crop",
+    "masked": true,
+    "probabilities": [
+      0.16871200501918793,
+      0.6643806099891663,
+      0.16690735518932343
+    ],
+    "predicted": 1,
+    "grid": 16,
+    "heatmapMean": 36.19976806640625
+  },
+  {
+    "caseId": "case-08",
+    "modelId": "crop",
+    "masked": false,
+    "probabilities": [
+      0.01946530118584633,
+      0.0006783884600736201,
+      0.9798563718795776
+    ],
+    "predicted": 2,
+    "grid": 16,
+    "heatmapMean": 72.9949951171875
+  },
+  {
+    "caseId": "case-08",
+    "modelId": "crop",
+    "masked": true,
+    "probabilities": [
+      0.21007134020328522,
+      0.22498761117458344,
+      0.5649409890174866
+    ],
+    "predicted": 2,
+    "grid": 16,
+    "heatmapMean": 33.47772216796875
+  },
+  {
+    "caseId": "case-09",
+    "modelId": "crop",
+    "masked": false,
+    "probabilities": [
+      0.8767112493515015,
+      0.0005247314693406224,
+      0.1227639764547348
+    ],
+    "predicted": 0,
+    "grid": 16,
+    "heatmapMean": 76.80517578125
+  },
+  {
+    "caseId": "case-09",
+    "modelId": "crop",
+    "masked": true,
+    "probabilities": [
+      0.1373833417892456,
+      0.41706618666648865,
+      0.44555047154426575
+    ],
+    "predicted": 2,
+    "grid": 16,
+    "heatmapMean": 35.671875
+  },
+  {
+    "caseId": "case-01",
+    "modelId": "finetuned",
+    "masked": false,
+    "probabilities": [
+      0.9664629101753235,
+      6.411670619854704e-05,
+      0.033472903072834015
+    ],
+    "predicted": 0,
+    "grid": 4,
+    "heatmapMean": 98.265380859375
+  },
+  {
+    "caseId": "case-01",
+    "modelId": "finetuned",
+    "masked": true,
+    "probabilities": [
+      0.6816452145576477,
+      0.3183215856552124,
+      3.326803562231362e-05
+    ],
+    "predicted": 0,
+    "grid": 4,
+    "heatmapMean": 53.9105224609375
+  },
+  {
+    "caseId": "case-02",
+    "modelId": "finetuned",
+    "masked": false,
+    "probabilities": [
+      0.9991376399993896,
+      0.0007297375123016536,
+      0.00013252159988041967
+    ],
+    "predicted": 0,
+    "grid": 4,
+    "heatmapMean": 82.01666259765625
+  },
+  {
+    "caseId": "case-02",
+    "modelId": "finetuned",
+    "masked": true,
+    "probabilities": [
+      0.8530671000480652,
+      0.10639891773462296,
+      0.04053399711847305
+    ],
+    "predicted": 0,
+    "grid": 4,
+    "heatmapMean": 45.66546630859375
+  },
+  {
+    "caseId": "case-03",
+    "modelId": "finetuned",
+    "masked": false,
+    "probabilities": [
+      0.9980366826057434,
+      0.001812177011743188,
+      0.00015112993423826993
+    ],
+    "predicted": 0,
+    "grid": 4,
+    "heatmapMean": 77.68255615234375
+  },
+  {
+    "caseId": "case-03",
+    "modelId": "finetuned",
+    "masked": true,
+    "probabilities": [
+      0.9897632598876953,
+      0.010236412286758423,
+      4.0459696037942194e-07
+    ],
+    "predicted": 0,
+    "grid": 4,
+    "heatmapMean": 78.9674072265625
+  },
+  {
+    "caseId": "case-04",
+    "modelId": "finetuned",
+    "masked": false,
+    "probabilities": [
+      3.647649236881989e-06,
+      0.9999957084655762,
+      5.472238626680337e-07
+    ],
+    "predicted": 1,
+    "grid": 4,
+    "heatmapMean": 130.87261962890625
+  },
+  {
+    "caseId": "case-04",
+    "modelId": "finetuned",
+    "masked": true,
+    "probabilities": [
+      0.7351895570755005,
+      0.2647966146469116,
+      1.378625620418461e-05
+    ],
+    "predicted": 0,
+    "grid": 4,
+    "heatmapMean": 58.26654052734375
+  },
+  {
+    "caseId": "case-05",
+    "modelId": "finetuned",
+    "masked": false,
+    "probabilities": [
+      3.6717625334858894e-05,
+      0.999954104423523,
+      9.20671573112486e-06
+    ],
+    "predicted": 1,
+    "grid": 4,
+    "heatmapMean": 118.3609619140625
+  },
+  {
+    "caseId": "case-05",
+    "modelId": "finetuned",
+    "masked": true,
+    "probabilities": [
+      0.1259191334247589,
+      0.8585672974586487,
+      0.015513630583882332
+    ],
+    "predicted": 1,
+    "grid": 4,
+    "heatmapMean": 61.763427734375
+  },
+  {
+    "caseId": "case-06",
+    "modelId": "finetuned",
+    "masked": false,
+    "probabilities": [
+      9.512946417089552e-05,
+      0.9999039173126221,
+      8.976030017038283e-07
+    ],
+    "predicted": 1,
+    "grid": 4,
+    "heatmapMean": 110.2467041015625
+  },
+  {
+    "caseId": "case-06",
+    "modelId": "finetuned",
+    "masked": true,
+    "probabilities": [
+      0.00393172912299633,
+      0.9960665106773376,
+      1.757892505338532e-06
+    ],
+    "predicted": 1,
+    "grid": 4,
+    "heatmapMean": 86.98809814453125
+  },
+  {
+    "caseId": "case-07",
+    "modelId": "finetuned",
+    "masked": false,
+    "probabilities": [
+      0.1441335827112198,
+      0.4111555814743042,
+      0.44471079111099243
+    ],
+    "predicted": 2,
+    "grid": 4,
+    "heatmapMean": 85.72454833984375
+  },
+  {
+    "caseId": "case-07",
+    "modelId": "finetuned",
+    "masked": true,
+    "probabilities": [
+      0.24921604990959167,
+      0.7228057980537415,
+      0.02797817438840866
+    ],
+    "predicted": 1,
+    "grid": 4,
+    "heatmapMean": 73.03887939453125
+  },
+  {
+    "caseId": "case-08",
+    "modelId": "finetuned",
+    "masked": false,
+    "probabilities": [
+      2.6779403347609865e-12,
+      6.558067422446356e-10,
+      1.0
+    ],
+    "predicted": 2,
+    "grid": 4,
+    "heatmapMean": 160.46380615234375
+  },
+  {
+    "caseId": "case-08",
+    "modelId": "finetuned",
+    "masked": true,
+    "probabilities": [
+      0.40906816720962524,
+      0.04102809354662895,
+      0.5499037504196167
+    ],
+    "predicted": 2,
+    "grid": 4,
+    "heatmapMean": 77.1318359375
+  },
+  {
+    "caseId": "case-09",
+    "modelId": "finetuned",
+    "masked": false,
+    "probabilities": [
+      0.3241559565067291,
+      0.03891079127788544,
+      0.6369332671165466
+    ],
+    "predicted": 2,
+    "grid": 4,
+    "heatmapMean": 45.776123046875
+  },
+  {
+    "caseId": "case-09",
+    "modelId": "finetuned",
+    "masked": true,
+    "probabilities": [
+      0.37131959199905396,
+      0.4893534183502197,
+      0.13932694494724274
+    ],
+    "predicted": 1,
+    "grid": 4,
+    "heatmapMean": 63.9290771484375
+  }
+]

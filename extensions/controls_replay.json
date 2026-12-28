@@ -1,0 +1,222 @@
+{
+  "status": "passed",
+  "manifest_sha256": "99fb09e8c2bf7e79fb21740bd8f69e4cb1f40f60b921f17d81e96aa5879616b4",
+  "upstream_commit": "d5f78fa23fb979fa6ba0c45da445d6675b79c539",
+  "probability_atol": 1e-05,
+  "validation_and_test": {
+    "val": {
+      "patients": 35,
+      "slices": 494
+    },
+    "test": {
+      "patients": 35,
+      "slices": 420
+    }
+  },
+  "regularization": {
+    "full_baseline": {
+      "checkpoint_sha256": "0a8a53265aec24a1b15e76ef686dc6d4ae7bc2a5a526a8ce91264ea4ed6f585a",
+      "validation": {
+        "macro_f1": 0.8180909545227385,
+        "accuracy": 0.8,
+        "max_probability_error": 2.8701019338939204e-08
+      },
+      "test": {
+        "macro_f1": 0.8610916316035531,
+        "accuracy": 0.8571428571428571,
+        "max_probability_error": 2.922515873748921e-08
+      }
+    },
+    "full_dropout": {
+      "checkpoint_sha256": "41149771bc45978232467179b0e752366626b80c4da929ddf867ce50fb12febd",
+      "validation": {
+        "macro_f1": 0.8136200716845878,
+        "accuracy": 0.8,
+        "max_probability_error": 2.9300689652345113e-08
+      },
+      "test": {
+        "macro_f1": 0.8610916316035531,
+        "accuracy": 0.8571428571428571,
+        "max_probability_error": 2.9505157428388884e-08
+      }
+    },
+    "full_augmentation": {
+      "checkpoint_sha256": "60d9ae3042dd17a15357f3a11745f6657dcba3cd695c143341cdcb091e2659d8",
+      "validation": {
+        "macro_f1": 0.6956766917293233,
+        "accuracy": 0.6857142857142857,
+        "max_probability_error": 2.9666137657535785e-08
+      },
+      "test": {
+        "macro_f1": 0.7476190476190476,
+        "accuracy": 0.7428571428571429,
+        "max_probability_error": 2.943344112882329e-08
+      }
+    },
+    "full_dropout_augmentation": {
+      "checkpoint_sha256": "86da788d159f52b2674b9484cdf2e913e0324c7a249772a07f51ea18ac703f45",
+      "validation": {
+        "macro_f1": 0.7077831454643048,
+        "accuracy": 0.7142857142857143,
+        "max_probability_error": 2.8031921339710664e-08
+      },
+      "test": {
+        "macro_f1": 0.8005050505050505,
+        "accuracy": 0.8,
+        "max_probability_error": 2.902450557673575e-08
+      }
+    },
+    "roi_baseline": {
+      "checkpoint_sha256": "8785ee3ae1610d96861c60725cd6ba3b3b5f425b2191a36de2ccf9e520cc9491",
+      "validation": {
+        "macro_f1": 0.9406588571742837,
+        "accuracy": 0.9428571428571428,
+        "max_probability_error": 2.6018524224014072e-08
+      },
+      "test": {
+        "macro_f1": 0.8481711525189786,
+        "accuracy": 0.8571428571428571,
+        "max_probability_error": 2.6332092284420128e-08
+      }
+    },
+    "roi_dropout": {
+      "checkpoint_sha256": "90117a13e367f81f2d328a0f127410e07e80404b7c40e945c318b91af6f54d0a",
+      "validation": {
+        "macro_f1": 0.8911064425770308,
+        "accuracy": 0.8857142857142857,
+        "max_probability_error": 1.959609985391353e-08
+      },
+      "test": {
+        "macro_f1": 0.6934254828991672,
+        "accuracy": 0.7142857142857143,
+        "max_probability_error": 2.4603271531198345e-08
+      }
+    },
+    "roi_augmentation": {
+      "checkpoint_sha256": "83fd20e230a74b38e6da68802ffe3df07f01bd27835dc3ef47e9590523213d7f",
+      "validation": {
+        "macro_f1": 0.8409303412809724,
+        "accuracy": 0.8571428571428571,
+        "max_probability_error": 2.911224361579201e-08
+      },
+      "test": {
+        "macro_f1": 0.9031897659348639,
+        "accuracy": 0.9142857142857143,
+        "max_probability_error": 2.9116821287367145e-08
+      }
+    },
+    "roi_dropout_augmentation": {
+      "checkpoint_sha256": "602918d34967eb949c18382da2c96b6cd8160d82ce76a7605766014e3e74e187",
+      "validation": {
+        "macro_f1": 0.9398282340311326,
+        "accuracy": 0.9428571428571428,
+        "max_probability_error": 2.5841522255376503e-08
+      },
+      "test": {
+        "macro_f1": 0.8232938076416337,
+        "accuracy": 0.8285714285714286,
+        "max_probability_error": 2.8276824992623517e-08
+      }
+    }
+  },
+  "context": {
+    "A1_visible": {
+      "checkpoint_sha256": "16aa2ef0f4d95e937c38011abf5b6d9f29f12dc72ca387ef70feae8b84a133fc",
+      "validation": {
+        "macro_f1": 0.8385638008063637,
+        "accuracy": 0.8285714285714286
+      },
+      "test": {
+        "macro_f1": 0.8264957264957266,
+        "accuracy": 0.8285714285714286,
+        "max_probability_error": 5.960464477539063e-08
+      }
+    },
+    "A1_hidden": {
+      "checkpoint_sha256": "7df327c84bd92dc8a56c9a344b33c2cd201bc21a4def7f10f405921cf0e8825b",
+      "validation": {
+        "macro_f1": 0.8385638008063637,
+        "accuracy": 0.8285714285714286
+      },
+      "test": {
+        "macro_f1": 0.8264957264957266,
+        "accuracy": 0.8285714285714286,
+        "max_probability_error": 1.1920928955078125e-07
+      }
+    },
+    "A2_visible": {
+      "checkpoint_sha256": "8d7d8370c016feeca8c7b51d756c07c495246b85fa801ed5e665f1c3fb96f800",
+      "validation": {
+        "macro_f1": 0.8716049382716049,
+        "accuracy": 0.8571428571428571
+      },
+      "test": {
+        "macro_f1": 0.8300844704353475,
+        "accuracy": 0.8285714285714286,
+        "max_probability_error": 5.960464477539063e-08
+      }
+    },
+    "A2_hidden": {
+      "checkpoint_sha256": "05a8ba1555e413870681fcf7ce8ab2b03406fc4fed2a2d834ad36ced5835f903",
+      "validation": {
+        "macro_f1": 0.8385638008063637,
+        "accuracy": 0.8285714285714286
+      },
+      "test": {
+        "macro_f1": 0.8294197031039136,
+        "accuracy": 0.8285714285714286,
+        "max_probability_error": 1.1920928955078125e-07
+      }
+    }
+  },
+  "transfer": {
+    "full_random": {
+      "checkpoint_sha256": "c13a80b0729d27a83e6279a3fa878796f3462758b9d93db0ea58c4f03a9dd22c",
+      "validation": {
+        "macro_f1": 0.1702127659574468,
+        "accuracy": 0.34285714285714286
+      },
+      "test": {
+        "macro_f1": 0.18055555555555555,
+        "accuracy": 0.37142857142857144,
+        "max_probability_error": 1.1595535254205203e-08
+      }
+    },
+    "full_imagenet": {
+      "checkpoint_sha256": "e5d8594b81b9a0c0bf6ced12e490d77a8552f5f6fe4904c69bdd1f7552ddf03a",
+      "validation": {
+        "macro_f1": 0.9229629629629629,
+        "accuracy": 0.9142857142857143
+      },
+      "test": {
+        "macro_f1": 0.8347578347578347,
+        "accuracy": 0.8285714285714286,
+        "max_probability_error": 2.9753112751329525e-08
+      }
+    },
+    "roi_random": {
+      "checkpoint_sha256": "5fd6ad1142d7e757c6c79656e000dce42ed7bc619869fb9499bff1c2ec188255",
+      "validation": {
+        "macro_f1": 0.13636363636363638,
+        "accuracy": 0.2571428571428571
+      },
+      "test": {
+        "macro_f1": 0.13636363636363638,
+        "accuracy": 0.2571428571428571,
+        "max_probability_error": 1.4669418346713314e-08
+      }
+    },
+    "roi_imagenet": {
+      "checkpoint_sha256": "9a558eabc616f7e63f0345104972f753d735a057c85ad481a0418fd3a90a7de7",
+      "validation": {
+        "macro_f1": 0.9740129935032483,
+        "accuracy": 0.9714285714285714
+      },
+      "test": {
+        "macro_f1": 0.9691228070175438,
+        "accuracy": 0.9714285714285714,
+        "max_probability_error": 2.8565216081410938e-08
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+*.py text eol=lf
+*.md text eol=lf
+*.tex text eol=lf
+*.ipynb text eol=lf
+requirements.txt text eol=lf
+*.pdf binary
+protocol_folds.txt text eol=lf
+runs/peer_protocol/splits/* -text
+*.json text eol=lf

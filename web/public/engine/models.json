@@ -1,0 +1,726 @@
+{
+  "version": 1,
+  "classes": [
+    "Méningiome",
+    "Gliome",
+    "Tumeur hypophysaire"
+  ],
+  "size": 128,
+  "training": "progressive",
+  "manifestSha256": "99fb09e8c2bf7e79fb21740bd8f69e4cb1f40f60b921f17d81e96aa5879616b4",
+  "casesSha256": "442f5a5f20a3e9bf890e013631e134a4727cbed8d7fc0ae81719bf9774580999",
+  "models": [
+    {
+      "id": "baseline",
+      "view": "full",
+      "mean": [
+        0.0
+      ],
+      "std": [
+        1.0
+      ],
+      "grid": 16,
+      "layers": [
+        {
+          "op": "conv",
+          "out": 12,
+          "w": 0,
+          "b": 300,
+          "kernel": 5,
+          "stride": 2,
+          "depthwise": false,
+          "activation": "ReLU"
+        },
+        {
+          "op": "pool"
+        },
+        {
+          "op": "conv",
+          "out": 24,
+          "w": 312,
+          "b": 2904,
+          "kernel": 3,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "ReLU"
+        },
+        {
+          "op": "pool"
+        },
+        {
+          "op": "conv",
+          "out": 40,
+          "w": 2928,
+          "b": 11568,
+          "kernel": 3,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "ReLU"
+        },
+        {
+          "op": "conv",
+          "out": 64,
+          "w": 11608,
+          "b": 34648,
+          "kernel": 3,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "ReLU"
+        }
+      ],
+      "head": {
+        "out": 3,
+        "w": 34712,
+        "b": 34904
+      },
+      "floats": 34907,
+      "checkpointSha256": "d39d30e430a4e390c63483991cbb7fe84ca55e7f9bb01f76c7ac36e28860c746",
+      "weightsSha256": "3369f25e09f3f602b26e4717fae5471af8e8556bcc5554a500330e4994c53958",
+      "macroF1": 0.8924694515487355,
+      "correct": 31,
+      "patients": 35,
+      "confusion": [
+        [
+          13,
+          0,
+          0
+        ],
+        [
+          3,
+          10,
+          0
+        ],
+        [
+          1,
+          0,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "crop",
+      "view": "roi",
+      "mean": [
+        0.0
+      ],
+      "std": [
+        1.0
+      ],
+      "grid": 16,
+      "layers": [
+        {
+          "op": "conv",
+          "out": 12,
+          "w": 0,
+          "b": 300,
+          "kernel": 5,
+          "stride": 2,
+          "depthwise": false,
+          "activation": "ReLU"
+        },
+        {
+          "op": "pool"
+        },
+        {
+          "op": "conv",
+          "out": 24,
+          "w": 312,
+          "b": 2904,
+          "kernel": 3,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "ReLU"
+        },
+        {
+          "op": "pool"
+        },
+        {
+          "op": "conv",
+          "out": 40,
+          "w": 2928,
+          "b": 11568,
+          "kernel": 3,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "ReLU"
+        },
+        {
+          "op": "conv",
+          "out": 64,
+          "w": 11608,
+          "b": 34648,
+          "kernel": 3,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "ReLU"
+        }
+      ],
+      "head": {
+        "out": 3,
+        "w": 34712,
+        "b": 34904
+      },
+      "floats": 34907,
+      "checkpointSha256": "7be2c9e51d48c0ddf690e9e5218aa7fc0128007a21e095e8afa4146926562c5f",
+      "weightsSha256": "007b2187f2722a2223c980d83450b83660539e5379d0e93d0efa443d8021cdd2",
+      "macroF1": 0.9133333333333332,
+      "correct": 32,
+      "patients": 35,
+      "confusion": [
+        [
+          11,
+          0,
+          2
+        ],
+        [
+          1,
+          12,
+          0
+        ],
+        [
+          0,
+          0,
+          9
+        ]
+      ]
+    },
+    {
+      "id": "finetuned",
+      "view": "roi",
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ],
+      "grid": 4,
+      "layers": [
+        {
+          "op": "conv",
+          "out": 16,
+          "w": 0,
+          "b": 432,
+          "kernel": 3,
+          "stride": 2,
+          "depthwise": false,
+          "activation": "Hardswish"
+        },
+        {
+          "op": "conv",
+          "out": 16,
+          "w": 448,
+          "b": 592,
+          "kernel": 3,
+          "stride": 2,
+          "depthwise": true,
+          "activation": "ReLU"
+        },
+        {
+          "op": "se",
+          "reduce": {
+            "out": 8,
+            "w": 608,
+            "b": 736
+          },
+          "expand": {
+            "out": 16,
+            "w": 744,
+            "b": 872
+          }
+        },
+        {
+          "op": "conv",
+          "out": 16,
+          "w": 888,
+          "b": 1144,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "linear"
+        },
+        {
+          "op": "conv",
+          "out": 72,
+          "w": 1160,
+          "b": 2312,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "ReLU"
+        },
+        {
+          "op": "conv",
+          "out": 72,
+          "w": 2384,
+          "b": 3032,
+          "kernel": 3,
+          "stride": 2,
+          "depthwise": true,
+          "activation": "ReLU"
+        },
+        {
+          "op": "conv",
+          "out": 24,
+          "w": 3104,
+          "b": 4832,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "linear"
+        },
+        {
+          "op": "save"
+        },
+        {
+          "op": "conv",
+          "out": 88,
+          "w": 4856,
+          "b": 6968,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "ReLU"
+        },
+        {
+          "op": "conv",
+          "out": 88,
+          "w": 7056,
+          "b": 7848,
+          "kernel": 3,
+          "stride": 1,
+          "depthwise": true,
+          "activation": "ReLU"
+        },
+        {
+          "op": "conv",
+          "out": 24,
+          "w": 7936,
+          "b": 10048,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "linear"
+        },
+        {
+          "op": "add"
+        },
+        {
+          "op": "conv",
+          "out": 96,
+          "w": 10072,
+          "b": 12376,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "Hardswish"
+        },
+        {
+          "op": "conv",
+          "out": 96,
+          "w": 12472,
+          "b": 14872,
+          "kernel": 5,
+          "stride": 2,
+          "depthwise": true,
+          "activation": "Hardswish"
+        },
+        {
+          "op": "se",
+          "reduce": {
+            "out": 24,
+            "w": 14968,
+            "b": 17272
+          },
+          "expand": {
+            "out": 96,
+            "w": 17296,
+            "b": 19600
+          }
+        },
+        {
+          "op": "conv",
+          "out": 40,
+          "w": 19696,
+          "b": 23536,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "linear"
+        },
+        {
+          "op": "save"
+        },
+        {
+          "op": "conv",
+          "out": 240,
+          "w": 23576,
+          "b": 33176,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "Hardswish"
+        },
+        {
+          "op": "conv",
+          "out": 240,
+          "w": 33416,
+          "b": 39416,
+          "kernel": 5,
+          "stride": 1,
+          "depthwise": true,
+          "activation": "Hardswish"
+        },
+        {
+          "op": "se",
+          "reduce": {
+            "out": 64,
+            "w": 39656,
+            "b": 55016
+          },
+          "expand": {
+            "out": 240,
+            "w": 55080,
+            "b": 70440
+          }
+        },
+        {
+          "op": "conv",
+          "out": 40,
+          "w": 70680,
+          "b": 80280,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "linear"
+        },
+        {
+          "op": "add"
+        },
+        {
+          "op": "save"
+        },
+        {
+          "op": "conv",
+          "out": 240,
+          "w": 80320,
+          "b": 89920,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "Hardswish"
+        },
+        {
+          "op": "conv",
+          "out": 240,
+          "w": 90160,
+          "b": 96160,
+          "kernel": 5,
+          "stride": 1,
+          "depthwise": true,
+          "activation": "Hardswish"
+        },
+        {
+          "op": "se",
+          "reduce": {
+            "out": 64,
+            "w": 96400,
+            "b": 111760
+          },
+          "expand": {
+            "out": 240,
+            "w": 111824,
+            "b": 127184
+          }
+        },
+        {
+          "op": "conv",
+          "out": 40,
+          "w": 127424,
+          "b": 137024,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "linear"
+        },
+        {
+          "op": "add"
+        },
+        {
+          "op": "conv",
+          "out": 120,
+          "w": 137064,
+          "b": 141864,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "Hardswish"
+        },
+        {
+          "op": "conv",
+          "out": 120,
+          "w": 141984,
+          "b": 144984,
+          "kernel": 5,
+          "stride": 1,
+          "depthwise": true,
+          "activation": "Hardswish"
+        },
+        {
+          "op": "se",
+          "reduce": {
+            "out": 32,
+            "w": 145104,
+            "b": 148944
+          },
+          "expand": {
+            "out": 120,
+            "w": 148976,
+            "b": 152816
+          }
+        },
+        {
+          "op": "conv",
+          "out": 48,
+          "w": 152936,
+          "b": 158696,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "linear"
+        },
+        {
+          "op": "save"
+        },
+        {
+          "op": "conv",
+          "out": 144,
+          "w": 158744,
+          "b": 165656,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "Hardswish"
+        },
+        {
+          "op": "conv",
+          "out": 144,
+          "w": 165800,
+          "b": 169400,
+          "kernel": 5,
+          "stride": 1,
+          "depthwise": true,
+          "activation": "Hardswish"
+        },
+        {
+          "op": "se",
+          "reduce": {
+            "out": 40,
+            "w": 169544,
+            "b": 175304
+          },
+          "expand": {
+            "out": 144,
+            "w": 175344,
+            "b": 181104
+          }
+        },
+        {
+          "op": "conv",
+          "out": 48,
+          "w": 181248,
+          "b": 188160,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "linear"
+        },
+        {
+          "op": "add"
+        },
+        {
+          "op": "conv",
+          "out": 288,
+          "w": 188208,
+          "b": 202032,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "Hardswish"
+        },
+        {
+          "op": "conv",
+          "out": 288,
+          "w": 202320,
+          "b": 209520,
+          "kernel": 5,
+          "stride": 2,
+          "depthwise": true,
+          "activation": "Hardswish"
+        },
+        {
+          "op": "se",
+          "reduce": {
+            "out": 72,
+            "w": 209808,
+            "b": 230544
+          },
+          "expand": {
+            "out": 288,
+            "w": 230616,
+            "b": 251352
+          }
+        },
+        {
+          "op": "conv",
+          "out": 96,
+          "w": 251640,
+          "b": 279288,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "linear"
+        },
+        {
+          "op": "save"
+        },
+        {
+          "op": "conv",
+          "out": 576,
+          "w": 279384,
+          "b": 334680,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "Hardswish"
+        },
+        {
+          "op": "conv",
+          "out": 576,
+          "w": 335256,
+          "b": 349656,
+          "kernel": 5,
+          "stride": 1,
+          "depthwise": true,
+          "activation": "Hardswish"
+        },
+        {
+          "op": "se",
+          "reduce": {
+            "out": 144,
+            "w": 350232,
+            "b": 433176
+          },
+          "expand": {
+            "out": 576,
+            "w": 433320,
+            "b": 516264
+          }
+        },
+        {
+          "op": "conv",
+          "out": 96,
+          "w": 516840,
+          "b": 572136,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "linear"
+        },
+        {
+          "op": "add"
+        },
+        {
+          "op": "save"
+        },
+        {
+          "op": "conv",
+          "out": 576,
+          "w": 572232,
+          "b": 627528,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "Hardswish"
+        },
+        {
+          "op": "conv",
+          "out": 576,
+          "w": 628104,
+          "b": 642504,
+          "kernel": 5,
+          "stride": 1,
+          "depthwise": true,
+          "activation": "Hardswish"
+        },
+        {
+          "op": "se",
+          "reduce": {
+            "out": 144,
+            "w": 643080,
+            "b": 726024
+          },
+          "expand": {
+            "out": 576,
+            "w": 726168,
+            "b": 809112
+          }
+        },
+        {
+          "op": "conv",
+          "out": 96,
+          "w": 809688,
+          "b": 864984,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "linear"
+        },
+        {
+          "op": "add"
+        },
+        {
+          "op": "conv",
+          "out": 576,
+          "w": 865080,
+          "b": 920376,
+          "kernel": 1,
+          "stride": 1,
+          "depthwise": false,
+          "activation": "Hardswish"
+        }
+      ],
+      "head": {
+        "out": 3,
+        "w": 920952,
+        "b": 922680
+      },
+      "floats": 922683,
+      "checkpointSha256": "d77bc21580a7358f4ac940f35b9613e6d46736c1bc22fb7844ad44d3394c8b86",
+      "weightsSha256": "33df89910b6d0a4b221b4ae6dde2bc35ccb2454b88ab97a4cdf2e098bc23ed30",
+      "macroF1": 0.9691228070175438,
+      "correct": 34,
+      "patients": 35,
+      "confusion": [
+        [
+          12,
+          0,
+          1
+        ],
+        [
+          0,
+          13,
+          0
+        ],
+        [
+          0,
+          0,
+          9
+        ]
+      ]
+    }
+  ]
+}
