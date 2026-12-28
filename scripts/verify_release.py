@@ -120,6 +120,7 @@ def main():
     run(*python, "scripts/smoke_check.py")
     maps = [args.maps.resolve()] if args.maps else []
     run("node", "web/engine/check.mjs", *maps)
+    run("node", "web/engine/check-comparison.mjs")
     if args.archive:
         with TemporaryDirectory() as directory:
             replay(args.archive.resolve(), Path(directory))

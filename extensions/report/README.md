@@ -113,6 +113,7 @@ python verify_enhancements.py
 python verify_controls.py
 python verify_progressive.py --compare runs/transfer
 python peer_protocol_results.py
+python verify_native_checkpoints.py
 python verify_report_73.py
 ```
 

@@ -28,6 +28,7 @@ from the repository root before downloading data.
 python scripts/check_submission.py
 python -m unittest discover -s scripts -p test_comparison.py -v
 node web/engine/check.mjs
+node web/engine/check-comparison.mjs
 ```
 
 The Python checks independently derive the patient counts, accuracies and
@@ -36,6 +37,14 @@ the split digests, model identities, label order and validation selection.
 The JavaScript check verifies the exported files and runs nine cases with
 three classifiers on both original and masked inputs. Those 54 slice-level
 predictions are software test cases. They do not estimate accuracy.
+The comparison check selects one classifier, selects all three, interrupts a
+model download, retries and tests paired changes in the score for the same
+reference label. For each input the heatmap target is the current prediction,
+which can change after masking.
+
+The [comparison notebook](extensions/mon_projet/03_model_comparison.ipynb)
+recomputes this table and the two validation checkpoint choices from the
+released aggregates. It needs NumPy, Matplotlib and pandas.
 
 For the complete public checks, install the [CPU environment](extensions/report/README.md#setup)
 and run the following from the repository root. This adds native and compact

@@ -46,6 +46,34 @@ With the optional reference maps, all 884,736 output heatmap pixels must agree
 within one gray level on a 0–255 scale. The public application never reads
 `reference.json`; this file is a test fixture.
 
+## Compare one model or all three
+
+In a browser module served under the same origin as `web/public/`:
+
+```js
+import { loadLab } from './engine/index.js';
+import { comparisonLab } from './comparison.js';
+
+const lab = await loadLab();
+const study = comparisonLab(lab);
+try {
+  const [first] = await study.compare('case-09', ['finetuned']);
+  console.log(first.original.probabilities, first.masked.probabilities);
+  const rows = await study.compare('case-09');
+  console.table(rows.map(({ modelId, change }) => ({ modelId, ...change })));
+} finally {
+  lab.dispose();
+}
+```
+
+Run `node web/engine/check-comparison.mjs` in the repository root. The comparison
+uses the original image and its occluded counterpart for every model. The
+reference delta is masked minus visible score for the annotated class. Multiply
+it by 100 for percentage points. The original-class delta uses the class that
+won before masking as the fixed target, even when the classifier changes its
+decision. The nine cases illustrate individual slices. Reported test scores
+are computed separately by pooling all slices for each of the 35 patients.
+
 ### Chromium worker check
 
 For a browser integration check, install `playwright-core` in a temporary

@@ -32,6 +32,8 @@ The supplementary studies use different cohorts and training budgets. The recove
 
 ## Code and materials
 
+- [Compare three trained models in a notebook](mon_projet/03_model_comparison.ipynb). The comparison runs from aggregate data on a fresh checkout.
+
 - [Three-model comparison and automated checks](../VALIDATION.md), including a [CPU replay of 16 controls](verify_controls.py)
 - [Progressive unfreezing](PROGRESSIVE.md) and its [aggregate record](progressive_results.json). The original D.1 transfer experiment used a single training stage. The new two-stage run agreed on all 35 patient labels with that partly frozen ImageNet crop model.
 
