@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(resolve(process.argv[2] || '.', 'package.json'));
 const { chromium } = require('playwright-core');
-const local = !process.argv[3];
+const local = !process.argv[3] || process.argv[3] === '-';
 const base = fileURLToPath(new URL('../dist/', import.meta.url));
 const types = {
   '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json',
@@ -148,8 +148,15 @@ try {
   await allPredictions();
   assert.equal(await page.locator('html').getAttribute('lang'), 'fr');
   assert.equal(await page.locator('h1').innerText(), 'Tester une IRM cérébrale');
+  await page.locator('#jump-predictions').click();
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'analysis-title');
+  await page.evaluate(() => window.scrollTo(0, 0));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   if (artifact) await page.screenshot({ path: artifact + '-mobile.png', fullPage: true });
+  for (const width of [320, 620]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  }
   const pdf = await context.request.get(origin + '/report.pdf');
   assert.equal(pdf.status(), 200);
   assert.equal((await pdf.body()).subarray(0, 5).toString(), '%PDF-');

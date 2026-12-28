@@ -7,14 +7,16 @@ const copy = {
   en: {
     brand: 'MRI research lab', nav: ['MRI Lab', 'Results', 'Method'], report: 'Report', code: 'Source code',
     title: 'Test a brain MRI',
-    intro: 'Import a slice or choose an example to compare predictions.',
+    intro: 'Compare how three models read the same MRI slice, from the whole image to a close-up of the tumor.',
     scope: 'Research demo · Not for diagnosis',
     examples: 'Choose an example', upload: 'Import an image', dataset: 'Cheng MRI dataset',
+    exampleHint: 'All three models run on annotated examples.', uploadLabel: 'Try your own MRI',
+    uploadHint: 'PNG or JPEG · processed in your browser', goPredictions: 'See predictions',
     case: 'Case', local: 'Imported slice', advanced: 'Analysis tools',
     unknown: 'No reference label', reference: 'Reference', whole: 'Whole slice', crop: 'Model crop',
     heat: 'Grad-CAM', overlay: 'Outline', occlusion: 'Occlusion', visible: 'Original', hidden: 'Masked',
     figure: 'MRI image showing the selected input or attribution map',
-    originalNote: 'Expert outline shown in green. The viewer displays the selected slice.',
+    originalNote: 'The green outline marks the expert annotation.',
     inputNote: 'The model sees this 128 × 128 input, with pixels set to zero in masked mode.',
     heatNote: 'Color shows positive Grad-CAM for the current prediction. Brighter areas contribute more to its score.',
     localNote: 'Training and test results apply to the Cheng dataset. An imported image has no known reference label here.',
@@ -39,14 +41,16 @@ const copy = {
   fr: {
     brand: 'Laboratoire de recherche IRM', nav: ['Labo IRM', 'Résultats', 'Méthode'], report: 'Rapport', code: 'Code source',
     title: 'Tester une IRM cérébrale',
-    intro: 'Importez une coupe ou choisissez un exemple pour comparer les prédictions.',
+    intro: 'Comparez la façon dont trois modèles analysent la même coupe IRM, de l’image entière à la zone tumorale.',
     scope: 'Démo de recherche · Hors diagnostic',
     examples: 'Choisir un exemple', upload: 'Importer une image', dataset: 'IRM de Cheng',
+    exampleHint: 'Les trois modèles se lancent sur les exemples annotés.', uploadLabel: 'Tester votre IRM',
+    uploadHint: 'PNG ou JPEG · traité dans votre navigateur', goPredictions: 'Voir les prédictions',
     case: 'Cas', local: 'Coupe importée', advanced: 'Outils d’analyse',
     unknown: 'Sans étiquette de référence', reference: 'Référence', whole: 'Coupe entière', crop: 'Recadrage',
     heat: 'Grad-CAM', overlay: 'Contour', occlusion: 'Masquage', visible: 'Original', hidden: 'Masqué',
     figure: 'Coupe IRM montrant l’entrée sélectionnée ou la carte d’attribution',
-    originalNote: 'Le contour expert apparaît en vert. La visionneuse montre la coupe sélectionnée.',
+    originalNote: 'Le contour vert délimite la région annotée par un expert.',
     inputNote: 'Cette entrée mesure 128 × 128 pixels. En mode masqué, les pixels de la zone sont mis à zéro.',
     heatNote: 'La couleur montre les zones associées à la prédiction selon Grad-CAM. Une zone claire contribue davantage à son score.',
     localNote: 'Les scores de l’étude concernent le jeu de Cheng. Une image importée n’a pas d’étiquette de référence ici.',
@@ -148,23 +152,36 @@ function render() {
   const examples = t.classes.map((label, i) => `<optgroup label="${label}">${lab.cases.filter(c => c.label === i)
     .map(c => `<option value="${c.id}">${caseName(c.id)} · ${label}</option>`).join('')}</optgroup>`).join('');
   view.innerHTML = `
-    <div class="lab-intro"><div><h1>${t.title}</h1><p>${t.intro}</p></div><span class="scope-link">${t.scope}</span></div>
+    <section class="lab-intro" aria-labelledby="lab-title">
+      <div class="intro-copy"><h1 id="lab-title">${t.title}</h1><p>${t.intro}</p><small>${t.scope}</small></div>
+      <figure class="intro-scan">
+        <img src="./engine/case-06.png" alt="" width="512" height="512" decoding="async">
+        <figcaption>${t.dataset} <span>·</span> ${caseName('case-06')}</figcaption>
+      </figure>
+    </section>
     <div class="input-bar">
-      <div class="input-options">
-        <button type="button" class="button" id="open-upload" aria-describedby="private-note">${t.upload}</button>
-        <input id="slice-file" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
-        <label for="example">${t.examples}</label>
-        <select id="example"><option value="" disabled>${t.examples}</option>${examples}</select>
-        <button type="button" class="button outline" id="clear-image" hidden>${t.clearImage}</button>
+      <div class="input-option example-option">
+        <div class="option-copy"><label for="example">${t.examples}</label><p id="example-hint">${t.exampleHint}</p></div>
+        <select id="example" aria-describedby="example-hint"><option value="" disabled>${t.examples}</option>${examples}</select>
       </div>
-      <p id="private-note">${t.format} ${t.privacy}</p>
+      <div class="input-option upload-option">
+        <div class="option-copy"><p class="option-title">${t.uploadLabel}</p><p>${t.uploadHint}</p></div>
+        <div class="upload-actions">
+          <button type="button" class="button" id="open-upload" aria-describedby="private-note"><span aria-hidden="true" class="upload-icon">↑</span>${t.upload}</button>
+          <input id="slice-file" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
+          <button type="button" class="remove-image" id="clear-image" hidden>${t.clearImage}</button>
+        </div>
+      </div>
+      <p id="private-note" hidden>${t.format} ${t.privacy}</p>
       <p class="notice error" id="upload-error" role="alert" hidden></p>
     </div>
     <div class="workspace ${advanced ? 'with-tools' : ''}">
       <section class="panel viewer" aria-labelledby="viewer-title">
         <div class="panel-heading viewer-header">
           <div><h2 id="viewer-title"></h2><p id="viewer-subtitle"></p></div>
-          <span class="reference" id="reference"></span>
+          <div class="viewer-header-actions"><span class="reference" id="reference"></span>
+            <button class="jump-predictions" type="button" id="jump-predictions">${t.goPredictions} <span aria-hidden="true">↓</span></button>
+          </div>
         </div>
         <div class="annotation-editor" id="annotation" hidden>
           <button class="button outline" id="draw" type="button" aria-pressed="false">${t.draw}</button>
@@ -194,7 +211,7 @@ function render() {
       </section>
       <section class="panel analysis-panel" aria-labelledby="analysis-title">
         <div class="controls">
-          <h2 id="analysis-title">${t.analysis}</h2>
+          <h2 id="analysis-title" tabindex="-1">${t.analysis}</h2>
           <p class="notice" id="analysis-status" role="status" aria-live="polite" hidden></p>
           <button class="button outline" id="run" type="button" hidden>${t.run}</button>
         </div>
@@ -240,6 +257,7 @@ function refresh() {
   setPressed('[data-view]', mode, 'view');
   setPressed('[data-occlusion]', masked ? 'hidden' : 'visible', 'occlusion');
   $('#clear-image').hidden = !local;
+  $('#private-note').hidden = !local && $('#upload-error').hidden;
   $('#annotation').hidden = !local;
   $('#remove-region').disabled = !bounds;
   $('#draw').textContent = drawing ? t.finish : t.draw;
@@ -554,6 +572,7 @@ function clickLab(event) {
     $([ '[data-heat="', heatModel, '"]' ].join(''))?.focus();
   } else if (button.id === 'run') run();
   else if (button.id === 'open-upload') $('#slice-file').click();
+  else if (button.id === 'jump-predictions') $('#analysis-title').focus();
   else if (button.id === 'clear-image') {
     removeLocal();
     setError('#upload-error', null);
