@@ -2,11 +2,11 @@
 
 [Open the public lab](https://tumor-paradox-lab.vercel.app/) · [Read the report](../extensions/report/Tumor_Paradox.pdf)
 
-The lab runs three fitted classifiers using the same browser worker. Nine annotated examples from the Cheng release cover the three reference classes. Select a slice and a model, view positive Grad-CAM for the selected prediction, or replace the annotated pixels by zero. On Case 06, masking raises the crop CNN's glioma score from 40.5% to 92.8%, and the predicted class changes. That observation concerns one slice and one intervention. The Results tab displays separate metrics aggregated per patient.
+The lab runs three fitted classifiers using the same browser worker. Choose one of nine annotated examples from the Cheng release to see all three predictions immediately. Open **Analysis tools** for the full class scores, Grad-CAM or masking. On Case 06, masking raises the crop CNN's glioma score from 40.5% to 92.8%, and the predicted class changes. That observation concerns one slice and one intervention. The Results tab displays separate metrics aggregated per patient.
 
 ## Images you import
 
-Use opaque, grayscale PNG or JPEG exports without identifying text. Each side must be 128–4096 pixels and the file must be at most 12 MiB. Rectangular exports are padded for the whole-slice input. The baseline runs as soon as you select **Run models**. Draw a region or enter its coordinates to enable both crop models and masking. The region is a manually placed ellipse. The crop models were evaluated on expert annotations. Imported images have no reference label in the lab and are excluded from study metrics.
+Use opaque, grayscale PNG or JPEG exports without identifying text. Each side must be 128–4096 pixels and the file must be at most 12 MiB. Rectangular exports are padded for the whole-slice input. The baseline runs automatically after a successful import. Draw a region or enter its coordinates to run both crop models and enable masking. The region is a manually placed ellipse. The crop models were evaluated on expert annotations. Imported images have no reference label in the lab and are excluded from study metrics.
 
 File decoding, pixel preparation and inference run locally. The application makes ordinary read-only requests for its static files. It has no upload endpoint, analytics, or saved patient images. Removal of a slice releases its local object URL. The lab is a research illustration for three tumor classes and has no healthy class or clinical validation.
 
@@ -36,6 +36,6 @@ The browser checks use Edge by default. Set `BROWSER_EXE` if you use another ins
 
 ## Deployment
 
-The Vercel project is `tumor-paradox-lab` on Soulama’s account. It builds from the GitHub publication branch `codex/interactive-mri-platform` in `BrainCoder3/the-tumor-paradox`. The development branch of the same name in the [shared repository](https://github.com/OUSSAMA-444444/the-tumor-paradox/tree/codex/interactive-mri-platform) is the source of the published code. The Git repository owns the build command and output settings in `vercel.json`. To release a change, verify the shared branch, update the publication branch and check the Vercel deployment's Git commit before testing the public URL.
+The Vercel project is `tumor-paradox-lab` on Soulama’s account. It builds from the GitHub publication branch `feat/interactive-mri-platform` in `BrainCoder3/the-tumor-paradox`. The development branch of the same name in the [shared repository](https://github.com/OUSSAMA-444444/the-tumor-paradox/tree/feat/interactive-mri-platform) is the source of the published code. The Git repository owns the build command and output settings in `vercel.json`. To release a change, verify the shared branch, update the publication branch and check the Vercel deployment's Git commit before testing the public URL.
 
 MRI images and annotations are derived from [Jun Cheng, Brain tumor dataset v8](https://doi.org/10.6084/m9.figshare.1512427.v8), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Distributed examples are intensity-normalized, resized or cropped where indicated. The included fonts have their licenses in `public/fonts/`.

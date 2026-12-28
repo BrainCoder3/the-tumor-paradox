@@ -40,10 +40,15 @@ try {
   const finalOrigin = new URL(origin).origin;
   const errors = [];
   const uploads = [];
+  const externalRequests = [];
   await context.route('**/*', route => {
-    if (new URL(route.request().url()).origin !== finalOrigin) return route.abort();
-    if (!['GET', 'HEAD'].includes(route.request().method())) {
-      uploads.push(route.request().method());
+    const request = route.request();
+    if (!['GET', 'HEAD'].includes(request.method())) {
+      uploads.push(request.method());
+      return route.abort();
+    }
+    if (new URL(request.url()).origin !== finalOrigin) {
+      externalRequests.push(new URL(request.url()).origin);
       return route.abort();
     }
     return route.continue();
@@ -56,9 +61,28 @@ try {
   const response = await page.goto(origin, { waitUntil: 'domcontentloaded' });
   assert.equal(response.status(), 200);
   assert.match(response.headers()['content-security-policy'], /img-src 'self' blob:/);
-  await page.locator('[data-model="finetuned"] meter').first().waitFor({ timeout: 20000 });
-  assert.equal(await page.locator('[data-case]').count(), 9);
-  assert.equal(await page.locator('[data-case="case-06"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('h1').innerText(), 'Test a brain MRI');
+  const examples = page.locator('#example');
+  const predictions = model => page.locator(`[data-model="${model}"] meter`);
+  const winningScore = model => page.locator(`[data-model="${model}"] .winning meter`);
+  const allPredictions = async () => {
+    for (const model of ['baseline', 'crop', 'finetuned']) {
+      await winningScore(model).waitFor({ timeout: 20000 });
+      assert.equal(await predictions(model).count(), 3);
+    }
+  };
+  await allPredictions();
+  assert.equal(await examples.locator('option[value^="case-"]').count(), 9);
+  assert.equal(await examples.inputValue(), 'case-06');
+  await examples.selectOption('case-05');
+  await allPredictions();
+  assert.match(await page.locator('#viewer-title').innerText(), /Case 05/);
+  await examples.selectOption('case-06');
+  await allPredictions();
+  const advanced = page.locator('#advanced');
+  assert.equal(await advanced.evaluate(element => element.open), false);
+  await advanced.locator('summary').click();
+  assert.equal(await advanced.evaluate(element => element.open), true);
   assert.match(await page.locator('[data-model="crop"] .prediction').innerText(), /Meningioma/);
   await page.locator('[data-occlusion="hidden"]').click();
   assert.match(await page.locator('[data-model="crop"] .prediction').innerText(), /Glioma/);
@@ -77,42 +101,51 @@ try {
   assert.equal(await page.locator('.study-images canvas').count(), 3);
 
   await page.locator('[data-route="lab"]').click();
-  await page.locator('[data-source="local"]').click();
   const request = await context.request.get(origin + '/engine/case-06.png');
+  assert.equal(request.status(), 200);
   const bytes = await request.body();
-  await page.locator('#slice-file').setInputFiles({ name: 'fixture.png', mimeType: 'image/png', buffer: bytes });
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.locator('#open-upload').click(),
+  ]);
+  await chooser.setFiles({ name: 'fixture.png', mimeType: 'image/png', buffer: bytes });
   await page.locator('#clear-image').waitFor();
-  assert.equal(await page.locator('#active option[value=crop]').isDisabled(), true);
-  await page.locator('#run').click();
-  await page.locator('[data-model="baseline"] meter').first().waitFor({ timeout: 15000 });
+  assert.equal(await examples.inputValue(), '');
+  await winningScore('baseline').waitFor({ timeout: 15000 });
+  for (const model of ['crop', 'finetuned']) {
+    assert.equal(await predictions(model).count(), 0);
+    assert.match(await page.locator(`[data-model="${model}"]`).innerText(), /draw|region|annotat/i);
+  }
   assert.match(await page.locator('#reference').innerText(), /No reference label/);
   assert.match(await page.locator('#private-note').innerText(), /stays in this browser/);
-  assert.equal(await page.locator('[data-occlusion="hidden"]').isDisabled(), true);
   await page.locator('#draw').click();
+  await page.locator('#mri').scrollIntoViewIfNeeded();
   const frame = await page.locator('#mri').boundingBox();
   await page.mouse.move(frame.x + frame.width * .35, frame.y + frame.height * .31);
   await page.mouse.down();
   await page.mouse.move(frame.x + frame.width * .66, frame.y + frame.height * .64, { steps: 6 });
   await page.mouse.up();
+  await allPredictions();
+  if (!await advanced.evaluate(element => element.open)) await advanced.locator('summary').click();
   assert.equal(await page.locator('[data-occlusion="hidden"]').isEnabled(), true);
-  await page.locator('#active').selectOption('all');
-  await page.locator('[data-model="finetuned"] meter').first().waitFor({ timeout: 20000 });
   await page.locator('[data-occlusion="hidden"]').click();
   await page.locator('[data-view="crop"]').click();
   assert.match(await page.locator('#stage-label').innerText(), /Model crop · Masked/);
   assert.equal(await page.locator('.outcome').count(), 0);
   await page.locator('#clear-image').click();
+  await allPredictions();
+  assert.equal(await examples.inputValue(), 'case-06');
   await page.locator('#slice-file').setInputFiles({ name: 'wrong.png', mimeType: 'image/png', buffer: Buffer.from('not an MRI') });
   await page.locator('#upload-error').waitFor();
   assert.match(await page.locator('#upload-error').innerText(), /image|file/i);
-  assert.equal(await page.locator('#run').isDisabled(), true);
+  assert.equal(await examples.inputValue(), 'case-06');
+  await allPredictions();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('#language').click();
-  await page.locator('[data-source="examples"]').click();
-  await page.locator('[data-model="finetuned"] meter').first().waitFor({ timeout: 15000 });
+  await allPredictions();
   assert.equal(await page.locator('html').getAttribute('lang'), 'fr');
-  assert.match(await page.locator('h1').innerText(), /voit-il/);
+  assert.equal(await page.locator('h1').innerText(), 'Tester une IRM cérébrale');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   if (artifact) await page.screenshot({ path: artifact + '-mobile.png', fullPage: true });
   const pdf = await context.request.get(origin + '/report.pdf');
@@ -121,6 +154,7 @@ try {
   const hiddenFixture = await context.request.get(origin + '/engine/reference.json');
   assert.equal(hiddenFixture.status(), 404);
   assert.deepEqual(uploads, []);
+  assert.deepEqual(externalRequests, []);
   assert.deepEqual(errors, []);
   assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0);
   console.log(`PASS ${origin}: 9 examples, 3 models, masking, Grad-CAM, results, method, upload, invalid file, mobile FR, PDF. No image upload or page errors.`);

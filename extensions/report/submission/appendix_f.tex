@@ -45,7 +45,7 @@ The cropped ImageNet model in D.1 made one error. We asked whether training its 
 
 \clearpage
 \section{A glioma slice that changes the answer}
-\OpenLab\quad Select \textbf{case 06}, a glioma, and run the three models. Look at the output for the compact crop CNN before checking the reference label. Which class would you expect to lose the most support if you hid the tumor?
+\OpenLab\quad Select \textbf{Case 06} from \textbf{Choose an example}. The three models run automatically on this glioma slice. Look at the output for the compact crop CNN, then open \textbf{Analysis tools}. Which class would you expect to lose the most support if you hid the tumor?
 
 \begin{center}
 \includegraphics[width=\linewidth]{assets/slice-experiment.png}
@@ -76,9 +76,9 @@ MobileNet & 99.99\% & 99.61\% & Glioma / glioma & $-0.38$\\\bottomrule
 
 \url{\LabURL}
 
-\textbf{Try a disagreement.} Select one of the nine annotated examples. Choose the whole-slice CNN first, then run all three models. Inspect the region that each one receives. Switch between the original image and the masked image and read the three class scores for the same slice. Toggle Grad-CAM to see which areas contribute to the winning class. A high score can still accompany an incorrect label.
+\textbf{Choose an example.} Select one of the nine annotated slices to see the predictions of the baseline CNN, the crop CNN and the fine-tuned MobileNetV3-Small side by side. Open \textbf{Analysis tools} to inspect the model input, mask the region or view Grad-CAM. A high score can still accompany an incorrect label.
 
-\textbf{Bring an image.} Use a de-identified grayscale PNG or JPEG, with each side between 128 and 4,096 pixels and a maximum file size of 12~MiB. The baseline can run immediately. To compare the two crop models or test occlusion, draw an ellipse over the region. A manual ellipse differs from the expert mask used in the experiment. The file is processed locally in the browser, with no image upload or persistent storage.
+\textbf{Import an image.} Use a de-identified grayscale PNG or JPEG, with each side between 128 and 4,096 pixels and a maximum file size of 12~MiB. Importing a file runs the whole-slice baseline. Draw an ellipse around the region of interest to run all three models and enable masking. This manual region differs from the expert mask used in the study. The image stays in the browser and is discarded when the session ends.
 
 \IfFileExists{assets/application.png}{%
 \begin{center}\includegraphics[width=.98\linewidth,height=.255\textheight,keepaspectratio]{assets/application.png}\end{center}
