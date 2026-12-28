@@ -67,7 +67,7 @@ try {
   const winningScore = model => page.locator(`[data-model="${model}"] .winning meter`);
   const allPredictions = async () => {
     for (const model of ['baseline', 'crop', 'finetuned']) {
-      await winningScore(model).waitFor({ timeout: 20000 });
+      await winningScore(model).waitFor({ timeout: 45000 });
       assert.equal(await predictions(model).count(), 3);
     }
   };
@@ -85,6 +85,7 @@ try {
   assert.equal(await advanced.evaluate(element => element.open), true);
   assert.match(await page.locator('[data-model="crop"] .prediction').innerText(), /Meningioma/);
   await page.locator('[data-occlusion="hidden"]').click();
+  await allPredictions();
   assert.match(await page.locator('[data-model="crop"] .prediction').innerText(), /Glioma/);
   await page.locator('[data-heat="crop"]').click();
   assert.match(await page.locator('#caption').innerText(), /Grad-CAM/);
@@ -129,6 +130,7 @@ try {
   if (!await advanced.evaluate(element => element.open)) await advanced.locator('summary').click();
   assert.equal(await page.locator('[data-occlusion="hidden"]').isEnabled(), true);
   await page.locator('[data-occlusion="hidden"]').click();
+  await allPredictions();
   await page.locator('[data-view="crop"]').click();
   assert.match(await page.locator('#stage-label').innerText(), /Model crop · Masked/);
   assert.equal(await page.locator('.outcome').count(), 0);

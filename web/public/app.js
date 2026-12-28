@@ -463,16 +463,19 @@ async function run() {
   const version = ++runVersion;
   const maskAvailable = hasMask(current);
   const include = maskAvailable ? modelIds : ['baseline'];
+  const target = masked ? 'hidden' : 'visible';
   notice = null;
   pending = true;
   refresh();
   try {
     const results = await Promise.allSettled(include.map(async id => {
-      const [visible, hidden] = await Promise.all([
-        predict(current, id, false), maskAvailable ? predict(current, id, true) : null,
-      ]);
+      const result = await predict(current, id, target === 'hidden');
       if (runVersion === version) {
-        outcomes[id] = { visible, hidden, change: hidden ? summarizeChange(visible, hidden, current.label) : null };
+        const scores = { ...outcomes[id], [target]: result };
+        if (scores.visible && scores.hidden) {
+          scores.change = summarizeChange(scores.visible, scores.hidden, current.label);
+        }
+        outcomes[id] = scores;
         refresh();
       }
     }));
@@ -506,7 +509,7 @@ function bind() {
     if (!advanced && (masked || mode !== 'whole')) {
       masked = false;
       mode = 'whole';
-      refresh();
+      run();
     }
   };
   $('#coordinates').onsubmit = event => {
@@ -543,7 +546,7 @@ function clickLab(event) {
   } else if (action.occlusion) {
     masked = action.occlusion === 'hidden';
     drawing = false;
-    refresh();
+    run();
   } else if (action.heat) {
     heatModel = action.heat;
     mode = 'heat';
@@ -562,7 +565,7 @@ function clickLab(event) {
     drawing = !drawing;
     mode = 'whole';
     masked = false;
-    refresh();
+    run();
   }
 }
 
