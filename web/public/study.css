@@ -115,7 +115,7 @@
   border-color: #c7d2e4;
   background: var(--study-surface);
   color: var(--study-blue);
-  box-shadow: 0 1px 2px #323b2618;
+  box-shadow: 0 1px 2px #223b6518;
 }
 
 .study a:focus-visible, .study button:focus-visible {
@@ -230,9 +230,9 @@
 }
 
 .study .study-matrix .study-miss {
-  border-color: #fae2d7;
-  background: #fff2eb;
-  color: #783a22;
+  border-color: #bacbe5;
+  background: repeating-linear-gradient(135deg, #f3f7fe 0 4px, #e1ebfa 4px 5px);
+  color: var(--navy);
 }
 
 .study .study-matrix .study-hit {
@@ -303,7 +303,7 @@
   height: auto;
   border: 1px solid #23374c;
   border-radius: 8px;
-  background: #0d100d;
+  background: #101722;
 }
 
 .study .study-images span {

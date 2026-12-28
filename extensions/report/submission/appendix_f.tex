@@ -50,7 +50,7 @@ The cropped ImageNet model in D.1 made one error. We asked whether training its 
 \begin{center}
 \includegraphics[width=\linewidth]{assets/slice-experiment.png}
 \end{center}
-{\small\color{Header}Left to right: whole-slice input, expert crop, crop with the outlined region set to zero, and the compact crop CNN's Grad-CAM for its initial meningioma prediction. MRI and annotation adapted from Jun Cheng [3], \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}. We resized, cropped, masked and overlaid the example.}
+{\small\color{Header}Left to right: whole-slice input, expert crop, crop with the outlined region set to zero, and the compact crop CNN's Grad-CAM in blue for its initial meningioma prediction. MRI and annotation adapted from Jun Cheng [3], \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}. We resized, cropped, masked and overlaid the example.}
 
 \begin{table}[H]\centering\small
 \renewcommand{\arraystretch}{1.16}\setlength{\tabcolsep}{6pt}
@@ -75,6 +75,8 @@ MobileNet & 99.99\% & 99.61\% & Glioma / glioma & $-0.38$\\\bottomrule
 \StudyLinks
 
 \url{\LabURL}
+
+\textbf{Quick test.} \OpenCaseSix, wait for the three predictions, and choose \textbf{Masked} in \textbf{Analysis tools}. The cropped CNN switches from meningioma to glioma. Compare its two glioma scores with Table~F.2 before opening Grad-CAM for the current prediction.
 
 \textbf{Choose an example.} Select one of the nine annotated slices to compare the baseline CNN, the crop CNN and the progressively fine-tuned MobileNetV3-Small. Open \textbf{Analysis tools} to inspect the input, mask the region or view Grad-CAM. The \textbf{Results} tab shows the patient metrics and confusion matrices for Table~F.1.
 

@@ -19,7 +19,7 @@ const content = {
     none: 'No incorrect classifications',
     accuracy: 'Accuracy',
     f1: 'Macro F1',
-    key: 'Each diagonal cell counts correct classifications. The other cells show errors.',
+    key: 'The diagonal shows correct classifications. Striped cells mark errors.',
     macro: 'Macro F1 averages the F1 score for each tumor type. F1 combines precision and recall. Accuracy is the share of patients classified correctly.',
     read: 'What changed?',
     finding: 'The compact CNN made four errors on whole slices and three on expert crops. The fine-tuned MobileNet missed one meningioma, labeling it as a pituitary tumor.',
@@ -73,7 +73,7 @@ const content = {
     none: 'Aucune classification erronée',
     accuracy: 'Exactitude',
     f1: 'F1 macro',
-    key: 'La diagonale indique les classifications correctes. Les autres cases montrent les erreurs.',
+    key: 'La diagonale indique les classifications correctes. Les cases hachurées signalent les erreurs.',
     macro: 'Le F1 macro est la moyenne du score F1 des trois classes. Le F1 combine précision et rappel. L’exactitude est la proportion de patients correctement classés.',
     read: 'Qu’est-ce qui a changé ?',
     finding: 'Le CNN compact a fait quatre erreurs sur les coupes entières et trois après recadrage. MobileNet a confondu un méningiome avec une tumeur hypophysaire.',
@@ -226,7 +226,7 @@ function drawSlice(canvas, sample, size, index) {
   ctx.putImageData(image, 0, 0);
   if (index === 0) {
     const [x, y, width] = sample.box.map(n => n * size);
-    ctx.strokeStyle = '#81c9ff';
+    ctx.strokeStyle = '#b9d8ff';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(x, y, width, width);
   }

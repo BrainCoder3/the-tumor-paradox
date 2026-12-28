@@ -85,8 +85,8 @@ def example_strip():
     maps = np.frombuffer(scores,dtype="uint8").reshape(128,128)
     original = Image.fromarray(crop).convert("RGB")
     covered = Image.fromarray(np.where(mask, 0, crop).astype('uint8')).convert("RGB")
-    warm = Image.new("RGB", original.size, "#ff8022")
-    overlay = Image.composite(warm, original, Image.fromarray((0.83*maps).astype("uint8")))
+    blue = Image.new("RGB", original.size, "#357be4")
+    overlay = Image.composite(blue, original, Image.fromarray(np.rint(0.72 * maps).astype("uint8")))
     strip = Image.new("RGB", (128*4+3*5,128), color="white")
     for i, img in enumerate([Image.fromarray(full).convert("RGB"),original,covered,overlay]):
         strip.paste(img,(i*133,0))

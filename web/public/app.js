@@ -18,9 +18,9 @@ const copy = {
     unknown: 'No reference label', reference: 'Reference', whole: 'Whole slice', crop: 'Model crop',
     heat: 'Grad-CAM', overlay: 'Outline', occlusion: 'Occlusion', visible: 'Original', hidden: 'Masked',
     figure: 'MRI image showing the selected input or attribution map',
-    originalNote: 'The green outline marks the expert annotation.',
+    originalNote: 'The pale blue outline marks the expert annotation.',
     inputNote: 'The model sees this 128 × 128 input, with pixels set to zero in masked mode.',
-    heatNote: 'Color shows positive Grad-CAM for the current prediction. Brighter areas contribute more to its score.',
+    heatNote: 'A stronger blue overlay indicates greater positive Grad-CAM attribution for the current prediction.',
     localNote: 'Training and test results apply to the Cheng dataset. An imported image has no known reference label here.',
     format: 'Use a de-identified, grayscale MRI slice in PNG or JPEG. Each side must be 128–4096 px, up to 12 MiB.',
     privacy: 'Your image stays in this browser. The lab does not send or save it.',
@@ -29,7 +29,7 @@ const copy = {
     drawTip: 'Drag on the image to draw an ellipse.',
     editTip: 'Draw a region to run both models that use a crop.',
     numeric: 'Set region by coordinates', coords: ['Left %', 'Top %', 'Right %', 'Bottom %'], apply: 'Apply region',
-    analysis: 'Predictions', run: 'Try again', loading: 'Running the models…',
+    analysis: 'Predictions', scoreGuide: 'Each card shows the model’s predicted class and its score for this slice.', run: 'Try again', loading: 'Running the models…',
     init: 'Loading the MRI lab…', failure: 'Could not load the lab.', retry: 'Reload models',
     empty: 'Waiting for a prediction', disabled: 'Draw a region on the image to run this model.',
     raw: 'Score', correct: 'Matches reference', incorrect: 'Different label',
@@ -54,21 +54,21 @@ const copy = {
     unknown: 'Sans étiquette de référence', reference: 'Référence', whole: 'Coupe entière', crop: 'Recadrage',
     heat: 'Grad-CAM', overlay: 'Contour', occlusion: 'Masquage', visible: 'Original', hidden: 'Masqué',
     figure: 'Coupe IRM montrant l’entrée sélectionnée ou la carte d’attribution',
-    originalNote: 'Le contour vert délimite la région annotée par un expert.',
+    originalNote: 'Le contour bleu clair délimite la région annotée par un expert.',
     inputNote: 'Cette entrée mesure 128 × 128 pixels. En mode masqué, les pixels de la zone sont mis à zéro.',
-    heatNote: 'La couleur montre les zones associées à la prédiction selon Grad-CAM. Une zone claire contribue davantage à son score.',
+    heatNote: 'Un bleu plus marqué indique une attribution positive plus forte pour la classe prédite selon Grad-CAM.',
     localNote: 'Les scores de l’étude concernent le jeu de Cheng. Une image importée n’a pas d’étiquette de référence ici.',
     format: 'Utilisez une coupe IRM désidentifiée et en niveaux de gris, au format PNG ou JPEG. Chaque côté doit mesurer entre 128 et 4 096 px, pour un maximum de 12 Mio.',
     privacy: 'Votre image reste dans ce navigateur. Elle n’est ni envoyée ni sauvegardée.',
     clearImage: 'Retirer l’image importée', noImage: 'Choisissez une image pour commencer.',
     draw: 'Tracer une zone', finish: 'Annuler le tracé', reset: 'Effacer la zone',
     drawTip: 'Glissez sur l’image pour tracer une ellipse.',
-    editTip: 'Tracez une zone pour lancer les deux modèles qui utilisent un recadrage.',
+    editTip: 'Le CNN de référence utilise la coupe entière. Tracez une zone pour lancer les deux autres modèles.',
     numeric: 'Régler la zone par coordonnées', coords: ['Gauche %', 'Haut %', 'Droite %', 'Bas %'], apply: 'Appliquer la zone',
-    analysis: 'Prédictions', run: 'Réessayer', loading: 'Calcul des prédictions…',
+    analysis: 'Prédictions', scoreGuide: 'Chaque fiche indique la classe prédite par le modèle et son score pour cette coupe.', run: 'Réessayer', loading: 'Calcul des prédictions…',
     init: 'Chargement du labo IRM…', failure: 'Le labo n’a pas pu démarrer.', retry: 'Recharger les modèles',
     empty: 'En attente d’une prédiction', disabled: 'Tracez une zone sur l’image pour lancer ce modèle.',
-    raw: 'Score', correct: 'Même étiquette', incorrect: 'Étiquette différente',
+    raw: 'Score', correct: 'Conforme à la référence', incorrect: 'Diffère de la référence',
     resultState: 'Prédictions disponibles.', viewHeat: 'Voir Grad-CAM',
     deltaRef: 'Écart pour la classe de référence', deltaClass: 'Écart pour la classe prédite avant masquage', linked: 'Résultats par patient',
     limits: 'Ces scores non calibrés concernent une seule coupe et trois classes de tumeurs. Il n’y a pas de classe « sain ».',
@@ -110,6 +110,7 @@ let notice = null;
 const cached = new WeakMap();
 const previews = new Map();
 const modelIds = ['baseline', 'crop', 'finetuned'];
+const outlineColor = '#b9d8ff';
 const perc = n => new Intl.NumberFormat(lang, {
   style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2,
 }).format(n);
@@ -222,6 +223,7 @@ function render() {
       <section class="panel analysis-panel" aria-labelledby="analysis-title">
         <div class="controls">
           <h2 id="analysis-title" tabindex="-1">${t.analysis}</h2>
+          <p class="score-guide">${t.scoreGuide}</p>
           <p class="notice" id="analysis-status" role="status" aria-live="polite" hidden></p>
           <button class="button outline" id="run" type="button" hidden>${t.run}</button>
         </div>
@@ -292,6 +294,7 @@ function refresh() {
   status.textContent = pending ? t.loading : notice?.error ? notice.error : notice?.ready ? t.resultState : '';
   status.hidden = !status.textContent;
   status.classList.toggle('error', Boolean(notice?.error));
+  status.classList.toggle('status-sr', !pending && Boolean(notice?.ready));
   $('#outcomes').innerHTML = modelCards();
   drawViewer();
 }
@@ -303,9 +306,9 @@ function paintPixels(ctx, pixels, rectangle, heatmap) {
     const p = pixels[i];
     const h = heatmap ? heatmap[i] / 255 : 0;
     const opacity = h * .72;
-    image.data[4 * i] = p * (1 - opacity) + 255 * opacity;
-    image.data[4 * i + 1] = p * (1 - opacity) + (45 + 170 * h) * opacity;
-    image.data[4 * i + 2] = p * (1 - opacity) + 71 * opacity;
+    image.data[4 * i] = p * (1 - opacity) + 53 * opacity;
+    image.data[4 * i + 1] = p * (1 - opacity) + 123 * opacity;
+    image.data[4 * i + 2] = p * (1 - opacity) + 228 * opacity;
     image.data[4 * i + 3] = 255;
   }
   const buffer = document.createElement('canvas');
@@ -330,7 +333,7 @@ function drawOutline(ctx, mask, [x, y, w, h]) {
     if (c === size - 1 || !mask[i + 1]) { ctx.moveTo(l + xStep, top); ctx.lineTo(l + xStep, top + yStep); }
   }
   ctx.lineWidth = 2;
-  ctx.strokeStyle = '#49ebbe';
+  ctx.strokeStyle = outlineColor;
   ctx.stroke();
 }
 
@@ -360,7 +363,7 @@ function drawViewer() {
   const ctx = canvas.getContext('2d');
   const d = canvas.width;
   const square = [0, 0, d, d];
-  ctx.fillStyle = '#0d100d';
+  ctx.fillStyle = '#101722';
   ctx.fillRect(...square);
   const stageLabel = $('#stage-label');
   const caption = $('#caption');
@@ -396,7 +399,7 @@ function drawViewer() {
       ctx.beginPath();
       ctx.ellipse(rect[0] + (l + r) / 2 * rect[2], rect[1] + (top + b) / 2 * rect[3],
         Math.abs(r - l) * rect[2] / 2, Math.abs(b - top) * rect[3] / 2, 0, 0, 2 * Math.PI);
-      ctx.strokeStyle = '#49ebbe';
+      ctx.strokeStyle = outlineColor;
       ctx.lineWidth = 3;
       ctx.stroke();
     }

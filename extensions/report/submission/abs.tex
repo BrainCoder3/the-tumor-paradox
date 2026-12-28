@@ -67,7 +67,9 @@ We examined 9,780 true-class Grad-CAM maps on the 186 development patients used 
 
 After replacing the annotated intensities with the normalized foreground mean, A1 and A2 each retained all 163 initially correct patient labels and all 23 errors. Patient accuracy was 87.63\% and Macro F1 was 88.62\% under original, tumor-masked and matched-control conditions. Mean true-class probability differed by $+0.095$ percentage points for A1 and $+0.023$ for A2 under tumor versus control masking. Correct classification therefore persisted on these development images. Mask shape, surrounding anatomy and acquisition cues remained available, leaving the source of the retained information uncertain.
 
-In a separate 35-patient test, progressive fine-tuning of MobileNetV3-Small on expert crops classified 34 patients correctly (macro F1 96.91\%). The earlier four-epoch schedule produced the same 35 class decisions. Appendix~F lets readers inspect a glioma slice on which hiding the lesion \emph{corrected} one model's error. This result illustrates how much a single intervention can change a score, even when the cohort-level result appears stable.
+In a separate 35-patient test, progressive fine-tuning of MobileNetV3-Small on expert crops classified 34 patients correctly (macro F1 96.91\%). The earlier four-epoch schedule produced the same 35 class decisions.
+
+\textbf{Interactive demonstration.} The online lab compares the baseline CNN, the cropped CNN and the fine-tuned MobileNetV3-Small on the same MRI slice. Readers can choose an annotated example or import a de-identified slice. Appendix~F explains how to repeat the masking test on a glioma example, where hiding the lesion corrected one model's error.
 
 \smallskip
 \textbf{Keywords} Brain MRI, patient-level classification, tumor localization, fine-tuning, Grad-CAM, occlusion, shortcut learning.
