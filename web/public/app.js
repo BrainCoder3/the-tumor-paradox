@@ -345,7 +345,7 @@ function drawViewer() {
   const ctx = canvas.getContext('2d');
   const d = canvas.width;
   const square = [0, 0, d, d];
-  ctx.fillStyle = '#0b131e';
+  ctx.fillStyle = '#0d100d';
   ctx.fillRect(...square);
   const stageLabel = $('#stage-label');
   const caption = $('#caption');
