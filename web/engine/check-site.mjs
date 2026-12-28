@@ -61,8 +61,8 @@ try {
   const response = await page.goto(origin, { waitUntil: 'domcontentloaded' });
   assert.equal(response.status(), 200);
   assert.match(response.headers()['content-security-policy'], /img-src 'self' blob:/);
-  assert.equal(await page.locator('h1').innerText(), 'Is the model looking at the tumor?');
-  assert.match(await page.locator('.intro-how').innerText(), /three models.*score/);
+  assert.equal(await page.locator('h1').innerText(), 'Compare three models on one MRI');
+  assert.match(await page.locator('.intro-copy p').innerText(), /prepares the crop.*score/);
   const examples = page.locator('#example');
   const predictions = model => page.locator(`[data-model="${model}"] meter`);
   const winningScore = model => page.locator(`[data-model="${model}"] .winning meter`);
@@ -173,8 +173,8 @@ try {
   await page.locator('#language').click();
   await allPredictions();
   assert.equal(await page.locator('html').getAttribute('lang'), 'fr');
-  assert.equal(await page.locator('h1').innerText(), 'Le modèle regarde-t-il la tumeur ?');
-  assert.match(await page.locator('.intro-how').innerText(), /trois modèles.*score/);
+  assert.equal(await page.locator('h1').innerText(), 'Comparer trois modèles sur une IRM');
+  assert.match(await page.locator('.intro-copy p').innerText(), /prépare automatiquement le recadrage.*score/);
   assert.equal(await page.locator('#interpretation-title').innerText(), 'Comment lire ces résultats');
   assert.match(await page.locator('#interpretation-example').innerText(), /Gliome.*97,53\s%/);
   await page.locator('#jump-predictions').click();

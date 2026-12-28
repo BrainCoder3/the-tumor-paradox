@@ -7,9 +7,8 @@ import { centralRegion } from './engine/localizer.js';
 const copy = {
   en: {
     brand: 'MRI research lab', nav: ['MRI Lab', 'Results', 'Method'], report: 'Report', code: 'Source code',
-    title: 'Is the model looking at the tumor?',
-    intro: 'A correct prediction may rely on the tumor or on clues elsewhere in the scan. We compare whole-slice and cropped models, then hide the annotated region to see how their scores change.',
-    introHow: 'Choose an example or import a slice. Each of the three models shows the tumor type it favors and the score it assigns to that class.',
+    title: 'Compare three models on one MRI',
+    intro: 'Choose an example or import an MRI slice. The lab automatically prepares the crop and displays each model’s predicted tumor type and score.',
     scope: 'Research demo · Not for diagnosis',
     examples: 'Choose an example', upload: 'Import an image', dataset: 'Cheng MRI dataset',
     exampleHint: 'All three models run on annotated examples.', uploadLabel: 'Try your own MRI',
@@ -68,9 +67,8 @@ const copy = {
   },
   fr: {
     brand: 'Laboratoire de recherche IRM', nav: ['Labo IRM', 'Résultats', 'Méthode'], report: 'Rapport', code: 'Code source',
-    title: 'Le modèle regarde-t-il la tumeur ?',
-    intro: 'Une prédiction correcte peut s’appuyer sur la tumeur ou sur des indices ailleurs dans l’IRM. On compare la coupe entière au recadrage, puis on masque la zone annotée pour observer l’effet sur les scores.',
-    introHow: 'Choisissez un exemple ou importez une coupe. Chacun des trois modèles affiche le type de tumeur qu’il privilégie et le score qu’il lui attribue.',
+    title: 'Comparer trois modèles sur une IRM',
+    intro: 'Choisissez un exemple ou importez une coupe IRM. La plateforme prépare automatiquement le recadrage et affiche, pour chaque modèle, le type de tumeur prédit et son score.',
     scope: 'Démo de recherche · Hors diagnostic',
     examples: 'Choisir un exemple', upload: 'Importer une image', dataset: 'IRM de Cheng',
     exampleHint: 'Les trois modèles se lancent sur les exemples annotés.', uploadLabel: 'Tester votre IRM',
@@ -218,7 +216,7 @@ function render() {
       <span>${caseName(id)}</span></button>`).join('')}</div></section>`).join('');
   view.innerHTML = `
     <section class="lab-intro" aria-labelledby="lab-title">
-      <div class="intro-copy"><h1 id="lab-title">${t.title}</h1><p>${t.intro}</p><p class="intro-how">${t.introHow}</p><small>${t.scope}</small></div>
+      <div class="intro-copy"><h1 id="lab-title">${t.title}</h1><p>${t.intro}</p><small>${t.scope}</small></div>
       <figure class="intro-scan">
         <img src="./engine/case-06.png" alt="" width="512" height="512" decoding="async">
         <figcaption>${t.dataset} <span>·</span> ${caseName('case-06')}</figcaption>
