@@ -1,12 +1,11 @@
 // Scores for one image are kept separate from the patient-level comparison.
 export function summarizeChange(original, masked, label) {
-  const p = original.probabilities[label];
-  const q = masked.probabilities[label];
+  const labeled = Number.isInteger(label) && label >= 0 && label < original.probabilities.length;
   return {
-    correctBefore: original.predicted === label,
-    correctAfter: masked.predicted === label,
+    correctBefore: labeled ? original.predicted === label : null,
+    correctAfter: labeled ? masked.predicted === label : null,
     changed: original.predicted !== masked.predicted,
-    referenceDelta: q - p,
+    referenceDelta: labeled ? masked.probabilities[label] - original.probabilities[label] : null,
     originalClassDelta: masked.probabilities[original.predicted] - original.probabilities[original.predicted],
   };
 }

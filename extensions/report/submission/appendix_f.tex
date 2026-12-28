@@ -1,0 +1,91 @@
+\chapter{Interactive MRI Comparison}
+\section{Three models on the same 35 patients}
+
+The two compact CNNs disagree on seven patients. In four of those cases, the expert crop corrects an error made on the whole slice. In the other three, the whole slice was right and the crop introduces an error. The net gain of one patient conceals both effects.
+
+\textbf{What the visitor can compare.} The first CNN sees the whole slice. The second has the same four convolutional blocks but learns from a square crop around the expert annotation. The third starts with ImageNet weights and adapts MobileNetV3-Small to that same crop. These are the three models available in the browser. We trained the two CNNs from scratch for 16 epochs and selected epochs 12 and 11, respectively, by validation macro F1.
+
+\begin{table}[H]\centering\small
+\setlength{\tabcolsep}{7pt}\renewcommand{\arraystretch}{1.14}
+\begin{tabular}{@{}llrrr@{}}\toprule
+Classifier & Input & Correct & Accuracy & Macro F1\\\midrule
+Compact CNN & Whole slice & 31/35 & 88.57\% & 89.25\%\\
+Compact CNN & Expert crop & 32/35 & 91.43\% & 91.33\%\\
+MobileNetV3-Small & Expert crop & 34/35 & 97.14\% & 96.91\%\\\bottomrule
+\end{tabular}
+\caption{Patient results for the interactive comparison. All three models use the same 420 test slices. The native models A1--B2 use a separate protocol.}
+\end{table}
+
+\textbf{Which patients did we miss?} Of 13 gliomas, the whole-slice CNN labelled three as meningiomas. It also classified one of nine pituitary tumors as a meningioma. The crop CNN missed just one glioma and correctly classified all nine pituitary tumors, but it called two meningiomas pituitary tumors. MobileNet retained one of those errors. All three confusion matrices use the same class order and patient split.
+
+\textbf{How a slice becomes a patient score.} For each patient we averaged the three class probabilities across all of their slices, then chose the class with the largest average. We calculated F1 separately for meningioma, glioma and pituitary tumor and gave the three scores equal weight. A visitor who opens one slice can see a different answer from the one obtained across that patient's complete set of slices.
+
+\textbf{What the comparison can tell us.} The first two rows change the field of view. Their paired macro F1 difference is $+2.09$ percentage points, with a 95\% bootstrap interval from $-11.64$ to $+16.24$. The last two rows change the architecture, initialization and training schedule together. Both require someone to have located the lesion beforehand. The comparison is exploratory because we had already examined this test set.
+
+\clearpage
+\section{Progressive fine-tuning}
+The cropped ImageNet model in D.1 made one error. We asked whether training its new classifier first, before adapting the final convolutional blocks, would change that decision. We reused the same 163 training patients, 35 validation patients and 35 test patients. The patient assignments match across the three experiments in Table~F.1.
+
+\textbf{Input.} We took a square around the expert mask, added a margin of 20\% per side and resized it to $128\times128$. We repeated the grayscale values across three channels and applied the ImageNet channel means and standard deviations. We replaced the original MobileNet classifier with a three-way linear layer.
+
+\textbf{Stage 1.} We fixed all feature weights and batch normalization statistics. Only the 1,731 parameters of the new classifier could change. We fitted it for two epochs with a learning rate of 0.003, retaining the second epoch (validation macro F1 of 0.941).
+
+\textbf{Stage 2.} We restored that head, kept the first nine feature modules frozen and trained the remaining blocks with the head. This released 738,219 trainable parameters in total. We used a fresh AdamW optimizer and set the learning rates to 0.0005 for the released blocks and 0.001 for the head. Both stages used seed 42, batches of 32 slices, weight decay 0.01 and cross-entropy loss.
+
+\begin{figure}[H]\centering
+\includegraphics[width=.98\linewidth]{assets/progressive-validation.pdf}
+\caption{Validation macro F1 during progressive fine-tuning. Each point uses the same 35 validation patients. The final three points have the same value.}
+\end{figure}
+
+\textbf{Why keep epoch four?} Validation macro F1 fell to 0.874 just after unfreezing. It reached 0.974 at fine-tuning epoch four and stayed there through epoch six. We chose the first maximum within each stage. The patience threshold was three consecutive epochs without improvement, so the six-epoch budget ended first.
+
+\textbf{The unchanged error.} The earlier partial fine-tune and the progressive fit chose identical labels for all 35 test patients. Each misclassified one meningioma as a pituitary tumor. Under these conditions, the extra training brought no gain in patient decisions. With a single seed and this small cohort, we cannot rank the schedules reliably.
+
+{\footnotesize\color{Header}\textbf{Method sources.} \href{https://openaccess.thecvf.com/content_ICCV_2019/papers/Howard_Searching_for_MobileNetV3_ICCV_2019_paper.pdf}{Howard et al., \emph{Searching for MobileNetV3}, ICCV 2019}. \href{https://openreview.net/forum?id=Bkg6RiCqY7}{Loshchilov and Hutter, \emph{Decoupled Weight Decay Regularization}, ICLR 2019}. Training record: \path{extensions/progressive_results.json}.}
+
+\clearpage
+\section{A glioma slice that changes the answer}
+\OpenLab\quad Select \textbf{case 06}, a glioma, and run the three models. Look at the output for the compact crop CNN before checking the reference label. Which class would you expect to lose the most support if you hid the tumor?
+
+\begin{center}
+\includegraphics[width=\linewidth]{assets/slice-experiment.png}
+\end{center}
+{\small\color{Header}Left to right: whole-slice input, expert crop, crop with the outlined region set to zero, and the compact crop CNN's Grad-CAM for its initial meningioma prediction. MRI and annotation adapted from Jun Cheng [3], \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}. We resized, cropped, masked and overlaid the example.}
+
+\begin{table}[H]\centering\small
+\renewcommand{\arraystretch}{1.16}\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lrrlr@{}}\toprule
+& \multicolumn{2}{c}{Glioma score} & &\\\cmidrule(lr){2-3}
+Model & Visible & Hidden & Predicted label before / after & Change\\\midrule
+Whole CNN & 97.53\% & 97.17\% & Glioma / glioma & $-0.36$\\
+Crop CNN & 40.53\% & 92.84\% & Meningioma / glioma & $+52.31$\\
+MobileNet & 99.99\% & 99.61\% & Glioma / glioma & $-0.38$\\\bottomrule
+\end{tabular}
+\caption{Three predictions on the same MRI slice (case 06). The last column gives the change in the glioma score in percentage points, computed before rounding.}
+\end{table}
+
+\textbf{Why choose this example?} The crop CNN first favors meningioma (57.17\%). After we hide the annotated pixels, glioma moves into first place. This slice is easy to misread: the classifier now matches the expert label even though we removed the original intensities inside the annotation. We chose the case to illustrate this reversal after inspecting the examples.
+
+\textbf{What remains visible?} We set the annotated pixels to zero in the prepared input. The original annotation still determines the crop. Its outline, nearby anatomy and the sharp artificial boundary can influence the classifier. Chapter~12 uses matched controls and a different replacement value. This single web intervention cannot isolate the role of tumor texture.
+
+\textbf{How to read the heat map.} Grad-CAM follows the class the model currently favors. Once the decision changes, the highlighted map explains a different class. Compare the glioma score on both inputs to keep the target fixed. The compact networks start from a $16\times16$ feature grid and MobileNet from $4\times4$. Upsampling these maps for display gives a coarse indication of support for a score. It cannot establish a tumor boundary.
+
+\clearpage
+\section{Testing the browser experiment}
+\StudyLinks
+
+\url{\LabURL}
+
+\textbf{Try a disagreement.} Select one of the nine annotated examples. Choose the whole-slice CNN first, then run all three models. Inspect the region that each one receives. Switch between the original image and the masked image and read the three class scores for the same slice. Toggle Grad-CAM to see which areas contribute to the winning class. A high score can still accompany an incorrect label.
+
+\textbf{Bring an image.} Use a de-identified grayscale PNG or JPEG, with each side between 128 and 4,096 pixels and a maximum file size of 12~MiB. The baseline can run immediately. To compare the two crop models or test occlusion, draw an ellipse over the region. A manual ellipse differs from the expert mask used in the experiment. The file is processed locally in the browser, with no image upload or persistent storage.
+
+\IfFileExists{assets/application.png}{%
+\begin{center}\includegraphics[width=.98\linewidth,height=.255\textheight,keepaspectratio]{assets/application.png}\end{center}
+}{}
+
+\textbf{Why nine examples?} For each test patient we selected the slice with the largest annotated area. Within each class we chose three patients near the lower quartile, median and upper quartile of those areas. These examples illustrate how a prediction responds to a change in input. Table~F.1 uses all 420 test slices from all 35 patients.
+
+\textbf{Checking the browser against PyTorch.} Exported weights run locally in JavaScript. Three classifiers, nine cases and two masking conditions gave 54 checks. All predicted classes agreed with PyTorch and the largest absolute score difference was $4.43\times10^{-5}$. The largest pixel difference across the normalized Grad-CAM maps was one level on a 0--255 scale. These 54 comparisons check the software. Table~F.1 reports the separate patient-level evaluation.
+
+\textbf{Scope.} All three training classes describe an existing tumor. A scan from a healthy person falls outside the task. The displayed values are uncalibrated softmax scores for one slice. They cannot establish that a tumor is present, guide treatment or replace a radiologist's assessment. For educational use only.

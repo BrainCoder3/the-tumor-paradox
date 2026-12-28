@@ -1,6 +1,6 @@
-# The Tumor Paradox — 73-page edition
+# The Tumor Paradox — report and reproduction
 
-The [reference report](Tumor_Paradox_Final_73p.pdf) is the compact 73-page submission. Appendix D contains the additional experiments and Appendix E gives the glossary and reproduction guide. [Verified aggregate results](results_73.json) record the numerical checks for the submitted tables and claims. The earlier 94-page [extended report](final_report_extended.pdf), its [appendix D source](PEER_EXTENSION.md), [appendix E source](PEER_PROTOCOL_EXTENSION.md), and [103-page LaTeX edition](LaTeX_Report.pdf) are detailed research records.
+The [77-page submission](Tumor_Paradox.pdf) includes the three-model patient comparison, progressive fine-tuning and a walkthrough for the [interactive MRI lab](https://tumor-paradox-lab.vercel.app/) in Appendix F. Appendix D contains the supplementary experiments and Appendix E gives the glossary and reproduction guide. The [73-page source edition](Tumor_Paradox_Final_73p.pdf), the [94-page extended report](final_report_extended.pdf) and the [103-page LaTeX edition](LaTeX_Report.pdf) preserve earlier versions. See the [aggregate audit](results_73.json) for Appendix D and the [training record](../progressive_results.json) for Appendix F.
 
 ## Experimental scope
 
@@ -123,9 +123,24 @@ The notebooks [01_explorer.ipynb](../mon_projet/01_explorer.ipynb) and [02_exten
 
 ## Report sources
 
-The compact report's revised abstract, conclusion and appendices are in `final_75p/`. The [complete reflowed LaTeX manuscript](latex/main.tex) belongs to the older extended edition, with its editable chapter sources and historical visual assets.
+The submission's abstract, conclusion and appendices E and F are in `submission/`. Appendix D stays in `final_75p/`. The assembly script combines the compiled files with the verified body of the 73-page PDF and checks its page count, page labels, clickable contents and original chapters.
 
-To rebuild the compact PDF after editing its LaTeX sections, compile `abs.tex`, `concl.tex` and `app.tex` from the `report/final_75p/` directory with XeLaTeX (compile `app.tex` twice). Install PyMuPDF with `python -m pip install pymupdf`. Keep a separate output PDF and assemble the 73-page report from the original body, revised abstract, conclusion and new appendices:
+Install XeLaTeX with Latin Modern and the packages listed in the TeX preambles, then install PyMuPDF. From `extensions/`, run the following commands to rebuild the submission into a separate PDF.
+
+```bash
+python -m pip install pymupdf
+cd report/submission
+xelatex -interaction=nonstopmode -halt-on-error abs.tex
+xelatex -interaction=nonstopmode -halt-on-error concl.tex
+xelatex -interaction=nonstopmode -halt-on-error app.tex
+xelatex -interaction=nonstopmode -halt-on-error app.tex
+cd ../..
+python report/assemble_submission.py --base report/Tumor_Paradox_Final_73p.pdf --original report/final_report_extended.pdf --build report/submission --output report/Tumor_Paradox_rebuilt.pdf
+```
+
+The published figures are included. To regenerate the two Appendix F figures, install `numpy`, `pillow` and `reportlab`, then run `python report/submission/figures.py` with Node.js 22 or later available on your PATH. The website URL and source repository links are configured in `submission/links.tex`.
+
+To rebuild the older 73-page edition, run the same XeLaTeX commands from `report/final_75p/` and use the following assembly step from `extensions/`.
 
 ```bash
 python report/merge_report_73.py --base report/Tumor_Paradox_Final_73p.pdf --original report/final_report_extended.pdf --build report/final_75p --output report/Tumor_Paradox_rebuilt.pdf

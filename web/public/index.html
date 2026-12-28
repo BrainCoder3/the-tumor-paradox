@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fa">
+  <meta name="description" content="Compare three brain MRI classifiers and test what happens when the annotated region is hidden. An interactive research companion to The Tumor Paradox.">
+  <title>The Tumor Paradox · MRI Lab</title>
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./study.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-row">
+      <a href="#lab" class="brand"><img src="./mark.svg" alt="" width="37" height="37"><span>The Tumor Paradox<small id="brand-note">MRI research lab</small></span></a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="#lab" data-route="lab">MRI Lab</a>
+        <a href="#results" data-route="results">Results</a>
+        <a href="#method" data-route="method">Method</a>
+      </nav>
+      <div class="header-actions">
+        <button class="language" type="button" id="language" aria-label="Afficher en français" lang="fr">FR</button>
+        <a class="button outline report-link" href="./report.pdf" target="_blank" rel="noopener"><span id="report-link">Report</span><span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </header>
+  <main id="content" class="shell" tabindex="-1">
+    <div id="view"><p class="loading" role="status">Loading the MRI lab…</p></div>
+    <noscript><p>This lab needs JavaScript to run the models in your browser.</p></noscript>
+  </main>
+  <footer class="site-footer">
+    <div class="shell footer-row"><span id="footer-note">Research demonstration only · Three tumor classes</span><div>
+      <a id="footer-data" href="https://figshare.com/articles/dataset/brain_tumor_dataset/1512427/8" target="_blank" rel="noopener">Cheng MRI dataset ↗</a>
+      <a id="footer-code" href="https://github.com/OUSSAMA-444444/the-tumor-paradox/tree/codex/interactive-mri-platform" target="_blank" rel="noopener">Source code ↗</a>
+    </div></div>
+  </footer>
+</body>
+</html>

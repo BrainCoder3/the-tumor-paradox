@@ -1,8 +1,10 @@
 # The Tumor Paradox
 
-[Reproduce the additional experiments](extensions/report/README.md) · [Three-model numerical checks](scripts/check_submission.py) · [Progressive fine-tuning](extensions/PROGRESSIVE.md) · [Browser inference](web/engine/README.md) · [73-page report](extensions/report/Tumor_Paradox_Final_73p.pdf)
+[Open the MRI lab](https://tumor-paradox-lab.vercel.app/) · [Final report (77 pages)](extensions/report/Tumor_Paradox.pdf) · [Reproduce the experiments](extensions/report/README.md) · [Validation checks](VALIDATION.md)
 
 The four native models and the original study below are the reference project. The team extension compares a compact whole-slice CNN, the same architecture trained on expert crops and a progressively fine-tuned MobileNetV3-Small on the same 35 test patients. Its code and interpretations are documented in [extensions/](extensions/). [Validation and replay commands](VALIDATION.md) distinguish tests that run on a clean checkout from checks that require the original experiment archive.
+
+In the lab, start with Case 06 and switch from **Original** to **Masked**. The crop CNN changes from meningioma to the annotated class, glioma. You can also open a de-identified grayscale PNG or JPEG in your browser. Select a region to enable the crop models and masking. See the [application guide](web/README.md) for the input limits, local build, tests and deployment.
 
 **Can AI be right without looking at the tumor?**
 

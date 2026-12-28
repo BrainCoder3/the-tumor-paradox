@@ -107,17 +107,27 @@ export async function loadLab() {
   const cases = unpackCases(examples, buffer, size);
   const runtime = predictor(models);
 
-  async function predict(caseId, modelId, masked = false) {
-    const item = cases.find(entry => entry.id === caseId);
+  async function predictInput(item, modelId, masked = false) {
     const model = models.find(entry => entry.id === modelId);
     if (!item || !model) throw new RangeError('Unknown example or model.');
+    if (typeof masked !== 'boolean') throw new TypeError('Expected a boolean occlusion flag.');
+    if (!(item[model.view] instanceof Uint8Array) || item[model.view].length !== size * size) {
+      throw new RangeError('Select a region before running a crop classifier.');
+    }
     const pixels = item[model.view].slice();
     if (masked) {
       const mask = model.view === 'full' ? item.fullMask : item.roiMask;
+      if (!(mask instanceof Uint8Array) || mask.length !== pixels.length || !mask.includes(1)) {
+        throw new RangeError('Select a region to mask.');
+      }
       for (let i = 0; i < mask.length; i++) if (mask[i]) pixels[i] = 0;
     }
     return runtime.run(modelId, pixels);
   }
 
-  return { classes, models, cases, size, training, predict, dispose: runtime.close };
+  async function predict(caseId, modelId, masked = false) {
+    return predictInput(cases.find(entry => entry.id === caseId), modelId, masked);
+  }
+
+  return { classes, models, cases, size, training, predict, predictInput, dispose: runtime.close };
 }
