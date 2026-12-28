@@ -73,6 +73,10 @@ try {
   };
   await allPredictions();
   assert.match(await page.locator('#interpretation-state').innerText(), /favor different classes/);
+  assert.match(await page.locator('#interpretation-example').innerText(), /Glioma.*97\.53%/);
+  assert.match(await page.locator('#interpretation-reference').innerText(), /Glioma.*reference/);
+  await page.locator('.interpretation-tools summary').click();
+  assert.match(await page.locator('.interpretation-tools').innerText(), /53 percentage points/);
   assert.equal(await examples.locator('option[value^="case-"]').count(), 9);
   assert.equal(await examples.inputValue(), 'case-06');
   const gallery = page.locator('#sample-gallery');
@@ -132,6 +136,7 @@ try {
   if (process.env.MRI_EXTERNAL_FIXTURE) console.log(`External image: ${await inputType.innerText()}.`);
   assert.equal(await page.locator('#remove-region').isEnabled(), false);
   assert.match(await page.locator('#reference').innerText(), /No reference label/);
+  assert.match(await page.locator('#interpretation-reference').innerText(), /no verified label/);
   assert.match(await page.locator('#private-note').innerText(), /stays in this browser/);
   await page.locator('#preview-region').click();
   assert.match(await page.locator('#stage-label').innerText(), /Model crop · Original/);
@@ -169,6 +174,7 @@ try {
   assert.equal(await page.locator('html').getAttribute('lang'), 'fr');
   assert.equal(await page.locator('h1').innerText(), 'Tester une IRM cérébrale');
   assert.equal(await page.locator('#interpretation-title').innerText(), 'Comment lire ces résultats');
+  assert.match(await page.locator('#interpretation-example').innerText(), /Gliome.*97,53\s%/);
   await page.locator('#jump-predictions').click();
   assert.equal(await page.evaluate(() => document.activeElement.id), 'analysis-title');
   await page.evaluate(() => window.scrollTo(0, 0));

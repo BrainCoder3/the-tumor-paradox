@@ -78,6 +78,8 @@ MobileNet & 99.99\% & 99.61\% & Glioma / glioma & $-0.38$\\\bottomrule
 
 \textbf{Quick test.} \OpenCaseSix, wait for the three predictions, and choose \textbf{Masked} in \textbf{Analysis tools}. The cropped CNN switches from meningioma to glioma. Compare its two glioma scores with Table~F.2 before opening Grad-CAM for the current prediction.
 
+\textbf{How to read the percentages.} Each model assigns three softmax scores that add to 100\% before rounding and predicts the class with the largest value. These are scores for one slice. In Case~06, the crop CNN's glioma score rises by 52.31 percentage points, from 40.53\% to 92.84\% after masking. Table~F.1 instead measures performance across patients with known labels.
+
 \textbf{Choose an example.} Browse the nine annotated MRI thumbnails by reference class or select a case from the list. Each example runs the baseline CNN, the crop CNN and the progressively fine-tuned MobileNetV3-Small. Open \textbf{Analysis tools} to inspect the input, mask the region or view Grad-CAM. The \textbf{Results} tab shows the patient metrics and confusion matrices for Table~F.1.
 
 \textbf{Import an image.} Use a de-identified grayscale PNG or JPEG, with each side between 128 and 4,096 pixels and a maximum file size of 12~MiB. All three classifiers run after import. The baseline sees the whole slice and the two crop models see an automatically proposed region. The interface shows the proposal and allows manual adjustment. Images stay in the browser.

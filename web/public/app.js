@@ -43,13 +43,24 @@ const copy = {
     resultState: 'Predictions ready.', viewHeat: 'View Grad-CAM',
     deltaRef: 'Reference score change', deltaClass: 'Original class change', linked: 'Patient-level results',
     newUpload: 'Import another image', readResults: 'What these results mean',
+    readScore: 'What does the percentage mean?',
+    readExample: (label, score) => `On this input, the baseline CNN gives ${label} its highest score (${score}). It displays that class as its prediction.`,
+    readScoreGuide: 'Each model distributes its scores across the three tumor types. The three percentages add up to about 100% after rounding. Open Analysis tools to see the full distribution. A high score can still accompany an error.',
+    readComparison: 'Why might the models disagree?',
+    readInputs: 'The baseline CNN sees the whole slice. The cropped CNN and fine-tuned MobileNet see the same smaller region, but were trained differently.',
+    readReference: label => `The dataset lists ${label} as the reference for this example. The badge shows whether the model matches that label.`,
+    readImported: 'The lab has no verified label for an imported slice. Agreement between models is not proof that the prediction is correct.',
+    readTools: 'Masking, Grad-CAM and patient results',
+    readPoints: 'Masking changes the pixels inside the region. Compare the score for the same class before and after. A score from 40% to 93% rises by 53 percentage points (pp).',
+    readHeat: 'Grad-CAM highlights areas that support the model’s current prediction. The highlighted areas may include surrounding tissue.',
+    readPatients: 'The Results tab reports performance across patients in the study. The scores above refer to a single image.',
     readPending: 'Results will appear here once the models finish.',
     readAuto: 'The crop models use an automatically estimated region. A correct label can still come from an incorrectly located crop.',
     readCenter: 'The location estimate was unavailable or too weak. The crop models use the center of the image, which may miss the lesion.',
     readAgree: 'All three models favor the same class on this input.',
-    readDisagree: 'The models favor different classes on this input. The baseline sees the whole slice. The other two see the crop.',
+    readDisagree: 'The models favor different classes on this input.',
     readMasked: 'In Masked mode, the annotated pixels are set to zero. Compare the two scores for the same class to see how this change affected the prediction.',
-    limits: 'A score measures the model’s preference among three tumor types. This tool has no healthy class and is for research use only.',
+    limits: 'The models have no healthy class. A score cannot establish that a tumor is present. For research use only.',
     classes: ['Meningioma', 'Glioma', 'Pituitary tumor'],
     models: ['Baseline CNN', 'Our cropped CNN', 'Fine-tuned MobileNetV3-Small'],
     expert: 'Expert crop', custom: 'User crop',
@@ -92,13 +103,24 @@ const copy = {
     resultState: 'Prédictions disponibles.', viewHeat: 'Voir Grad-CAM',
     deltaRef: 'Écart pour la classe de référence', deltaClass: 'Écart pour la classe prédite avant masquage', linked: 'Résultats par patient',
     newUpload: 'Importer une nouvelle image', readResults: 'Comment lire ces résultats',
+    readScore: 'Que signifie le pourcentage ?',
+    readExample: (label, score) => `Pour cette image, le CNN de référence donne son score le plus élevé à « ${label} » (${score}). C’est la classe qu’il affiche.`,
+    readScoreGuide: 'Chaque modèle répartit ses scores entre les trois types de tumeurs. Les trois pourcentages totalisent environ 100 % après arrondi. Ouvrez les outils d’analyse pour les afficher. Un score élevé peut accompagner une erreur.',
+    readComparison: 'Pourquoi les modèles peuvent-ils diverger ?',
+    readInputs: 'Le CNN de référence voit la coupe entière. Le CNN recadré et MobileNet fine-tuné voient la même zone, mais ils ont été entraînés différemment.',
+    readReference: label => `La classe de référence de cet exemple est « ${label} ». La mention sur chaque fiche indique si le modèle retrouve cette classe.`,
+    readImported: 'Le site ne connaît pas la classe de référence d’une coupe importée. Les modèles peuvent s’accorder et se tromper ensemble.',
+    readTools: 'Masquage, Grad-CAM et résultats par patient',
+    readPoints: 'Le masquage modifie les pixels à l’intérieur du contour. Comparez le score de la même classe avant et après. Passer de 40 % à 93 % représente une hausse de 53 points de pourcentage (pp).',
+    readHeat: 'Grad-CAM met en évidence les zones qui appuient la prédiction actuelle du modèle. Ces zones peuvent inclure des tissus autour de la tumeur.',
+    readPatients: 'L’onglet Résultats résume les performances sur les patients de l’étude. Les scores ci-dessus concernent une seule coupe.',
     readPending: 'Les résultats s’affichent dès que les modèles ont terminé.',
     readAuto: 'Les deux modèles recadrés utilisent une zone estimée automatiquement. Ils peuvent choisir la bonne classe même si la zone est mal localisée.',
     readCenter: 'La localisation était indisponible ou trop incertaine. Les modèles recadrés utilisent le centre de l’image, qui peut être éloigné de la lésion.',
     readAgree: 'Les trois modèles privilégient la même classe sur cette image.',
-    readDisagree: 'Les modèles privilégient des classes différentes. Le CNN de référence voit la coupe entière et les deux autres analysent une zone recadrée.',
+    readDisagree: 'Les modèles privilégient des classes différentes sur cette coupe.',
     readMasked: 'En mode Masqué, les pixels de la zone annotée sont mis à zéro. Comparez les deux scores pour une même classe afin de voir l’effet de ce changement.',
-    limits: 'Un score traduit la préférence du modèle parmi trois types de tumeurs. Cette démo de recherche ne propose pas de classe « sain » et ne permet pas de poser un diagnostic.',
+    limits: 'Les modèles n’ont pas de classe « sain ». Un score ne permet pas d’établir qu’une tumeur est présente. Cette démo est destinée à la recherche.',
     classes: ['Méningiome', 'Gliome', 'Tumeur hypophysaire'],
     models: ['CNN de référence', 'Notre CNN recadré', 'MobileNetV3-Small fine-tuné'],
     expert: 'Recadrage expert', custom: 'Zone choisie',
@@ -269,10 +291,24 @@ function render() {
         <div class="model-results" id="outcomes"></div>
         <section class="interpretation" aria-labelledby="interpretation-title">
           <h3 id="interpretation-title">${t.readResults}</h3>
-          <p id="interpretation-state"></p>
-          <p id="interpretation-crop" hidden></p>
-          <p id="interpretation-masked" hidden>${t.readMasked}</p>
-          <p>${t.limits}</p>
+          <div class="read-step">
+            <h4>${t.readScore}</h4>
+            <p id="interpretation-example" hidden></p>
+            <p>${t.readScoreGuide}</p>
+            <p class="interpretation-limit">${t.limits}</p>
+          </div>
+          <div class="read-step">
+            <h4>${t.readComparison}</h4>
+            <p id="interpretation-state"></p>
+            <p>${t.readInputs}</p>
+            <p id="interpretation-crop" hidden></p>
+            <p id="interpretation-reference"></p>
+            <p id="interpretation-masked" hidden>${t.readMasked}</p>
+          </div>
+          <details class="interpretation-tools">
+            <summary>${t.readTools}</summary>
+            <p>${t.readPoints}</p><p>${t.readHeat}</p><p>${t.readPatients}</p>
+          </details>
           <div class="interpretation-actions">
             <button type="button" class="button" id="new-upload" aria-describedby="private-note">${t.newUpload}</button>
             <a href="#results">${t.linked} →</a>
@@ -349,6 +385,11 @@ function refresh() {
   status.classList.toggle('status-sr', !pending && Boolean(notice?.ready));
   $('#outcomes').innerHTML = modelCards();
   const target = masked ? 'hidden' : 'visible';
+  const baseline = outcomes.baseline?.[target];
+  $('#interpretation-example').hidden = !baseline;
+  $('#interpretation-example').textContent = baseline ?
+    t.readExample(t.classes[baseline.predicted], perc(baseline.probabilities[baseline.predicted])) : '';
+  $('#interpretation-reference').textContent = current?.label == null ? t.readImported : t.readReference(t.classes[current.label]);
   const predictions = modelIds.map(id => outcomes[id]?.[target]?.predicted);
   const allPredicted = predictions.every(Number.isInteger);
   const state = allPredicted ? (new Set(predictions).size === 1 ? t.readAgree : t.readDisagree) :
