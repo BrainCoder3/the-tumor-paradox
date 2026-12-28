@@ -6,7 +6,7 @@ const content = {
     inputs: ['Whole slice', 'Expert crop', 'Expert crop'],
     results: 'Study results',
     title: 'Three models, 35 test patients',
-    intro: 'For each patient, we averaged the class probabilities across all their slices, then chose the highest average. The lab shows one slice at a time.',
+    intro: 'Appendix F compares the same 35 test patients and 420 slices across all three models. For each patient, we average class probabilities across their slices before choosing a label.',
     matrices: 'Confusion matrices',
     direction: 'Read across a row to see which labels the model assigned to patients with the same reference diagnosis.',
     unit: 'Matrix values',
@@ -49,7 +49,7 @@ const content = {
     sources: 'Sources',
     dataset: 'Jun Cheng · Brain tumor dataset (v8)',
     paper: 'Selvaraju et al. · Grad-CAM',
-    pdf: 'Study report (PDF)',
+    pdf: 'Report · Appendix F',
     goLab: 'Try the models',
     goResults: 'Compare results',
     goMethod: 'Explore the method',
@@ -60,7 +60,7 @@ const content = {
     inputs: ['Coupe entière', 'Recadrage expert', 'Recadrage expert'],
     results: 'Résultats de l’étude',
     title: 'Trois modèles, 35 patients de test',
-    intro: 'Pour chaque patient, nous avons calculé la moyenne des probabilités de chaque classe sur toutes ses coupes, puis retenu la classe ayant la moyenne la plus élevée. Le laboratoire affiche une seule coupe à la fois.',
+    intro: 'L’annexe F compare les trois modèles sur les mêmes 35 patients et 420 coupes de test. Pour chaque patient, on moyenne les probabilités prédites sur ses coupes avant de choisir une classe.',
     matrices: 'Matrices de confusion',
     direction: 'Lis chaque ligne pour voir comment le modèle a classé les patients qui partagent le même diagnostic de référence.',
     unit: 'Valeurs des matrices',
@@ -206,7 +206,7 @@ function resources(t, section) {
   return `<nav class="study-links" aria-label="${t.sources}">
     <a href="#lab">${t.goLab}</a>
     ${section === 'results' ? `<a href="#method">${t.goMethod}</a>` : `<a href="#results">${t.goResults}</a>`}
-    <a href="./report.pdf" target="_blank" rel="noopener">${t.pdf} ↗</a>
+    <a href="./report.pdf#page=74" target="_blank" rel="noopener">${t.pdf} ↗</a>
   </nav>`;
 }
 

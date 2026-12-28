@@ -81,12 +81,14 @@ try {
   await allPredictions();
   const advanced = page.locator('#advanced');
   assert.equal(await advanced.evaluate(element => element.open), false);
-  await advanced.locator('summary').click();
+  await page.locator('#open-report-case').click();
   assert.equal(await advanced.evaluate(element => element.open), true);
   assert.match(await page.locator('[data-model="crop"] .prediction').innerText(), /Meningioma/);
   await page.locator('[data-occlusion="hidden"]').click();
   await allPredictions();
   assert.match(await page.locator('[data-model="crop"] .prediction').innerText(), /Glioma/);
+  assert.match(await page.locator('[data-model="crop"] .model-comparison').innerText(), /Original 40\.53% → Masked 92\.84%/);
+  assert.match(await page.locator('[data-model="crop"] .model-comparison').innerText(), /\+52\.31 pp/);
   await page.locator('[data-heat="crop"]').click();
   assert.match(await page.locator('#caption').innerText(), /Grad-CAM/);
   await page.locator('[data-occlusion="visible"]').click();
@@ -96,7 +98,8 @@ try {
   await page.locator('[data-route="results"]').click();
   await page.locator('.study-matrix').first().waitFor();
   assert.equal(await page.locator('.study-matrix').count(), 3);
-  assert.match(await page.locator('#content').innerText(), /96\.91%/);
+  const results = await page.locator('#content').innerText();
+  for (const value of ['420 slices', '31/35', '32/35', '34/35', '89.25%', '91.33%', '96.91%']) assert.ok(results.includes(value), value);
   await page.locator('[data-route="method"]').click();
   await page.locator('.study-images canvas').first().waitFor();
   assert.equal(await page.locator('.study-images canvas').count(), 3);
@@ -162,6 +165,10 @@ try {
   assert.equal((await pdf.body()).subarray(0, 5).toString(), '%PDF-');
   const hiddenFixture = await context.request.get(origin + '/engine/reference.json');
   assert.equal(hiddenFixture.status(), 404);
+  await page.goto(origin + '/?experiment=case-06');
+  assert.equal(await advanced.evaluate(element => element.open), true);
+  assert.equal(await examples.inputValue(), 'case-06');
+  await allPredictions();
   assert.deepEqual(uploads, []);
   assert.deepEqual(externalRequests, []);
   assert.deepEqual(errors, []);

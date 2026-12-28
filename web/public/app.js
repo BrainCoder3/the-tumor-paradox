@@ -12,6 +12,8 @@ const copy = {
     examples: 'Choose an example', upload: 'Import an image', dataset: 'Cheng MRI dataset',
     exampleHint: 'All three models run on annotated examples.', uploadLabel: 'Try your own MRI',
     uploadHint: 'PNG or JPEG · processed in your browser', goPredictions: 'See predictions',
+    experiment: 'Try the report’s masking experiment', openCase: 'Open Case 06',
+    experimentHint: 'Switch from Original to Masked and follow the glioma score.', reportExperiment: 'Report § F.3',
     case: 'Case', local: 'Imported slice', advanced: 'Analysis tools',
     unknown: 'No reference label', reference: 'Reference', whole: 'Whole slice', crop: 'Model crop',
     heat: 'Grad-CAM', overlay: 'Outline', occlusion: 'Occlusion', visible: 'Original', hidden: 'Masked',
@@ -33,9 +35,9 @@ const copy = {
     raw: 'Score', correct: 'Matches reference', incorrect: 'Different label',
     resultState: 'Predictions ready.', viewHeat: 'View Grad-CAM',
     deltaRef: 'Reference score change', deltaClass: 'Original class change', linked: 'Patient-level results',
-    limits: 'Softmax scores reflect the three training classes. There is no “healthy” result. Masking tests a specific intervention.',
+    limits: 'These uncalibrated scores describe one slice and three tumor classes. There is no “healthy” class.',
     classes: ['Meningioma', 'Glioma', 'Pituitary tumor'],
-    models: ['Baseline CNN', 'Our cropped CNN', 'Fine-tuned MobileNetV3'],
+    models: ['Baseline CNN', 'Our cropped CNN', 'Fine-tuned MobileNetV3-Small'],
     expert: 'Expert crop', custom: 'User crop',
   },
   fr: {
@@ -46,6 +48,8 @@ const copy = {
     examples: 'Choisir un exemple', upload: 'Importer une image', dataset: 'IRM de Cheng',
     exampleHint: 'Les trois modèles se lancent sur les exemples annotés.', uploadLabel: 'Tester votre IRM',
     uploadHint: 'PNG ou JPEG · traité dans votre navigateur', goPredictions: 'Voir les prédictions',
+    experiment: 'Reproduire l’expérience de masquage du rapport', openCase: 'Ouvrir le cas 06',
+    experimentHint: 'Passez d’Original à Masqué et suivez le score du gliome.', reportExperiment: 'Rapport § F.3',
     case: 'Cas', local: 'Coupe importée', advanced: 'Outils d’analyse',
     unknown: 'Sans étiquette de référence', reference: 'Référence', whole: 'Coupe entière', crop: 'Recadrage',
     heat: 'Grad-CAM', overlay: 'Contour', occlusion: 'Masquage', visible: 'Original', hidden: 'Masqué',
@@ -67,9 +71,9 @@ const copy = {
     raw: 'Score', correct: 'Même étiquette', incorrect: 'Étiquette différente',
     resultState: 'Prédictions disponibles.', viewHeat: 'Voir Grad-CAM',
     deltaRef: 'Écart pour la classe de référence', deltaClass: 'Écart pour la classe prédite avant masquage', linked: 'Résultats par patient',
-    limits: 'Les scores softmax concernent les trois classes du jeu. Il n’y a pas de résultat « sain ». Le masquage teste une intervention précise.',
+    limits: 'Ces scores non calibrés concernent une seule coupe et trois classes de tumeurs. Il n’y a pas de classe « sain ».',
     classes: ['Méningiome', 'Gliome', 'Tumeur hypophysaire'],
-    models: ['CNN de référence', 'Notre CNN recadré', 'MobileNetV3 fine-tuné'],
+    models: ['CNN de référence', 'Notre CNN recadré', 'MobileNetV3-Small fine-tuné'],
     expert: 'Recadrage expert', custom: 'Zone choisie',
   },
 };
@@ -82,15 +86,17 @@ const errorFr = {
 };
 const $ = (selector, base = document) => base.querySelector(selector);
 const view = $('#view');
-let lang = new URLSearchParams(location.search).get('lang') === 'fr' ? 'fr' : 'en';
+const params = new URLSearchParams(location.search);
+const reportCase = 'case-06';
+let lang = params.get('lang') === 'fr' ? 'fr' : 'en';
 let t = copy[lang];
 let lab;
-let selected = 'case-06';
+let selected = reportCase;
 let local = null;
 let bounds = null;
 let mode = 'whole';
 let heatModel = 'baseline';
-let advanced = false;
+let advanced = params.get('experiment') === reportCase;
 let showOutline = true;
 let masked = false;
 let drawing = false;
@@ -104,8 +110,8 @@ let notice = null;
 const cached = new WeakMap();
 const previews = new Map();
 const modelIds = ['baseline', 'crop', 'finetuned'];
-const perc = (n, digits = 1) => new Intl.NumberFormat(lang, {
-  style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits,
+const perc = n => new Intl.NumberFormat(lang, {
+  style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2,
 }).format(n);
 const caseName = id => `${t.case} ${id.slice(-2)}`;
 const item = () => local ?? lab?.cases.find(c => c.id === selected);
@@ -175,6 +181,10 @@ function render() {
       <p id="private-note" hidden>${t.format} ${t.privacy}</p>
       <p class="notice error" id="upload-error" role="alert" hidden></p>
     </div>
+    <div class="experiment-bar">
+      <div><strong>${t.experiment}</strong><p>${t.experimentHint} <a href="./report.pdf#page=76" target="_blank" rel="noopener">${t.reportExperiment} ↗</a></p></div>
+      <button type="button" class="button outline" id="open-report-case">${t.openCase}</button>
+    </div>
     <div class="workspace ${advanced ? 'with-tools' : ''}">
       <section class="panel viewer" aria-labelledby="viewer-title">
         <div class="panel-heading viewer-header">
@@ -241,10 +251,13 @@ function modelCards() {
       `<p class="prediction">${id !== 'baseline' && !maskAvailable ? t.disabled : t.empty}</p>`;
     const delta = data?.change;
     const value = delta ? (delta.referenceDelta ?? delta.originalClassDelta) * 100 : null;
-    const change = value == null ? '' : `${delta.referenceDelta == null ? t.deltaClass : t.deltaRef} ${new Intl.NumberFormat(lang, { signDisplay: 'always', maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(value)} pp`;
+    const target = current?.label ?? data?.visible?.predicted;
+    const change = delta ? `<p class="model-comparison"><strong>${t.classes[target]} · ${t.raw}</strong>
+      <span>${t.visible} ${perc(data.visible.probabilities[target])} → ${t.hidden} ${perc(data.hidden.probabilities[target])}</span>
+      <span>${delta.referenceDelta == null ? t.deltaClass : t.deltaRef} ${new Intl.NumberFormat(lang, { signDisplay: 'always', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)} pp</span></p>` : '';
     return `<article class="model-card" data-model="${id}">
        <div class="model-top"><h3>${modelName(id)}</h3><small>${id === 'baseline' ? t.whole : local ? t.custom : t.expert}</small></div>
-       ${scoring}${result ? `<div class="model-actions"><button type="button" data-heat="${id}" aria-pressed="${mode === 'heat' && heatModel === id}">${t.viewHeat}</button><span>${change}</span></div>` : ''}
+       ${scoring}${result ? `<div class="model-actions"><button type="button" data-heat="${id}" aria-pressed="${mode === 'heat' && heatModel === id}">${t.viewHeat}</button></div>${change}` : ''}
      </article>`;
   }).join('');
 }
@@ -514,13 +527,7 @@ function bind() {
     chooseFile(file);
   };
   $('#outline').onchange = event => { showOutline = event.target.checked; drawViewer(); };
-  $('#example').onchange = event => {
-    selected = event.target.value;
-    removeLocal();
-    resetRun();
-    setError('#upload-error', null);
-    run();
-  };
+  $('#example').onchange = event => chooseExample(event.target.value);
   $('#advanced').ontoggle = event => {
     advanced = event.target.open;
     $('.workspace', view).classList.toggle('with-tools', advanced);
@@ -552,6 +559,14 @@ function bind() {
   frame.onpointercancel = () => { drag = null; drawViewer(); };
 }
 
+function chooseExample(id) {
+  selected = id;
+  removeLocal();
+  resetRun();
+  setError('#upload-error', null);
+  run();
+}
+
 function clickLab(event) {
   const button = event.target.closest('button');
   if (!button || page() !== 'lab') return;
@@ -572,6 +587,11 @@ function clickLab(event) {
     $([ '[data-heat="', heatModel, '"]' ].join(''))?.focus();
   } else if (button.id === 'run') run();
   else if (button.id === 'open-upload') $('#slice-file').click();
+  else if (button.id === 'open-report-case') {
+    $('#advanced').open = true;
+    chooseExample(reportCase);
+    $('[data-occlusion="hidden"]').focus();
+  }
   else if (button.id === 'jump-predictions') $('#analysis-title').focus();
   else if (button.id === 'clear-image') {
     removeLocal();
