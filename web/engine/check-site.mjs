@@ -72,10 +72,19 @@ try {
     }
   };
   await allPredictions();
+  assert.match(await page.locator('#interpretation-state').innerText(), /favor different classes/);
   assert.equal(await examples.locator('option[value^="case-"]').count(), 9);
   assert.equal(await examples.inputValue(), 'case-06');
-  await examples.selectOption('case-05');
+  const gallery = page.locator('#sample-gallery');
+  await gallery.locator('summary').click();
+  assert.equal(await gallery.locator('.sample-group').count(), 3);
+  assert.equal(await gallery.locator('.sample-card img').count(), 9);
+  assert.equal(await gallery.locator('[data-example="case-06"]').getAttribute('aria-pressed'), 'true');
+  if (artifact) await gallery.screenshot({ path: artifact + '-gallery.png' });
+  await gallery.locator('[data-example="case-05"]').click();
   await allPredictions();
+  assert.equal(await gallery.evaluate(element => element.open), false);
+  assert.equal(await examples.inputValue(), 'case-05');
   assert.match(await page.locator('#viewer-title').innerText(), /Case 05/);
   await examples.selectOption('case-06');
   await allPredictions();
@@ -87,6 +96,7 @@ try {
   await page.locator('[data-occlusion="hidden"]').click();
   await allPredictions();
   assert.match(await page.locator('[data-model="crop"] .prediction').innerText(), /Glioma/);
+  assert.match(await page.locator('#interpretation-masked').innerText(), /set to zero/);
   assert.match(await page.locator('[data-model="crop"] .model-comparison').innerText(), /Original 40\.53% → Masked 92\.84%/);
   assert.match(await page.locator('[data-model="crop"] .model-comparison').innerText(), /\+52\.31 pp/);
   await page.locator('[data-heat="crop"]').click();
@@ -110,12 +120,14 @@ try {
   const bytes = await request.body();
   const [chooser] = await Promise.all([
     page.waitForEvent('filechooser'),
-    page.locator('#open-upload').click(),
+    page.locator('#new-upload').click(),
   ]);
-  await chooser.setFiles({ name: 'fixture.png', mimeType: 'image/png', buffer: bytes });
+  await chooser.setFiles(process.env.MRI_EXTERNAL_FIXTURE || { name: 'fixture.png', mimeType: 'image/png', buffer: bytes });
+  assert.match(await page.locator('.external-scan a').getAttribute('href'), /AFIP-00405558-Glioblastoma-Radiology\.jpg$/);
   await page.locator('#clear-image').waitFor();
   assert.equal(await examples.inputValue(), '');
   await winningScore('baseline').waitFor({ timeout: 15000 });
+  assert.match(await page.locator('#interpretation-state').innerText(), /Draw a region/);
   for (const model of ['crop', 'finetuned']) {
     assert.equal(await predictions(model).count(), 0);
     assert.match(await page.locator(`[data-model="${model}"]`).innerText(), /draw|region|annotat/i);
@@ -151,6 +163,7 @@ try {
   await allPredictions();
   assert.equal(await page.locator('html').getAttribute('lang'), 'fr');
   assert.equal(await page.locator('h1').innerText(), 'Tester une IRM cérébrale');
+  assert.equal(await page.locator('#interpretation-title').innerText(), 'Comment lire ces résultats');
   await page.locator('#jump-predictions').click();
   assert.equal(await page.evaluate(() => document.activeElement.id), 'analysis-title');
   await page.evaluate(() => window.scrollTo(0, 0));

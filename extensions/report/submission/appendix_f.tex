@@ -78,9 +78,11 @@ MobileNet & 99.99\% & 99.61\% & Glioma / glioma & $-0.38$\\\bottomrule
 
 \textbf{Quick test.} \OpenCaseSix, wait for the three predictions, and choose \textbf{Masked} in \textbf{Analysis tools}. The cropped CNN switches from meningioma to glioma. Compare its two glioma scores with Table~F.2 before opening Grad-CAM for the current prediction.
 
-\textbf{Choose an example.} Select one of the nine annotated slices to compare the baseline CNN, the crop CNN and the progressively fine-tuned MobileNetV3-Small. Open \textbf{Analysis tools} to inspect the input, mask the region or view Grad-CAM. The \textbf{Results} tab shows the patient metrics and confusion matrices for Table~F.1.
+\textbf{Choose an example.} Browse the nine annotated MRI thumbnails by reference class or select a case from the list. Each example runs the baseline CNN, the crop CNN and the progressively fine-tuned MobileNetV3-Small. Open \textbf{Analysis tools} to inspect the input, mask the region or view Grad-CAM. The \textbf{Results} tab shows the patient metrics and confusion matrices for Table~F.1.
 
-\textbf{Import an image.} Use a de-identified grayscale PNG or JPEG, with each side between 128 and 4,096 pixels and a maximum file size of 12~MiB. Importing a file runs the whole-slice baseline. Draw an ellipse around the region of interest to run all three models and enable masking. This manual region differs from the expert mask used in the study. The image stays in the browser and is discarded when the session ends.
+\textbf{Import an image.} Use a de-identified grayscale PNG or JPEG, with each side between 128 and 4,096 pixels and a maximum file size of 12~MiB. Importing a file runs the whole-slice baseline. Draw an ellipse around the region of interest to run all three models and enable masking. This manual region differs from the expert mask used in the study. Below the predictions, the lab explains how to read the scores and lets you import another image. Images stay in the browser.
+
+\textbf{Try an external slice.} The lab links to a \href{https://commons.wikimedia.org/wiki/File:AFIP-00405558-Glioblastoma-Radiology.jpg}{glioblastoma MRI from the AFIP Atlas of Tumor Pathology}. Download the original JPEG and import it to try a slice from outside the Cheng dataset. This is an individual demonstration and contributes no observations to the patient-level metrics.
 
 \IfFileExists{assets/application.png}{%
 \begin{center}\includegraphics[width=.98\linewidth,height=.255\textheight,keepaspectratio]{assets/application.png}\end{center}

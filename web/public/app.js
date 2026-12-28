@@ -12,6 +12,8 @@ const copy = {
     examples: 'Choose an example', upload: 'Import an image', dataset: 'Cheng MRI dataset',
     exampleHint: 'All three models run on annotated examples.', uploadLabel: 'Try your own MRI',
     uploadHint: 'PNG or JPEG · processed in your browser', goPredictions: 'See predictions',
+    gallery: 'Browse the nine sample scans', galleryHint: 'Choose a scan to run the three models. The groups show the reference class.',
+    external: 'Try a scan outside the Cheng dataset', externalHint: 'Open the AFIP atlas JPEG, save it, then choose Import an image.',
     experiment: 'Try the report’s masking experiment', openCase: 'Open Case 06',
     experimentHint: 'Switch from Original to Masked and follow the glioma score.', reportExperiment: 'Report § F.3',
     case: 'Case', local: 'Imported slice', advanced: 'Analysis tools',
@@ -35,7 +37,13 @@ const copy = {
     raw: 'Score', correct: 'Matches reference', incorrect: 'Different label',
     resultState: 'Predictions ready.', viewHeat: 'View Grad-CAM',
     deltaRef: 'Reference score change', deltaClass: 'Original class change', linked: 'Patient-level results',
-    limits: 'These uncalibrated scores describe one slice and three tumor classes. There is no “healthy” class.',
+    newUpload: 'Import another image', readResults: 'What these results mean',
+    readPending: 'Results will appear here once the models finish.',
+    readBaseline: 'The baseline uses the whole slice. Draw a region on the image to compare it with the two models that use a crop.',
+    readAgree: 'All three models favor the same class on this input.',
+    readDisagree: 'The models favor different classes on this input. The baseline sees the whole slice. The other two see the crop.',
+    readMasked: 'In Masked mode, the annotated pixels are set to zero. Compare the two scores for the same class to see how this change affected the prediction.',
+    limits: 'A score measures the model’s preference among three tumor types. This tool has no healthy class and is for research use only.',
     classes: ['Meningioma', 'Glioma', 'Pituitary tumor'],
     models: ['Baseline CNN', 'Our cropped CNN', 'Fine-tuned MobileNetV3-Small'],
     expert: 'Expert crop', custom: 'User crop',
@@ -48,6 +56,8 @@ const copy = {
     examples: 'Choisir un exemple', upload: 'Importer une image', dataset: 'IRM de Cheng',
     exampleHint: 'Les trois modèles se lancent sur les exemples annotés.', uploadLabel: 'Tester votre IRM',
     uploadHint: 'PNG ou JPEG · traité dans votre navigateur', goPredictions: 'Voir les prédictions',
+    gallery: 'Parcourir les neuf IRM d’exemple', galleryHint: 'Choisissez une coupe pour lancer les trois modèles. Les images sont regroupées par classe de référence.',
+    external: 'Tester une IRM hors du jeu de Cheng', externalHint: 'Ouvrez le JPEG de l’atlas AFIP, enregistrez-le puis importez-le.',
     experiment: 'Reproduire l’expérience de masquage du rapport', openCase: 'Ouvrir le cas 06',
     experimentHint: 'Passez d’Original à Masqué et suivez le score du gliome.', reportExperiment: 'Rapport § F.3',
     case: 'Cas', local: 'Coupe importée', advanced: 'Outils d’analyse',
@@ -71,7 +81,13 @@ const copy = {
     raw: 'Score', correct: 'Conforme à la référence', incorrect: 'Diffère de la référence',
     resultState: 'Prédictions disponibles.', viewHeat: 'Voir Grad-CAM',
     deltaRef: 'Écart pour la classe de référence', deltaClass: 'Écart pour la classe prédite avant masquage', linked: 'Résultats par patient',
-    limits: 'Ces scores non calibrés concernent une seule coupe et trois classes de tumeurs. Il n’y a pas de classe « sain ».',
+    newUpload: 'Importer une nouvelle image', readResults: 'Comment lire ces résultats',
+    readPending: 'Les résultats s’affichent dès que les modèles ont terminé.',
+    readBaseline: 'Le CNN de référence analyse la coupe entière. Tracez une zone sur l’IRM pour le comparer aux deux modèles qui utilisent un recadrage.',
+    readAgree: 'Les trois modèles privilégient la même classe sur cette image.',
+    readDisagree: 'Les modèles privilégient des classes différentes. Le CNN de référence voit la coupe entière et les deux autres analysent une zone recadrée.',
+    readMasked: 'En mode Masqué, les pixels de la zone annotée sont mis à zéro. Comparez les deux scores pour une même classe afin de voir l’effet de ce changement.',
+    limits: 'Un score traduit la préférence du modèle parmi trois types de tumeurs. Cette démo de recherche ne propose pas de classe « sain » et ne permet pas de poser un diagnostic.',
     classes: ['Méningiome', 'Gliome', 'Tumeur hypophysaire'],
     models: ['CNN de référence', 'Notre CNN recadré', 'MobileNetV3-Small fine-tuné'],
     expert: 'Recadrage expert', custom: 'Zone choisie',
@@ -158,6 +174,10 @@ function render() {
   }
   const examples = t.classes.map((label, i) => `<optgroup label="${label}">${lab.cases.filter(c => c.label === i)
     .map(c => `<option value="${c.id}">${caseName(c.id)} · ${label}</option>`).join('')}</optgroup>`).join('');
+  const gallery = t.classes.map((label, i) => `<section class="sample-group"><h3>${label}</h3><div class="sample-grid">${lab.cases.filter(c => c.label === i)
+    .map(({ id }) => `<button type="button" class="sample-card" data-example="${id}" aria-label="${caseName(id)} · ${label}" aria-pressed="false">
+      <img src="./engine/${id}.png" width="512" height="512" alt="" loading="lazy" decoding="async">
+      <span>${caseName(id)}</span></button>`).join('')}</div></section>`).join('');
   view.innerHTML = `
     <section class="lab-intro" aria-labelledby="lab-title">
       <div class="intro-copy"><h1 id="lab-title">${t.title}</h1><p>${t.intro}</p><small>${t.scope}</small></div>
@@ -178,9 +198,13 @@ function render() {
           <input id="slice-file" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
           <button type="button" class="remove-image" id="clear-image" hidden>${t.clearImage}</button>
         </div>
+        <p class="external-scan"><a href="https://upload.wikimedia.org/wikipedia/commons/a/a3/AFIP-00405558-Glioblastoma-Radiology.jpg" target="_blank" rel="noopener">${t.external} ↗</a><span>${t.externalHint}</span></p>
       </div>
+      <details class="sample-gallery" id="sample-gallery"><summary>${t.gallery}</summary>
+        <p>${t.galleryHint}</p><div class="sample-groups">${gallery}</div>
+      </details>
       <p id="private-note" hidden>${t.format} ${t.privacy}</p>
-      <p class="notice error" id="upload-error" role="alert" hidden></p>
+      <p class="notice error" id="upload-error" role="alert" tabindex="-1" hidden></p>
     </div>
     <div class="experiment-bar">
       <div><strong>${t.experiment}</strong><p>${t.experimentHint} <a href="./report.pdf#page=76" target="_blank" rel="noopener">${t.reportExperiment} ↗</a></p></div>
@@ -189,7 +213,7 @@ function render() {
     <div class="workspace ${advanced ? 'with-tools' : ''}">
       <section class="panel viewer" aria-labelledby="viewer-title">
         <div class="panel-heading viewer-header">
-          <div><h2 id="viewer-title"></h2><p id="viewer-subtitle"></p></div>
+          <div><h2 id="viewer-title" tabindex="-1"></h2><p id="viewer-subtitle"></p></div>
           <div class="viewer-header-actions"><span class="reference" id="reference"></span>
             <button class="jump-predictions" type="button" id="jump-predictions">${t.goPredictions} <span aria-hidden="true">↓</span></button>
           </div>
@@ -228,9 +252,18 @@ function render() {
           <button class="button outline" id="run" type="button" hidden>${t.run}</button>
         </div>
         <div class="model-results" id="outcomes"></div>
+        <section class="interpretation" aria-labelledby="interpretation-title">
+          <h3 id="interpretation-title">${t.readResults}</h3>
+          <p id="interpretation-state"></p>
+          <p id="interpretation-masked" hidden>${t.readMasked}</p>
+          <p>${t.limits}</p>
+          <div class="interpretation-actions">
+            <button type="button" class="button" id="new-upload" aria-describedby="private-note">${t.newUpload}</button>
+            <a href="#results">${t.linked} →</a>
+          </div>
+        </section>
       </section>
-    </div>
-    <div class="lab-help"><p>${t.limits}</p><a href="#results">${t.linked} →</a></div>`;
+    </div>`;
   bind();
   refresh();
 }
@@ -269,6 +302,7 @@ function refresh() {
   const current = item();
   const annotated = hasMask(current);
   $('#example').value = local ? '' : selected;
+  setPressed('[data-example]', local ? '' : selected, 'example');
   setPressed('[data-view]', mode, 'view');
   setPressed('[data-occlusion]', masked ? 'hidden' : 'visible', 'occlusion');
   $('#clear-image').hidden = !local;
@@ -296,6 +330,14 @@ function refresh() {
   status.classList.toggle('error', Boolean(notice?.error));
   status.classList.toggle('status-sr', !pending && Boolean(notice?.ready));
   $('#outcomes').innerHTML = modelCards();
+  const target = masked ? 'hidden' : 'visible';
+  const predictions = modelIds.map(id => outcomes[id]?.[target]?.predicted);
+  const allPredicted = predictions.every(Number.isInteger);
+  const state = allPredicted ? (new Set(predictions).size === 1 ? t.readAgree : t.readDisagree) :
+    local && !annotated ? t.readBaseline : notice?.error ? '' : t.readPending;
+  $('#interpretation-state').textContent = state;
+  $('#interpretation-state').hidden = !state;
+  $('#interpretation-masked').hidden = !masked || !allPredicted;
   drawViewer();
 }
 
@@ -473,9 +515,14 @@ async function chooseFile(file) {
     bounds = null;
     resetRun();
     setError('#region-error', null);
-    await run();
+    const job = run();
+    $('#draw')?.focus();
+    await job;
   } catch (error) {
-    if (attempt === importing) setError('#upload-error', error);
+    if (attempt === importing) {
+      setError('#upload-error', error);
+      $('#upload-error')?.focus();
+    }
   }
   refresh();
 }
@@ -574,7 +621,11 @@ function clickLab(event) {
   const button = event.target.closest('button');
   if (!button || page() !== 'lab') return;
   const action = button.dataset;
-  if (action.view) {
+  if (action.example) {
+    chooseExample(action.example);
+    $('#sample-gallery').open = false;
+    $('#viewer-title').focus();
+  } else if (action.view) {
     mode = action.view;
     if (mode === 'heat' && !outcomes[heatModel]) heatModel = Object.keys(outcomes)[0];
     drawing = false;
@@ -589,7 +640,7 @@ function clickLab(event) {
     refresh();
     $([ '[data-heat="', heatModel, '"]' ].join(''))?.focus();
   } else if (button.id === 'run') run();
-  else if (button.id === 'open-upload') $('#slice-file').click();
+  else if (button.id === 'open-upload' || button.id === 'new-upload') $('#slice-file').click();
   else if (button.id === 'open-report-case') {
     $('#advanced').open = true;
     chooseExample(reportCase);

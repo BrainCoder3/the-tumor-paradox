@@ -8,6 +8,8 @@ The lab runs the three fitted classifiers described in Appendix F. Choose one of
 
 Use opaque, grayscale PNG or JPEG exports without identifying text. Each side must be 128–4096 pixels and the file must be at most 12 MiB. Rectangular exports are padded for the whole-slice input. The baseline runs automatically after a successful import. Draw a region or enter its coordinates to run both crop models and enable masking. The region is a manually placed ellipse. The crop models were evaluated on expert annotations. Imported images have no reference label in the lab and are excluded from study metrics.
 
+If you do not have a file, download the original JPEG from the [AFIP glioblastoma MRI page on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:AFIP-00405558-Glioblastoma-Radiology.jpg). This slice comes from outside the Cheng dataset. The built-in gallery instead groups the nine annotated Cheng study examples by reference class.
+
 File decoding, pixel preparation and inference run locally. The application makes ordinary read-only requests for its static files. It has no upload endpoint, analytics, or saved patient images. Removal of a slice releases its local object URL. The lab is a research illustration for three tumor classes and has no healthy class or clinical validation.
 
 ## Local build
