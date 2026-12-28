@@ -4,7 +4,7 @@
 
 The four native models and the original study below are the reference project. The team extension compares a compact whole-slice CNN, the same architecture trained on expert crops and a progressively fine-tuned MobileNetV3-Small on the same 35 test patients. Its code and interpretations are documented in [extensions/](extensions/). [Validation and replay commands](VALIDATION.md) distinguish tests that run on a clean checkout from checks that require the original experiment archive.
 
-Choose a sample to see all three predictions, or import a de-identified grayscale PNG or JPEG to run the baseline immediately. Draw a region on an imported slice to run both crop models. To explore the effect of occlusion, choose Case 06 and switch from **Original** to **Masked** under **Analysis tools**. The crop CNN changes from meningioma to the annotated class, glioma. See the [application guide](web/README.md) for the input limits, local build, tests and deployment.
+Choose a sample or import a de-identified grayscale PNG or JPEG to see all three predictions. The browser estimates a crop automatically for imported slices and lets you adjust it. To reproduce the report's occlusion example, choose Case 06 and switch from **Original** to **Masked** under **Analysis tools**. The crop CNN changes from meningioma to the annotated class, glioma. See the [application guide](web/README.md) for the localization method, input limits, local build, tests and deployment.
 
 **Can AI be right without looking at the tumor?**
 

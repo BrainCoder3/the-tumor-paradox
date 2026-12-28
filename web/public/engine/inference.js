@@ -192,3 +192,9 @@ export function classify(pixels, model, weights) {
   const heatmap = gradCam(tensor, model.head, weights, predicted, Math.sqrt(pixels.length));
   return { probabilities, predicted, heatmap, pixels };
 }
+
+export function localizationMap(pixels, model, weights) {
+  let tensor = normalize(pixels, model);
+  for (const layer of model.layers) tensor = convolve(tensor, layer, weights);
+  return tensor;
+}

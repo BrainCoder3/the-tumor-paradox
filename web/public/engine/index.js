@@ -1,4 +1,5 @@
-import { classify } from './inference.js';
+import { classify, localizationMap } from './inference.js';
+import { proposeRegion } from './localizer.js';
 
 const asset = file => new URL(file, import.meta.url);
 
@@ -35,7 +36,7 @@ function unpackCases(examples, buffer, size) {
 
 // A failed download can be retried. Subsequent predictions reuse the loaded
 // parameters, but the input and masking intervention are recomputed each time.
-export function classifier(model) {
+export function classifier(model, inference = classify) {
   let weights;
   return async pixels => {
     if (!weights) {
@@ -50,7 +51,7 @@ export function classifier(model) {
           throw error;
         });
     }
-    return classify(pixels, model, await weights);
+    return inference(pixels, model, await weights);
   };
 }
 
@@ -106,6 +107,20 @@ export async function loadLab() {
   const { classes, models, size, training } = metadata;
   const cases = unpackCases(examples, buffer, size);
   const runtime = predictor(models);
+  let localization;
+
+  async function locateInput(item) {
+    const pixels = item.full.slice();
+    localization ??= resource('localizer.json', 'json').then(model => {
+      if (model.manifestSha256 !== metadata.manifestSha256) throw new Error('Incompatible crop proposer.');
+      return { predict: classifier(model, localizationMap), threshold: model.threshold };
+    }).catch(error => {
+      localization = null;
+      throw error;
+    });
+    const { predict, threshold } = await localization;
+    return proposeRegion(await predict(pixels), item.content, threshold);
+  }
 
   async function predictInput(item, modelId, masked = false) {
     const model = models.find(entry => entry.id === modelId);
@@ -129,5 +144,5 @@ export async function loadLab() {
     return predictInput(cases.find(entry => entry.id === caseId), modelId, masked);
   }
 
-  return { classes, models, cases, size, training, predict, predictInput, dispose: runtime.close };
+  return { classes, models, cases, size, training, predict, predictInput, locateInput, dispose: runtime.close };
 }

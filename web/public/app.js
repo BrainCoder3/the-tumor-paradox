@@ -2,6 +2,7 @@ import { loadLab } from './engine/index.js';
 import { importSlice, annotateSlice, releaseSlice } from './import.js';
 import { summarizeChange } from './comparison.js';
 import { renderStudy } from './study.js';
+import { centralRegion } from './engine/localizer.js';
 
 const copy = {
   en: {
@@ -11,7 +12,7 @@ const copy = {
     scope: 'Research demo · Not for diagnosis',
     examples: 'Choose an example', upload: 'Import an image', dataset: 'Cheng MRI dataset',
     exampleHint: 'All three models run on annotated examples.', uploadLabel: 'Try your own MRI',
-    uploadHint: 'PNG or JPEG · processed in your browser', goPredictions: 'See predictions',
+    uploadHint: 'PNG or JPEG · automatic crop in your browser', goPredictions: 'See predictions',
     gallery: 'Browse the nine sample scans', galleryHint: 'Choose a scan to run the three models. The groups show the reference class.',
     external: 'Try a scan outside the Cheng dataset', externalHint: 'Open the AFIP atlas JPEG, save it, then choose Import an image.',
     experiment: 'Try the report’s masking experiment', openCase: 'Open Case 06',
@@ -27,9 +28,13 @@ const copy = {
     format: 'Use a de-identified, grayscale MRI slice in PNG or JPEG. Each side must be 128–4096 px, up to 12 MiB.',
     privacy: 'Your image stays in this browser. The lab does not send or save it.',
     clearImage: 'Remove imported image', noImage: 'Choose an image to begin.',
-    draw: 'Draw a region', finish: 'Cancel drawing', reset: 'Clear region',
+    draw: 'Adjust the region', finish: 'Cancel drawing', reset: 'Restore automatic crop',
     drawTip: 'Drag on the image to draw an ellipse.',
-    editTip: 'Draw a region to run both models that use a crop.',
+    editTip: 'The blue outline shows the model’s proposed region. You can adjust it.',
+    centerTip: 'Both models use a central crop as a fallback. You can adjust it.',
+    customTip: 'Both crop models use the region you drew. You can restore the automatic crop.',
+    locating: 'Preparing an automatic crop…', auto: 'Automatic crop', center: 'Central crop',
+    openCrop: 'View the crop', openWhole: 'View the whole slice',
     numeric: 'Set region by coordinates', coords: ['Left %', 'Top %', 'Right %', 'Bottom %'], apply: 'Apply region',
     analysis: 'Predictions', scoreGuide: 'Each card shows the model’s predicted class and its score for this slice.', run: 'Try again', loading: 'Running the models…',
     init: 'Loading the MRI lab…', failure: 'Could not load the lab.', retry: 'Reload models',
@@ -39,7 +44,8 @@ const copy = {
     deltaRef: 'Reference score change', deltaClass: 'Original class change', linked: 'Patient-level results',
     newUpload: 'Import another image', readResults: 'What these results mean',
     readPending: 'Results will appear here once the models finish.',
-    readBaseline: 'The baseline uses the whole slice. Draw a region on the image to compare it with the two models that use a crop.',
+    readAuto: 'The crop models use an automatically estimated region. A correct label can still come from an incorrectly located crop.',
+    readCenter: 'The location estimate was unavailable or too weak. The crop models use the center of the image, which may miss the lesion.',
     readAgree: 'All three models favor the same class on this input.',
     readDisagree: 'The models favor different classes on this input. The baseline sees the whole slice. The other two see the crop.',
     readMasked: 'In Masked mode, the annotated pixels are set to zero. Compare the two scores for the same class to see how this change affected the prediction.',
@@ -55,7 +61,7 @@ const copy = {
     scope: 'Démo de recherche · Hors diagnostic',
     examples: 'Choisir un exemple', upload: 'Importer une image', dataset: 'IRM de Cheng',
     exampleHint: 'Les trois modèles se lancent sur les exemples annotés.', uploadLabel: 'Tester votre IRM',
-    uploadHint: 'PNG ou JPEG · traité dans votre navigateur', goPredictions: 'Voir les prédictions',
+    uploadHint: 'PNG ou JPEG · recadrage automatique dans votre navigateur', goPredictions: 'Voir les prédictions',
     gallery: 'Parcourir les neuf IRM d’exemple', galleryHint: 'Choisissez une coupe pour lancer les trois modèles. Les images sont regroupées par classe de référence.',
     external: 'Tester une IRM hors du jeu de Cheng', externalHint: 'Ouvrez le JPEG de l’atlas AFIP, enregistrez-le puis importez-le.',
     experiment: 'Reproduire l’expérience de masquage du rapport', openCase: 'Ouvrir le cas 06',
@@ -71,9 +77,13 @@ const copy = {
     format: 'Utilisez une coupe IRM désidentifiée et en niveaux de gris, au format PNG ou JPEG. Chaque côté doit mesurer entre 128 et 4 096 px, pour un maximum de 12 Mio.',
     privacy: 'Votre image reste dans ce navigateur. Elle n’est ni envoyée ni sauvegardée.',
     clearImage: 'Retirer l’image importée', noImage: 'Choisissez une image pour commencer.',
-    draw: 'Tracer une zone', finish: 'Annuler le tracé', reset: 'Effacer la zone',
+    draw: 'Ajuster la zone', finish: 'Annuler le tracé', reset: 'Rétablir le recadrage automatique',
     drawTip: 'Glissez sur l’image pour tracer une ellipse.',
-    editTip: 'Le CNN de référence utilise la coupe entière. Tracez une zone pour lancer les deux autres modèles.',
+    editTip: 'Le contour bleu indique la zone proposée. Vous pouvez l’ajuster.',
+    centerTip: 'Les deux modèles utilisent un recadrage central de secours. Vous pouvez l’ajuster.',
+    customTip: 'Les deux modèles utilisent la zone que vous avez tracée. Vous pouvez revenir au recadrage automatique.',
+    locating: 'Préparation du recadrage automatique…', auto: 'Recadrage automatique', center: 'Recadrage central',
+    openCrop: 'Voir le recadrage', openWhole: 'Voir la coupe entière',
     numeric: 'Régler la zone par coordonnées', coords: ['Gauche %', 'Haut %', 'Droite %', 'Bas %'], apply: 'Appliquer la zone',
     analysis: 'Prédictions', scoreGuide: 'Chaque fiche indique la classe prédite par le modèle et son score pour cette coupe.', run: 'Réessayer', loading: 'Calcul des prédictions…',
     init: 'Chargement du labo IRM…', failure: 'Le labo n’a pas pu démarrer.', retry: 'Recharger les modèles',
@@ -83,7 +93,8 @@ const copy = {
     deltaRef: 'Écart pour la classe de référence', deltaClass: 'Écart pour la classe prédite avant masquage', linked: 'Résultats par patient',
     newUpload: 'Importer une nouvelle image', readResults: 'Comment lire ces résultats',
     readPending: 'Les résultats s’affichent dès que les modèles ont terminé.',
-    readBaseline: 'Le CNN de référence analyse la coupe entière. Tracez une zone sur l’IRM pour le comparer aux deux modèles qui utilisent un recadrage.',
+    readAuto: 'Les deux modèles recadrés utilisent une zone estimée automatiquement. Ils peuvent choisir la bonne classe même si la zone est mal localisée.',
+    readCenter: 'La localisation était indisponible ou trop incertaine. Les modèles recadrés utilisent le centre de l’image, qui peut être éloigné de la lésion.',
     readAgree: 'Les trois modèles privilégient la même classe sur cette image.',
     readDisagree: 'Les modèles privilégient des classes différentes. Le CNN de référence voit la coupe entière et les deux autres analysent une zone recadrée.',
     readMasked: 'En mode Masqué, les pixels de la zone annotée sont mis à zéro. Comparez les deux scores pour une même classe afin de voir l’effet de ce changement.',
@@ -110,6 +121,9 @@ let lab;
 let selected = reportCase;
 let local = null;
 let bounds = null;
+let automatic = null;
+let cropSource = null;
+let locating = false;
 let mode = 'whole';
 let heatModel = 'baseline';
 let advanced = params.get('experiment') === reportCase;
@@ -219,12 +233,13 @@ function render() {
           </div>
         </div>
         <div class="annotation-editor" id="annotation" hidden>
+          <button class="button outline" id="preview-region" type="button">${t.openCrop}</button>
           <button class="button outline" id="draw" type="button" aria-pressed="false">${t.draw}</button>
           <button class="button outline" id="remove-region" type="button">${t.reset}</button>
           <p id="draw-tip">${t.editTip}</p>
           <details><summary>${t.numeric}</summary>
             <form id="coordinates">
-              <div class="coordinate-fields">${t.coords.map((label, i) => `<label>${label}<input type="number" min="0" max="100" step=".1" required value="${[35, 35, 65, 65][i]}"></label>`).join('')}</div>
+              <div class="coordinate-fields">${t.coords.map((label, i) => `<label>${label}<input type="number" min="0" max="100" step=".1" required value="${bounds ? (bounds[i] * 100).toFixed(1) : [35, 35, 65, 65][i]}"></label>`).join('')}</div>
               <button class="button outline" type="submit">${t.apply}</button>
             </form>
           </details>
@@ -255,6 +270,7 @@ function render() {
         <section class="interpretation" aria-labelledby="interpretation-title">
           <h3 id="interpretation-title">${t.readResults}</h3>
           <p id="interpretation-state"></p>
+          <p id="interpretation-crop" hidden></p>
           <p id="interpretation-masked" hidden>${t.readMasked}</p>
           <p>${t.limits}</p>
           <div class="interpretation-actions">
@@ -283,7 +299,7 @@ function modelCards() {
     const scoring = result ? `<div class="prediction"><strong>${t.classes[result.predicted]}</strong>${current.label == null ? '' :
       `<span class="outcome ${matches ? '' : 'diff'}">${matches ? t.correct : t.incorrect}</span>`}</div>${t.classes.map((label, k) =>
         `<div class="score-row${result.predicted === k ? ' winning' : ' extra-score'}"><span>${label}</span><meter aria-label="${label} · ${t.raw}" min="0" max="1" value="${result.probabilities[k]}"></meter><span>${perc(result.probabilities[k])}</span></div>`).join('')}` :
-      `<p class="prediction">${id !== 'baseline' && !maskAvailable ? t.disabled : t.empty}</p>`;
+      `<p class="prediction">${id !== 'baseline' && !maskAvailable ? (locating ? t.locating : t.disabled) : t.empty}</p>`;
     const delta = data?.change;
     const value = delta ? (delta.referenceDelta ?? delta.originalClassDelta) * 100 : null;
     const target = current?.label ?? data?.visible?.predicted;
@@ -291,7 +307,7 @@ function modelCards() {
       <span>${t.visible} ${perc(data.visible.probabilities[target])} → ${t.hidden} ${perc(data.hidden.probabilities[target])}</span>
       <span>${delta.referenceDelta == null ? t.deltaClass : t.deltaRef} ${new Intl.NumberFormat(lang, { signDisplay: 'always', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)} pp</span></p>` : '';
     return `<article class="model-card" data-model="${id}">
-       <div class="model-top"><h3>${modelName(id)}</h3><small>${id === 'baseline' ? t.whole : local ? t.custom : t.expert}</small></div>
+       <div class="model-top"><h3>${modelName(id)}</h3><small>${id === 'baseline' ? t.whole : local ? t[cropSource ?? 'auto'] : t.expert}</small></div>
        ${scoring}${result ? `<div class="model-actions"><button type="button" data-heat="${id}" aria-pressed="${mode === 'heat' && heatModel === id}">${t.viewHeat}</button></div>${change}` : ''}
      </article>`;
   }).join('');
@@ -307,11 +323,13 @@ function refresh() {
   setPressed('[data-occlusion]', masked ? 'hidden' : 'visible', 'occlusion');
   $('#clear-image').hidden = !local;
   $('#private-note').hidden = !local && $('#upload-error').hidden;
-  $('#annotation').hidden = !local;
-  $('#remove-region').disabled = !bounds;
+  $('#annotation').hidden = !local || locating;
+  $('#preview-region').textContent = mode === 'crop' ? t.openWhole : t.openCrop;
+  $('#preview-region').disabled = !annotated;
+  $('#remove-region').disabled = !automatic || cropSource !== 'custom';
   $('#draw').textContent = drawing ? t.finish : t.draw;
   $('#draw').setAttribute('aria-pressed', String(drawing));
-  $('#draw-tip').textContent = drawing ? t.drawTip : t.editTip;
+  $('#draw-tip').textContent = drawing ? t.drawTip : cropSource === 'center' ? t.centerTip : cropSource === 'custom' ? t.customTip : t.editTip;
   $('#frame').classList.toggle('drawing', drawing);
   $('#outline').checked = showOutline;
   $('#outline').disabled = !annotated;
@@ -325,7 +343,7 @@ function refresh() {
   $('#run').disabled = !current || pending;
   $('#run').ariaBusy = String(pending);
   const status = $('#analysis-status');
-  status.textContent = pending ? t.loading : notice?.error ? notice.error : notice?.ready ? t.resultState : '';
+  status.textContent = locating ? t.locating : pending ? t.loading : notice?.error ? notice.error : notice?.ready ? t.resultState : '';
   status.hidden = !status.textContent;
   status.classList.toggle('error', Boolean(notice?.error));
   status.classList.toggle('status-sr', !pending && Boolean(notice?.ready));
@@ -334,9 +352,12 @@ function refresh() {
   const predictions = modelIds.map(id => outcomes[id]?.[target]?.predicted);
   const allPredicted = predictions.every(Number.isInteger);
   const state = allPredicted ? (new Set(predictions).size === 1 ? t.readAgree : t.readDisagree) :
-    local && !annotated ? t.readBaseline : notice?.error ? '' : t.readPending;
+    locating ? t.locating : notice?.error ? '' : t.readPending;
   $('#interpretation-state').textContent = state;
   $('#interpretation-state').hidden = !state;
+  const cropNote = cropSource === 'auto' ? t.readAuto : cropSource === 'center' ? t.readCenter : '';
+  $('#interpretation-crop').textContent = cropNote;
+  $('#interpretation-crop').hidden = !cropNote;
   $('#interpretation-masked').hidden = !masked || !allPredicted;
   drawViewer();
 }
@@ -477,20 +498,23 @@ function setError(id, error) {
   node.hidden = !error;
 }
 
-function applyBounds(next) {
+function applyBounds(next, source = 'custom') {
   try {
     local = annotateSlice(local, next);
     bounds = next;
+    cropSource = source;
     resetRun();
     setError('#region-error', null);
-    if (next) $('#coordinates').querySelectorAll('input').forEach((input, i) =>
+    if (next) $('#coordinates')?.querySelectorAll('input').forEach((input, i) =>
       input.value = (next[i] * 100).toFixed(1));
     run();
+    return true;
   } catch (error) {
     setError('#region-error', error);
     drawing = false;
     drag = null;
     refresh();
+    return false;
   }
 }
 
@@ -500,6 +524,8 @@ function removeLocal() {
   previews.delete(local.preview);
   releaseSlice(local);
   local = bounds = null;
+  automatic = cropSource = null;
+  locating = false;
   resetRun();
 }
 
@@ -512,12 +538,19 @@ async function chooseFile(file) {
     if (attempt !== importing) { releaseSlice(imported); return; }
     removeLocal();
     local = imported;
-    bounds = null;
     resetRun();
-    setError('#region-error', null);
-    const job = run();
-    $('#draw')?.focus();
-    await job;
+    locating = true;
+    refresh();
+    const proposal = await lab.locateInput(imported).catch(() => null);
+    if (local !== imported) return;
+    locating = false;
+    const center = centralRegion(imported.width, imported.height);
+    automatic = proposal ? { bounds: proposal, source: 'auto' } : { bounds: center, source: 'center' };
+    if (!applyBounds(automatic.bounds, automatic.source)) {
+      automatic = { bounds: center, source: 'center' };
+      applyBounds(automatic.bounds, automatic.source);
+    }
+    $('#viewer-title')?.focus();
   } catch (error) {
     if (attempt === importing) {
       setError('#upload-error', error);
@@ -653,7 +686,12 @@ function clickLab(event) {
     $('#example').focus();
     run();
   }
-  else if (button.id === 'remove-region') applyBounds(null);
+  else if (button.id === 'remove-region' && automatic) applyBounds(automatic.bounds, automatic.source);
+  else if (button.id === 'preview-region') {
+    mode = mode === 'crop' ? 'whole' : 'crop';
+    drawing = false;
+    refresh();
+  }
   else if (button.id === 'draw') {
     drawing = !drawing;
     mode = 'whole';

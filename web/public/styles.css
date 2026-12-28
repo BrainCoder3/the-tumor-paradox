@@ -120,6 +120,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .annotation-editor { border-bottom: 1px solid var(--line); padding: 12px 16px; background: var(--pale); }
 .annotation-editor p { margin: 7px 0; color: var(--muted); font-size: .8rem; }
 .annotation-editor .button, .controls .button { min-height: 35px; }
+.annotation-editor .button { margin: 0 4px 4px 0; }
 .annotation-editor details { margin-top: 7px; font-size: .8rem; }
 .annotation-editor summary { cursor: pointer; font-weight: 650; }
 .coordinate-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 9px 0; }

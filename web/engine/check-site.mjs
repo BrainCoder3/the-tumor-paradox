@@ -126,14 +126,15 @@ try {
   assert.match(await page.locator('.external-scan a').getAttribute('href'), /AFIP-00405558-Glioblastoma-Radiology\.jpg$/);
   await page.locator('#clear-image').waitFor();
   assert.equal(await examples.inputValue(), '');
-  await winningScore('baseline').waitFor({ timeout: 15000 });
-  assert.match(await page.locator('#interpretation-state').innerText(), /Draw a region/);
-  for (const model of ['crop', 'finetuned']) {
-    assert.equal(await predictions(model).count(), 0);
-    assert.match(await page.locator(`[data-model="${model}"]`).innerText(), /draw|region|annotat/i);
-  }
+  await allPredictions();
+  const inputType = page.locator('[data-model="crop"] .model-top small');
+  assert.match(await inputType.innerText(), /Automatic crop|Central crop/);
+  if (process.env.MRI_EXTERNAL_FIXTURE) console.log(`External image: ${await inputType.innerText()}.`);
+  assert.equal(await page.locator('#remove-region').isEnabled(), false);
   assert.match(await page.locator('#reference').innerText(), /No reference label/);
   assert.match(await page.locator('#private-note').innerText(), /stays in this browser/);
+  await page.locator('#preview-region').click();
+  assert.match(await page.locator('#stage-label').innerText(), /Model crop · Original/);
   await page.locator('#draw').click();
   await page.locator('#mri').scrollIntoViewIfNeeded();
   const frame = await page.locator('#mri').boundingBox();
@@ -142,6 +143,10 @@ try {
   await page.mouse.move(frame.x + frame.width * .66, frame.y + frame.height * .64, { steps: 6 });
   await page.mouse.up();
   await allPredictions();
+  assert.equal(await inputType.innerText(), 'User crop');
+  await page.locator('#remove-region').click();
+  await allPredictions();
+  assert.match(await inputType.innerText(), /Automatic crop|Central crop/);
   if (!await advanced.evaluate(element => element.open)) await advanced.locator('summary').click();
   assert.equal(await page.locator('[data-occlusion="hidden"]').isEnabled(), true);
   await page.locator('[data-occlusion="hidden"]').click();
@@ -182,6 +187,12 @@ try {
   assert.equal(await advanced.evaluate(element => element.open), true);
   assert.equal(await examples.inputValue(), 'case-06');
   await allPredictions();
+  await page.route('**/localizer.bin', route => route.abort());
+  await page.locator('#slice-file').setInputFiles({ name: 'fallback.png', mimeType: 'image/png', buffer: bytes });
+  await page.locator('#clear-image').waitFor();
+  await allPredictions();
+  assert.equal(await inputType.innerText(), 'Central crop');
+  assert.match(await page.locator('#interpretation-crop').innerText(), /uses? the center|use the center/);
   assert.deepEqual(uploads, []);
   assert.deepEqual(externalRequests, []);
   assert.deepEqual(errors, []);

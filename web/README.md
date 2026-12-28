@@ -6,7 +6,7 @@ The lab runs the three fitted classifiers described in Appendix F. Choose one of
 
 ## Images you import
 
-Use opaque, grayscale PNG or JPEG exports without identifying text. Each side must be 128–4096 pixels and the file must be at most 12 MiB. Rectangular exports are padded for the whole-slice input. The baseline runs automatically after a successful import. Draw a region or enter its coordinates to run both crop models and enable masking. The region is a manually placed ellipse. The crop models were evaluated on expert annotations. Imported images have no reference label in the lab and are excluded from study metrics.
+Use opaque, grayscale PNG or JPEG exports without identifying text. Each side must be 128–4096 pixels and the file must be at most 12 MiB. Rectangular exports are padded for the whole-slice input. All three models run after a successful import. The baseline sees the whole slice. A small CNN estimates a region for both crop models. If the estimator fails to produce a region, they use a central crop and the interface labels that fallback. The outline and masking tool use the estimated ellipse. You can adjust it by drawing or entering coordinates. Table F.1 uses expert crops. Imported images have no reference label in the lab and are excluded from study metrics.
 
 If you do not have a file, download the original JPEG from the [AFIP glioblastoma MRI page on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:AFIP-00405558-Glioblastoma-Radiology.jpg). This slice comes from outside the Cheng dataset. The built-in gallery instead groups the nine annotated Cheng study examples by reference class.
 
@@ -35,6 +35,13 @@ node web/engine/check-import.mjs ../lab-qa
 ```
 
 The browser checks use Edge by default. Set `BROWSER_EXE` if you use another installed Chromium. The import test also needs the [Python experiment dependencies](../extensions/report/README.md#setup) and optionally takes a Python interpreter path as its second argument after the Playwright directory. It creates its own fixtures and checks the image preparation without using medical records. The [numerical verification guide](../VALIDATION.md) explains artifact integrity and the model replay.
+
+The crop estimator was trained on the existing 163 training patients' downsampled masks. Its checkpoint and response threshold were chosen by validation Dice on 35 separate patients. The browser picks the connected response with the greatest total score above that threshold. On 420 internal test slices from 35 patients, 330 proposed boxes contained the center of the expert box, median box intersection over union was 0.416, and 19 slices used the central fallback. These are localization measurements on Cheng. The external AFIP example is a functional import check. To refit or audit the export using the prepared arrays from the compact protocol, run these commands from the repository root:
+
+```bash
+python web/engine/train_localizer.py --data /path/to/prepared --epochs 24
+node web/engine/check-localizer.mjs /path/to/prepared
+```
 
 ## Deployment
 

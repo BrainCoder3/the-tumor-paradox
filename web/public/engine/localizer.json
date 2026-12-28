@@ -1,0 +1,227 @@
+{
+  "id": "localizer",
+  "mean": [
+    0
+  ],
+  "std": [
+    1
+  ],
+  "floats": 15005,
+  "layers": [
+    {
+      "op": "conv",
+      "in": 1,
+      "out": 8,
+      "groups": 1,
+      "kernel": 5,
+      "stride": 2,
+      "pad": 2,
+      "activation": "ReLU",
+      "w": 0,
+      "b": 200
+    },
+    {
+      "op": "conv",
+      "in": 8,
+      "out": 12,
+      "groups": 1,
+      "kernel": 3,
+      "stride": 2,
+      "pad": 1,
+      "activation": "ReLU",
+      "w": 208,
+      "b": 1072
+    },
+    {
+      "op": "conv",
+      "in": 12,
+      "out": 16,
+      "groups": 1,
+      "kernel": 3,
+      "stride": 1,
+      "pad": 1,
+      "activation": "ReLU",
+      "w": 1084,
+      "b": 2812
+    },
+    {
+      "op": "conv",
+      "in": 16,
+      "out": 24,
+      "groups": 1,
+      "kernel": 3,
+      "stride": 1,
+      "pad": 1,
+      "activation": "ReLU",
+      "w": 2828,
+      "b": 6284
+    },
+    {
+      "op": "conv",
+      "in": 24,
+      "out": 24,
+      "groups": 1,
+      "kernel": 3,
+      "stride": 1,
+      "pad": 1,
+      "activation": "ReLU",
+      "w": 6308,
+      "b": 11492
+    },
+    {
+      "op": "conv",
+      "in": 24,
+      "out": 16,
+      "groups": 1,
+      "kernel": 3,
+      "stride": 1,
+      "pad": 1,
+      "activation": "ReLU",
+      "w": 11516,
+      "b": 14972
+    },
+    {
+      "op": "conv",
+      "in": 16,
+      "out": 1,
+      "groups": 1,
+      "kernel": 1,
+      "stride": 1,
+      "pad": 0,
+      "activation": null,
+      "w": 14988,
+      "b": 15004
+    }
+  ],
+  "weightsSha256": "2ce6f13d9966253ee21fe3b52c0413eba1f001a3514803a0e4f601fc1e369005",
+  "threshold": 0.65,
+  "manifestSha256": "99fb09e8c2bf7e79fb21740bd8f69e4cb1f40f60b921f17d81e96aa5879616b4",
+  "bestEpoch": 23,
+  "patients": {
+    "train": 163,
+    "val": 35,
+    "test": 35
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "validationDice": 0.0,
+      "threshold": 0.65
+    },
+    {
+      "epoch": 2,
+      "validationDice": 0.142946,
+      "threshold": 0.35
+    },
+    {
+      "epoch": 3,
+      "validationDice": 0.227139,
+      "threshold": 0.45
+    },
+    {
+      "epoch": 4,
+      "validationDice": 0.298024,
+      "threshold": 0.55
+    },
+    {
+      "epoch": 5,
+      "validationDice": 0.342635,
+      "threshold": 0.65
+    },
+    {
+      "epoch": 6,
+      "validationDice": 0.394916,
+      "threshold": 0.55
+    },
+    {
+      "epoch": 7,
+      "validationDice": 0.363175,
+      "threshold": 0.65
+    },
+    {
+      "epoch": 8,
+      "validationDice": 0.438727,
+      "threshold": 0.55
+    },
+    {
+      "epoch": 9,
+      "validationDice": 0.380343,
+      "threshold": 0.65
+    },
+    {
+      "epoch": 10,
+      "validationDice": 0.438104,
+      "threshold": 0.35
+    },
+    {
+      "epoch": 11,
+      "validationDice": 0.480146,
+      "threshold": 0.45
+    },
+    {
+      "epoch": 12,
+      "validationDice": 0.499937,
+      "threshold": 0.45
+    },
+    {
+      "epoch": 13,
+      "validationDice": 0.473136,
+      "threshold": 0.35
+    },
+    {
+      "epoch": 14,
+      "validationDice": 0.497802,
+      "threshold": 0.35
+    },
+    {
+      "epoch": 15,
+      "validationDice": 0.517261,
+      "threshold": 0.35
+    },
+    {
+      "epoch": 16,
+      "validationDice": 0.523839,
+      "threshold": 0.35
+    },
+    {
+      "epoch": 17,
+      "validationDice": 0.522429,
+      "threshold": 0.45
+    },
+    {
+      "epoch": 18,
+      "validationDice": 0.509773,
+      "threshold": 0.65
+    },
+    {
+      "epoch": 19,
+      "validationDice": 0.526059,
+      "threshold": 0.55
+    },
+    {
+      "epoch": 20,
+      "validationDice": 0.52249,
+      "threshold": 0.65
+    },
+    {
+      "epoch": 21,
+      "validationDice": 0.535328,
+      "threshold": 0.45
+    },
+    {
+      "epoch": 22,
+      "validationDice": 0.523461,
+      "threshold": 0.65
+    },
+    {
+      "epoch": 23,
+      "validationDice": 0.547012,
+      "threshold": 0.65
+    },
+    {
+      "epoch": 24,
+      "validationDice": 0.526042,
+      "threshold": 0.35
+    }
+  ]
+}
