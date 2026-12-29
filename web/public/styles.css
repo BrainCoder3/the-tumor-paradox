@@ -109,13 +109,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .analyze-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--pale); }
 .analyze-bar p { margin: 0; color: var(--muted); font-size: .82rem; }
 .analyze-button[aria-disabled='true'] { opacity: .65; cursor: default; }
-@media (prefers-reduced-motion: no-preference) {
-  .analyze-button.is-ready { animation: analyze-pulse 1.55s ease-out 3; }
-  @keyframes analyze-pulse {
-    from { box-shadow: 0 0 0 0 #4973b575; }
-    to { box-shadow: 0 0 0 8px #4973b500; }
-  }
-}
 .reference { color: var(--blue); border-radius: 5px; background: var(--pale); padding: 5px 8px; font: 700 .73rem/1.4 var(--font); text-align: right; }
 .viewer-tools { padding: 9px 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .viewer-tools .segments { flex: 1 0 max-content; }

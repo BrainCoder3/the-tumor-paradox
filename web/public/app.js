@@ -1,7 +1,7 @@
 import { loadLab } from './engine/index.js';
 import { importSlice, annotateSlice, releaseSlice } from './import.js';
 import { summarizeChange } from './comparison.js';
-import { renderStudy } from './study.js';
+import { renderStudy, testOverview } from './study.js';
 import { centralRegion } from './engine/localizer.js';
 
 const copy = {
@@ -35,7 +35,7 @@ const copy = {
     centerTip: 'Both models use a central crop as a fallback. You can adjust it.',
     customTip: 'Both crop models use the region you drew. You can restore the automatic crop.',
     locating: 'Preparing an automatic crop…', auto: 'Automatic crop', center: 'Central crop',
-    analyze: 'Analyze MRI', waitingToAnalyze: 'Image ready. Select Analyze MRI to start all three models.',
+    reanalyze: 'Reanalyze MRI',
     openCrop: 'View the crop', openWhole: 'View the whole slice',
     numeric: 'Set region by coordinates', coords: ['Left %', 'Top %', 'Right %', 'Bottom %'], apply: 'Apply region',
     analysis: 'Predictions', scoreGuide: 'Each card shows the model’s predicted class and its score for this slice.', run: 'Try again', loading: 'Running the models…',
@@ -97,7 +97,7 @@ const copy = {
     centerTip: 'Les deux modèles utilisent un recadrage central de secours. Vous pouvez l’ajuster.',
     customTip: 'Les deux modèles utilisent la zone que vous avez tracée. Vous pouvez revenir au recadrage automatique.',
     locating: 'Préparation du recadrage automatique…', auto: 'Recadrage automatique', center: 'Recadrage central',
-    analyze: 'Analyser l’IRM', waitingToAnalyze: 'L’image est prête. Lancez l’analyse pour obtenir les trois prédictions.',
+    reanalyze: 'Ré-analyser l’IRM',
     openCrop: 'Voir le recadrage', openWhole: 'Voir la coupe entière',
     numeric: 'Régler la zone par coordonnées', coords: ['Gauche %', 'Haut %', 'Droite %', 'Bas %'], apply: 'Appliquer la zone',
     analysis: 'Prédictions', scoreGuide: 'Chaque fiche indique la classe prédite par le modèle et son score pour cette coupe.', run: 'Réessayer', loading: 'Calcul des prédictions…',
@@ -171,7 +171,6 @@ const perc = n => new Intl.NumberFormat(lang, {
 }).format(n);
 const caseName = id => `${t.case} ${id.slice(-2)}`;
 const item = () => local ?? lab?.cases.find(c => c.id === selected);
-const readyToAnalyze = () => Boolean(local && !automatic && !locating);
 const hasMask = current => Boolean(current?.fullMask && current.roiMask && current.roi);
 const modelName = id => t.models[modelIds.indexOf(id)];
 const page = () => ['results', 'method'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'lab';
@@ -262,7 +261,7 @@ function render() {
           </div>
         </div>
         <div class="analyze-bar" id="analyze-bar" hidden>
-          <button class="button analyze-button" id="analyze-image" type="button" aria-describedby="analyze-note">${t.analyze}</button>
+          <button class="button analyze-button" id="reanalyze-image" type="button">${t.reanalyze}</button>
           <p id="analyze-note" role="status"></p>
         </div>
         <div class="annotation-editor" id="annotation" hidden>
@@ -326,7 +325,7 @@ function render() {
           </div>
         </section>
       </section>
-    </div>`;
+    </div>${testOverview(lab, lang)}`;
   bind();
   refresh();
 }
@@ -346,7 +345,7 @@ function modelCards() {
     const scoring = result ? `<div class="prediction"><strong>${t.classes[result.predicted]}</strong>${current.label == null ? '' :
       `<span class="outcome ${matches ? '' : 'diff'}">${matches ? t.correct : t.incorrect}</span>`}</div>${t.classes.map((label, k) =>
         `<div class="score-row${result.predicted === k ? ' winning' : ''}"><span>${label}</span><meter aria-label="${label} · ${t.raw}" min="0" max="1" value="${result.probabilities[k]}"></meter><span>${perc(result.probabilities[k])}</span></div>`).join('')}` :
-      `<p class="prediction">${readyToAnalyze() ? t.empty : locating ? t.locating : id !== 'baseline' && !maskAvailable ? t.disabled : t.empty}</p>`;
+      `<p class="prediction">${locating ? t.locating : id !== 'baseline' && !maskAvailable ? t.disabled : t.empty}</p>`;
     const delta = data?.change;
     const value = delta ? (delta.referenceDelta ?? delta.originalClassDelta) * 100 : null;
     const target = current?.label ?? data?.visible?.predicted;
@@ -364,18 +363,16 @@ function refresh() {
   if (page() !== 'lab' || !$('#mri')) return;
   const current = item();
   const annotated = hasMask(current);
-  const waiting = readyToAnalyze();
   $('#example').value = local ? '' : selected;
   setPressed('[data-example]', local ? '' : selected, 'example');
   setPressed('[data-view]', mode, 'view');
   setPressed('[data-occlusion]', masked ? 'hidden' : 'visible', 'occlusion');
   $('#clear-image').hidden = !local;
   $('#private-note').hidden = !local && $('#upload-error').hidden;
-  $('#analyze-bar').hidden = !waiting && !locating;
-  $('#analyze-image').classList.toggle('is-ready', waiting);
-  $('#analyze-image').setAttribute('aria-disabled', String(!waiting));
-  $('#analyze-note').textContent = waiting ? t.waitingToAnalyze : locating ? t.locating : '';
-  $('#annotation').hidden = !local || locating || waiting;
+  $('#analyze-bar').hidden = !local;
+  $('#reanalyze-image').setAttribute('aria-disabled', String(locating || pending));
+  $('#analyze-note').textContent = locating ? t.locating : pending ? t.loading : '';
+  $('#annotation').hidden = !local || locating;
   $('#preview-region').textContent = mode === 'crop' ? t.openWhole : t.openCrop;
   $('#preview-region').disabled = !annotated;
   $('#remove-region').disabled = !automatic || cropSource !== 'custom';
@@ -395,7 +392,7 @@ function refresh() {
   $('#run').disabled = !current || pending;
   $('#run').ariaBusy = String(pending);
   const status = $('#analysis-status');
-  status.textContent = waiting ? t.waitingToAnalyze : locating ? t.locating : pending ? t.loading : notice?.error ? notice.error : notice?.ready ? t.resultState : '';
+  status.textContent = locating ? t.locating : pending ? t.loading : notice?.error ? notice.error : notice?.ready ? t.resultState : '';
   status.hidden = !status.textContent;
   status.classList.toggle('error', Boolean(notice?.error));
   status.classList.toggle('status-sr', !pending && Boolean(notice?.ready));
@@ -409,7 +406,7 @@ function refresh() {
   const predictions = modelIds.map(id => outcomes[id]?.[target]?.predicted);
   const allPredicted = predictions.every(Number.isInteger);
   const state = allPredicted ? (new Set(predictions).size === 1 ? t.readAgree : t.readDisagree) :
-    waiting ? t.waitingToAnalyze : locating ? t.locating : notice?.error ? '' : t.readPending;
+    locating ? t.locating : notice?.error ? '' : t.readPending;
   $('#interpretation-state').textContent = state;
   $('#interpretation-state').hidden = !state;
   const cropNote = cropSource === 'auto' ? t.readAuto : cropSource === 'center' ? t.readCenter : '';
@@ -596,8 +593,9 @@ async function chooseFile(file) {
     removeLocal();
     local = imported;
     resetRun();
-    refresh();
-    $('#analyze-image')?.focus();
+    const preparation = analyzeImage(imported);
+    $('#viewer-title')?.focus();
+    await preparation;
   } catch (error) {
     if (attempt === importing) {
       setError('#upload-error', error);
@@ -607,9 +605,7 @@ async function chooseFile(file) {
   refresh();
 }
 
-async function analyzeImage() {
-  if (!readyToAnalyze()) return;
-  const imported = local;
+async function analyzeImage(imported) {
   locating = true;
   refresh();
   const proposal = await lab.locateInput(imported).catch(() => null);
@@ -617,12 +613,10 @@ async function analyzeImage() {
   locating = false;
   const center = centralRegion(imported.width, imported.height);
   automatic = proposal ? { bounds: proposal, source: 'auto' } : { bounds: center, source: 'center' };
-  const moveFocus = document.activeElement === $('#analyze-image');
   if (!applyBounds(automatic.bounds, automatic.source)) {
     automatic = { bounds: center, source: 'center' };
     if (!applyBounds(automatic.bounds, automatic.source)) run();
   }
-  if (moveFocus) $('#analysis-title')?.focus();
 }
 
 function predict(current, id, hidden) {
@@ -638,7 +632,7 @@ function predict(current, id, hidden) {
 
 async function run() {
   const current = item();
-  if (!current || locating || readyToAnalyze()) return;
+  if (!current || locating) return;
   const version = ++runVersion;
   const maskAvailable = hasMask(current);
   const include = maskAvailable ? modelIds : ['baseline'];
@@ -732,7 +726,11 @@ function clickLab(event) {
     refresh();
     $([ '[data-heat="', heatModel, '"]' ].join(''))?.focus();
   } else if (button.id === 'run') run();
-  else if (button.id === 'analyze-image') analyzeImage();
+  else if (button.id === 'reanalyze-image' && local && !locating && !pending) {
+    cached.delete(local);
+    outcomes = {};
+    run();
+  }
   else if (button.id === 'open-upload' || button.id === 'new-upload') $('#slice-file').click();
   else if (button.id === 'open-report-case') {
     chooseExample(reportCase);

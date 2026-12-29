@@ -17,6 +17,20 @@
   line-height: 1.65;
 }
 
+.test-overview { margin-bottom: 32px; padding: clamp(16px, 2.4vw, 26px); }
+.test-overview-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 7px 18px; }
+.test-overview h2 { margin: 0; font: 800 clamp(1.25rem, 2vw, 1.65rem)/1.2 var(--display); }
+.test-overview a { font-size: .83rem; font-weight: 700; }
+.test-overview p { margin: 8px 0 0; color: var(--muted); font-size: .88rem; }
+.test-overview table { width: 100%; margin-top: 14px; border-collapse: collapse; text-align: left; }
+.test-overview th, .test-overview td { padding: 8px clamp(4px, 1vw, 12px); border-bottom: 1px solid var(--line); font-size: .83rem; }
+.test-overview thead { background: var(--pale); }
+.test-overview td { font-variant-numeric: tabular-nums; }
+.test-overview td small { color: var(--muted); }
+.test-best { border-left: 3px solid var(--blue); background: var(--pale); color: var(--ink); padding: 9px 13px; font-weight: 650; }
+.test-overview .test-best { margin-top: 15px; color: var(--ink); }
+.study .test-best { margin: 0 0 24px; }
+
 .study *, .study *::before, .study *::after {
   box-sizing: border-box;
 }

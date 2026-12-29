@@ -36,7 +36,7 @@ let browser;
 try {
   const executablePath = process.env.BROWSER_EXE;
   browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'msedge' }) });
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1060 }, serviceWorkers: 'block', reducedMotion: 'no-preference' });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1060 }, serviceWorkers: 'block' });
   const finalOrigin = new URL(origin).origin;
   const errors = [];
   const uploads = [];
@@ -82,6 +82,12 @@ try {
   const comparison = page.locator('[data-model="crop"] .model-comparison');
   assert.match(await comparison.innerText(), /Original 40\.53% → Masked 92\.84%/);
   assert.equal(await page.locator('[data-occlusion="visible"]').getAttribute('aria-pressed'), 'true');
+  const testScores = page.locator('.test-overview');
+  assert.equal(await testScores.locator('tbody tr').count(), 3);
+  for (const value of ['88.57%', '91.43%', '97.14%', '89.25%', '91.33%', '96.91%']) {
+    assert.ok((await testScores.locator('table').innerText()).includes(value), value);
+  }
+  assert.match(await testScores.locator('.test-best').innerText(), /Fine-tuned MobileNetV3-Small.*96\.91%.*34 of 35/);
   assert.match(await page.locator('#interpretation-state').innerText(), /favor different classes/);
   assert.match(await page.locator('#interpretation-example').innerText(), /Glioma.*97\.53%/);
   assert.match(await page.locator('#interpretation-reference').innerText(), /Glioma.*reference/);
@@ -138,19 +144,16 @@ try {
   assert.match(await page.locator('.external-scan a').getAttribute('href'), /AFIP-00405558-Glioblastoma-Radiology\.jpg$/);
   await page.locator('#clear-image').waitFor();
   assert.equal(await examples.inputValue(), '');
-  const analyzeButton = page.locator('#analyze-image');
-  await analyzeButton.waitFor();
-  assert.equal(await page.locator('.model-card meter').count(), 0);
-  assert.equal(await page.evaluate(() => performance.getEntriesByType('resource').some(entry => entry.name.endsWith('/localizer.json'))), false);
-  assert.match(await analyzeButton.getAttribute('class'), /is-ready/);
-  assert.equal(await analyzeButton.evaluate(button => getComputedStyle(button).animationName), 'analyze-pulse');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  assert.equal(await analyzeButton.evaluate(button => getComputedStyle(button).animationName), 'none');
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await analyzeButton.click();
   await allPredictions();
   await allComparisons();
-  assert.equal(await analyzeButton.isVisible(), false);
+  const reanalyze = page.locator('#reanalyze-image[aria-disabled="false"]');
+  await reanalyze.waitFor();
+  await Promise.all([
+    page.locator('#reanalyze-image[aria-disabled="true"]').waitFor(),
+    reanalyze.click(),
+  ]);
+  await reanalyze.waitFor({ timeout: 45000 });
+  await allPredictions();
   const inputType = page.locator('[data-model="crop"] .model-top small');
   assert.match(await inputType.innerText(), /Automatic crop|Central crop/);
   if (process.env.MRI_EXTERNAL_FIXTURE) console.log(`External image: ${await inputType.innerText()}.`);
@@ -217,7 +220,6 @@ try {
   await page.route('**/localizer.bin', route => route.abort());
   await page.locator('#slice-file').setInputFiles({ name: 'fallback.png', mimeType: 'image/png', buffer: bytes });
   await page.locator('#clear-image').waitFor();
-  await analyzeButton.click();
   await allPredictions();
   assert.equal(await inputType.innerText(), 'Central crop');
   assert.match(await page.locator('#interpretation-crop').innerText(), /uses? the center|use the center/);

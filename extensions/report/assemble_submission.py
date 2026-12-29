@@ -249,6 +249,18 @@ def assemble(base_path, reference_path, build, output):
             9.96,
         )
         restored = restore_links(document, reference)
+        bibliography = document.reload_page(document[55])
+        ledger = next(page - 1 for _, title, page in document.get_toc() if title == 'Experiment Ledger and Runtime Checks')
+        for link in bibliography.get_links():
+            uri = link.get('uri')
+            if uri == 'https://www.kaggle.com/code/touateoussama/notebooka7972a4007/edit':
+                link['uri'] = ('https://github.com/OUSSAMA-444444/the-tumor-paradox/blob/'
+                               'feat/interactive-mri-platform/notbooks/phase_6_training_kaggle.ipynb')
+                bibliography.update_link(link)
+            elif uri == 'https://www.kaggle.com/datasets/touateoussama/tp-p6-v1-reports':
+                link.pop('uri')
+                link.update(kind=fitz.LINK_GOTO, page=ledger, to=fitz.Point(0, 0), zoom=0)
+                bibliography.update_link(link)
         document.save(output, garbage=3, deflate=True)
     with fitz.open(base_path) as base, fitz.open(output) as result:
         if len(result) != expected_pages or result[-1].get_label() != str(expected_pages - 7):

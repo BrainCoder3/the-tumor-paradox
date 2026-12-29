@@ -2,7 +2,7 @@
 const content = {
   en: {
     classes: ['Meningioma', 'Glioma', 'Pituitary tumor'],
-    models: ['Baseline CNN', 'Cropped CNN', 'Fine-tuned MobileNetV3'],
+    models: ['Baseline CNN', 'Cropped CNN', 'Fine-tuned MobileNetV3-Small'],
     inputs: ['Whole slice', 'Expert crop', 'Expert crop'],
     results: 'Study results',
     title: 'Three models, 35 test patients',
@@ -19,6 +19,9 @@ const content = {
     none: 'No incorrect classifications',
     accuracy: 'Accuracy',
     f1: 'Macro F1',
+    testOverview: 'Model scores on the internal test', model: 'Model', testDetails: 'View the test results',
+    testContext: 'The 420 slices come from 35 test patients. The crop models were evaluated using expert annotations.',
+    best: (model, f1, correct, patients) => `${model} scored highest on this test, with a macro F1 of ${f1} and ${correct} of ${patients} patients classified correctly.`,
     key: 'The diagonal shows correct classifications. Striped cells mark errors.',
     macro: 'Macro F1 averages the F1 score for each tumor type. F1 combines precision and recall. Accuracy is the share of patients classified correctly.',
     read: 'What changed?',
@@ -56,7 +59,7 @@ const content = {
   },
   fr: {
     classes: ['Méningiome', 'Gliome', 'Tumeur hypophysaire'],
-    models: ['CNN de référence', 'CNN avec recadrage', 'MobileNetV3 ajusté'],
+    models: ['CNN de référence', 'CNN recadré', 'MobileNetV3-Small fine-tuné'],
     inputs: ['Coupe entière', 'Recadrage expert', 'Recadrage expert'],
     results: 'Résultats de l’étude',
     title: 'Trois modèles, 35 patients de test',
@@ -73,6 +76,9 @@ const content = {
     none: 'Aucune classification erronée',
     accuracy: 'Exactitude',
     f1: 'F1 macro',
+    testOverview: 'Scores des modèles sur le test interne', model: 'Modèle', testDetails: 'Voir les résultats détaillés',
+    testContext: 'Le test porte sur 420 coupes de 35 patients. Les deux modèles recadrés ont été évalués avec les annotations expertes.',
+    best: (model, f1, correct, patients) => `${model} obtient le meilleur F1 macro sur ce test (${f1}), avec ${correct} patients bien classés sur ${patients}.`,
     key: 'La diagonale indique les classifications correctes. Les cases hachurées signalent les erreurs.',
     macro: 'Le F1 macro est la moyenne du score F1 des trois classes. Le F1 combine précision et rappel. L’exactitude est la proportion de patients correctement classés.',
     read: 'Qu’est-ce qui a changé ?',
@@ -158,14 +164,40 @@ function matrix(model, index, t, percent) {
   </table>`;
 }
 
+const scorePercent = lang => new Intl.NumberFormat(lang, {
+  style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2,
+}).format;
+const studyModels = lab => ['baseline', 'crop', 'finetuned'].map(id => lab.models.find(model => model.id === id));
+
+function bestResult(models, t, percent) {
+  const best = models.reduce((leader, model) => model.macroF1 > leader.macroF1 ? model : leader);
+  return `<p class="test-best">${t.best(t.models[models.indexOf(best)], percent(best.macroF1), best.correct, best.patients)}</p>`;
+}
+
+export function testOverview(lab, lang) {
+  const t = content[lang];
+  const models = studyModels(lab);
+  const percent = scorePercent(lang);
+  return `<section class="panel test-overview" aria-labelledby="test-overview-title">
+    <div class="test-overview-heading"><h2 id="test-overview-title">${t.testOverview}</h2>
+      <a href="#results">${t.testDetails} →</a></div>
+    <p id="test-overview-context">${t.testContext}</p>
+    <table aria-labelledby="test-overview-title" aria-describedby="test-overview-context">
+      <thead><tr><th scope="col">${t.model}</th><th scope="col">${t.accuracy}</th><th scope="col">${t.f1}</th></tr></thead>
+      <tbody>${models.map((model, index) => `<tr><th scope="row">${t.models[index]}</th>
+        <td>${percent(model.correct / model.patients)} <small>(${model.correct}/${model.patients})</small></td>
+        <td>${percent(model.macroF1)}</td></tr>`).join('')}</tbody>
+    </table>
+    ${bestResult(models, t, percent)}
+  </section>`;
+}
+
 function renderResults(element, lang, t, lab) {
-  const percent = value => value.toLocaleString(lang, {
-    style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2,
-  });
+  const percent = scorePercent(lang);
   const rowPercent = value => value.toLocaleString(lang, {
     style: 'percent', maximumFractionDigits: 1,
   });
-  const models = ['baseline', 'crop', 'finetuned'].map(id => lab.models.find(model => model.id === id));
+  const models = studyModels(lab);
   const cards = models.map((model, index) => `<article class="study-card">
     <p class="study-kicker">${t.inputs[index]}</p>
     <h3>${t.models[index]}</h3>
@@ -178,6 +210,7 @@ function renderResults(element, lang, t, lab) {
   </article>`);
   element.innerHTML = `<div class="study" lang="${lang}">
     ${heading(t.results, t.title, t.intro)}
+    ${bestResult(models, t, percent)}
     <section class="study-compare">
       <div class="study-toolbar">
         <h2>${t.matrices}</h2>
