@@ -27,7 +27,7 @@
 .test-overview thead { background: var(--pale); }
 .test-overview td { font-variant-numeric: tabular-nums; }
 .test-overview td small { color: var(--muted); }
-.test-best { border-left: 3px solid var(--blue); background: var(--pale); color: var(--ink); padding: 9px 13px; font-weight: 650; }
+.test-best { color: var(--ink); font-weight: 650; }
 .test-overview .test-best { margin-top: 15px; color: var(--ink); }
 .study .test-best { margin: 0 0 24px; }
 
@@ -378,7 +378,6 @@
   margin-top: clamp(26px, 4vw, 45px);
   padding: 16px 19px;
   border: 1px solid #c7d2e4;
-  border-left: 3px solid var(--study-blue);
   border-radius: 9px;
   background: var(--study-pale);
 }

@@ -88,8 +88,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .sample-card span { display: block; margin-block: 4px 1px; }
 .sample-card:hover, .sample-card[aria-pressed='true'] { border-color: var(--focus); background: var(--pale); }
 .sample-card[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--focus); }
-.input-bar p.error { box-shadow: inset 3px 0 var(--blue); background: var(--pale); color: var(--navy); font-weight: 650; }
-.experiment-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 18px; margin: -8px 0 17px; padding: 9px 12px; border-left: 3px solid #8296ba; border-radius: 5px; background: var(--pale); }
+.input-bar p.error { background: var(--pale); color: var(--navy); font-weight: 650; }
+.experiment-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 18px; margin: -8px 0 17px; padding: 9px 12px; border-radius: 5px; background: var(--pale); }
 .experiment-bar strong { font: 800 .88rem/1.3 var(--display); }
 .experiment-bar p { margin: 2px 0 0; color: var(--muted); font-size: .78rem; }
 .experiment-bar a { white-space: nowrap; }
