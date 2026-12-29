@@ -205,13 +205,13 @@ try {
     await page.setViewportSize({ width, height: 844 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   }
-  const pdf = await context.request.get(origin + '/report.pdf');
-  assert.equal(pdf.status(), 200);
+  const pdf = await context.request.get(origin + '/report.pdf', { headers: { Range: 'bytes=0-4' } });
+  assert.equal(pdf.status(), local ? 200 : 206);
   assert.equal((await pdf.body()).subarray(0, 5).toString(), '%PDF-');
   const hiddenFixture = await context.request.get(origin + '/engine/reference.json');
   assert.equal(hiddenFixture.status(), 404);
   await page.goto(origin + '/?experiment=case-06');
-  assert.equal(await page.locator('[data-view="crop"]').isVisible(), true);
+  await page.locator('[data-view="crop"]').waitFor();
   assert.equal(await examples.inputValue(), 'case-06');
   await allPredictions();
   await page.route('**/localizer.bin', route => route.abort());
