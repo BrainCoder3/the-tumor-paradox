@@ -8,7 +8,7 @@ const copy = {
   en: {
     brand: 'MRI research lab', nav: ['MRI Lab', 'Results', 'Method'], report: 'Report', code: 'Source code',
     title: 'Compare three models on one MRI',
-    intro: 'Choose an example or import an MRI slice. The lab automatically prepares the crop and displays each model’s predicted tumor type and score.',
+    intro: 'Compare the predictions of three models on an example or an MRI slice you import. For an imported image, select Analyze MRI to start.',
     scope: 'Research demo · Not for diagnosis',
     examples: 'Choose an example', upload: 'Import an image', dataset: 'Cheng MRI dataset',
     exampleHint: 'All three models run on annotated examples.', uploadLabel: 'Try your own MRI',
@@ -34,6 +34,7 @@ const copy = {
     centerTip: 'Both models use a central crop as a fallback. You can adjust it.',
     customTip: 'Both crop models use the region you drew. You can restore the automatic crop.',
     locating: 'Preparing an automatic crop…', auto: 'Automatic crop', center: 'Central crop',
+    analyze: 'Analyze MRI', waitingToAnalyze: 'Image ready. Select Analyze MRI to start all three models.',
     openCrop: 'View the crop', openWhole: 'View the whole slice',
     numeric: 'Set region by coordinates', coords: ['Left %', 'Top %', 'Right %', 'Bottom %'], apply: 'Apply region',
     analysis: 'Predictions', scoreGuide: 'Each card shows the model’s predicted class and its score for this slice.', run: 'Try again', loading: 'Running the models…',
@@ -68,7 +69,7 @@ const copy = {
   fr: {
     brand: 'Laboratoire de recherche IRM', nav: ['Labo IRM', 'Résultats', 'Méthode'], report: 'Rapport', code: 'Code source',
     title: 'Comparer trois modèles sur une IRM',
-    intro: 'Choisissez un exemple ou importez une coupe IRM. La plateforme prépare automatiquement le recadrage et affiche, pour chaque modèle, le type de tumeur prédit et son score.',
+    intro: 'Comparez les prédictions de trois modèles sur un exemple ou une coupe IRM importée. Pour une image importée, cliquez sur Analyser l’IRM.',
     scope: 'Démo de recherche · Hors diagnostic',
     examples: 'Choisir un exemple', upload: 'Importer une image', dataset: 'IRM de Cheng',
     exampleHint: 'Les trois modèles se lancent sur les exemples annotés.', uploadLabel: 'Tester votre IRM',
@@ -94,6 +95,7 @@ const copy = {
     centerTip: 'Les deux modèles utilisent un recadrage central de secours. Vous pouvez l’ajuster.',
     customTip: 'Les deux modèles utilisent la zone que vous avez tracée. Vous pouvez revenir au recadrage automatique.',
     locating: 'Préparation du recadrage automatique…', auto: 'Recadrage automatique', center: 'Recadrage central',
+    analyze: 'Analyser l’IRM', waitingToAnalyze: 'L’image est prête. Lancez l’analyse pour obtenir les trois prédictions.',
     openCrop: 'Voir le recadrage', openWhole: 'Voir la coupe entière',
     numeric: 'Régler la zone par coordonnées', coords: ['Gauche %', 'Haut %', 'Droite %', 'Bas %'], apply: 'Appliquer la zone',
     analysis: 'Prédictions', scoreGuide: 'Chaque fiche indique la classe prédite par le modèle et son score pour cette coupe.', run: 'Réessayer', loading: 'Calcul des prédictions…',
@@ -168,6 +170,7 @@ const perc = n => new Intl.NumberFormat(lang, {
 }).format(n);
 const caseName = id => `${t.case} ${id.slice(-2)}`;
 const item = () => local ?? lab?.cases.find(c => c.id === selected);
+const readyToAnalyze = () => Boolean(local && !automatic && !locating);
 const hasMask = current => Boolean(current?.fullMask && current.roiMask && current.roi);
 const modelName = id => t.models[modelIds.indexOf(id)];
 const page = () => ['results', 'method'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'lab';
@@ -254,6 +257,10 @@ function render() {
             <button class="jump-predictions" type="button" id="jump-predictions">${t.goPredictions} <span aria-hidden="true">↓</span></button>
           </div>
         </div>
+        <div class="analyze-bar" id="analyze-bar" hidden>
+          <button class="button analyze-button" id="analyze-image" type="button" aria-describedby="analyze-note">${t.analyze}</button>
+          <p id="analyze-note" role="status"></p>
+        </div>
         <div class="annotation-editor" id="annotation" hidden>
           <button class="button outline" id="preview-region" type="button">${t.openCrop}</button>
           <button class="button outline" id="draw" type="button" aria-pressed="false">${t.draw}</button>
@@ -335,7 +342,7 @@ function modelCards() {
     const scoring = result ? `<div class="prediction"><strong>${t.classes[result.predicted]}</strong>${current.label == null ? '' :
       `<span class="outcome ${matches ? '' : 'diff'}">${matches ? t.correct : t.incorrect}</span>`}</div>${t.classes.map((label, k) =>
         `<div class="score-row${result.predicted === k ? ' winning' : ' extra-score'}"><span>${label}</span><meter aria-label="${label} · ${t.raw}" min="0" max="1" value="${result.probabilities[k]}"></meter><span>${perc(result.probabilities[k])}</span></div>`).join('')}` :
-      `<p class="prediction">${id !== 'baseline' && !maskAvailable ? (locating ? t.locating : t.disabled) : t.empty}</p>`;
+      `<p class="prediction">${readyToAnalyze() ? t.empty : locating ? t.locating : id !== 'baseline' && !maskAvailable ? t.disabled : t.empty}</p>`;
     const delta = data?.change;
     const value = delta ? (delta.referenceDelta ?? delta.originalClassDelta) * 100 : null;
     const target = current?.label ?? data?.visible?.predicted;
@@ -353,13 +360,18 @@ function refresh() {
   if (page() !== 'lab' || !$('#mri')) return;
   const current = item();
   const annotated = hasMask(current);
+  const waiting = readyToAnalyze();
   $('#example').value = local ? '' : selected;
   setPressed('[data-example]', local ? '' : selected, 'example');
   setPressed('[data-view]', mode, 'view');
   setPressed('[data-occlusion]', masked ? 'hidden' : 'visible', 'occlusion');
   $('#clear-image').hidden = !local;
   $('#private-note').hidden = !local && $('#upload-error').hidden;
-  $('#annotation').hidden = !local || locating;
+  $('#analyze-bar').hidden = !waiting && !locating;
+  $('#analyze-image').classList.toggle('is-ready', waiting);
+  $('#analyze-image').setAttribute('aria-disabled', String(!waiting));
+  $('#analyze-note').textContent = waiting ? t.waitingToAnalyze : locating ? t.locating : '';
+  $('#annotation').hidden = !local || locating || waiting;
   $('#preview-region').textContent = mode === 'crop' ? t.openWhole : t.openCrop;
   $('#preview-region').disabled = !annotated;
   $('#remove-region').disabled = !automatic || cropSource !== 'custom';
@@ -379,7 +391,7 @@ function refresh() {
   $('#run').disabled = !current || pending;
   $('#run').ariaBusy = String(pending);
   const status = $('#analysis-status');
-  status.textContent = locating ? t.locating : pending ? t.loading : notice?.error ? notice.error : notice?.ready ? t.resultState : '';
+  status.textContent = waiting ? t.waitingToAnalyze : locating ? t.locating : pending ? t.loading : notice?.error ? notice.error : notice?.ready ? t.resultState : '';
   status.hidden = !status.textContent;
   status.classList.toggle('error', Boolean(notice?.error));
   status.classList.toggle('status-sr', !pending && Boolean(notice?.ready));
@@ -393,7 +405,7 @@ function refresh() {
   const predictions = modelIds.map(id => outcomes[id]?.[target]?.predicted);
   const allPredicted = predictions.every(Number.isInteger);
   const state = allPredicted ? (new Set(predictions).size === 1 ? t.readAgree : t.readDisagree) :
-    locating ? t.locating : notice?.error ? '' : t.readPending;
+    waiting ? t.waitingToAnalyze : locating ? t.locating : notice?.error ? '' : t.readPending;
   $('#interpretation-state').textContent = state;
   $('#interpretation-state').hidden = !state;
   const cropNote = cropSource === 'auto' ? t.readAuto : cropSource === 'center' ? t.readCenter : '';
@@ -580,18 +592,8 @@ async function chooseFile(file) {
     removeLocal();
     local = imported;
     resetRun();
-    locating = true;
     refresh();
-    const proposal = await lab.locateInput(imported).catch(() => null);
-    if (local !== imported) return;
-    locating = false;
-    const center = centralRegion(imported.width, imported.height);
-    automatic = proposal ? { bounds: proposal, source: 'auto' } : { bounds: center, source: 'center' };
-    if (!applyBounds(automatic.bounds, automatic.source)) {
-      automatic = { bounds: center, source: 'center' };
-      applyBounds(automatic.bounds, automatic.source);
-    }
-    $('#viewer-title')?.focus();
+    $('#analyze-image')?.focus();
   } catch (error) {
     if (attempt === importing) {
       setError('#upload-error', error);
@@ -599,6 +601,24 @@ async function chooseFile(file) {
     }
   }
   refresh();
+}
+
+async function analyzeImage() {
+  if (!readyToAnalyze()) return;
+  const imported = local;
+  locating = true;
+  refresh();
+  const proposal = await lab.locateInput(imported).catch(() => null);
+  if (local !== imported) return;
+  locating = false;
+  const center = centralRegion(imported.width, imported.height);
+  automatic = proposal ? { bounds: proposal, source: 'auto' } : { bounds: center, source: 'center' };
+  const moveFocus = document.activeElement === $('#analyze-image');
+  if (!applyBounds(automatic.bounds, automatic.source)) {
+    automatic = { bounds: center, source: 'center' };
+    if (!applyBounds(automatic.bounds, automatic.source)) run();
+  }
+  if (moveFocus) $('#analysis-title')?.focus();
 }
 
 function predict(current, id, hidden) {
@@ -614,7 +634,7 @@ function predict(current, id, hidden) {
 
 async function run() {
   const current = item();
-  if (!current) return;
+  if (!current || locating || readyToAnalyze()) return;
   const version = ++runVersion;
   const maskAvailable = hasMask(current);
   const include = maskAvailable ? modelIds : ['baseline'];
@@ -714,6 +734,7 @@ function clickLab(event) {
     refresh();
     $([ '[data-heat="', heatModel, '"]' ].join(''))?.focus();
   } else if (button.id === 'run') run();
+  else if (button.id === 'analyze-image') analyzeImage();
   else if (button.id === 'open-upload' || button.id === 'new-upload') $('#slice-file').click();
   else if (button.id === 'open-report-case') {
     $('#advanced').open = true;

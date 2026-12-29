@@ -36,7 +36,7 @@ let browser;
 try {
   const executablePath = process.env.BROWSER_EXE;
   browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : { channel: 'msedge' }) });
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1060 }, serviceWorkers: 'block' });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1060 }, serviceWorkers: 'block', reducedMotion: 'no-preference' });
   const finalOrigin = new URL(origin).origin;
   const errors = [];
   const uploads = [];
@@ -62,7 +62,7 @@ try {
   assert.equal(response.status(), 200);
   assert.match(response.headers()['content-security-policy'], /img-src 'self' blob:/);
   assert.equal(await page.locator('h1').innerText(), 'Compare three models on one MRI');
-  assert.match(await page.locator('.intro-copy p').innerText(), /prepares the crop.*score/);
+  assert.match(await page.locator('.intro-copy p').innerText(), /Analyze MRI to start/);
   const examples = page.locator('#example');
   const predictions = model => page.locator(`[data-model="${model}"] meter`);
   const winningScore = model => page.locator(`[data-model="${model}"] .winning meter`);
@@ -131,7 +131,18 @@ try {
   assert.match(await page.locator('.external-scan a').getAttribute('href'), /AFIP-00405558-Glioblastoma-Radiology\.jpg$/);
   await page.locator('#clear-image').waitFor();
   assert.equal(await examples.inputValue(), '');
+  const analyzeButton = page.locator('#analyze-image');
+  await analyzeButton.waitFor();
+  assert.equal(await page.locator('.model-card meter').count(), 0);
+  assert.equal(await page.evaluate(() => performance.getEntriesByType('resource').some(entry => entry.name.endsWith('/localizer.json'))), false);
+  assert.match(await analyzeButton.getAttribute('class'), /is-ready/);
+  assert.equal(await analyzeButton.evaluate(button => getComputedStyle(button).animationName), 'analyze-pulse');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await analyzeButton.evaluate(button => getComputedStyle(button).animationName), 'none');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await analyzeButton.click();
   await allPredictions();
+  assert.equal(await analyzeButton.isVisible(), false);
   const inputType = page.locator('[data-model="crop"] .model-top small');
   assert.match(await inputType.innerText(), /Automatic crop|Central crop/);
   if (process.env.MRI_EXTERNAL_FIXTURE) console.log(`External image: ${await inputType.innerText()}.`);
@@ -174,7 +185,7 @@ try {
   await allPredictions();
   assert.equal(await page.locator('html').getAttribute('lang'), 'fr');
   assert.equal(await page.locator('h1').innerText(), 'Comparer trois modèles sur une IRM');
-  assert.match(await page.locator('.intro-copy p').innerText(), /prépare automatiquement le recadrage.*score/);
+  assert.match(await page.locator('.intro-copy p').innerText(), /cliquez sur Analyser l’IRM/);
   assert.equal(await page.locator('#interpretation-title').innerText(), 'Comment lire ces résultats');
   assert.match(await page.locator('#interpretation-example').innerText(), /Gliome.*97,53\s%/);
   await page.locator('#jump-predictions').click();
@@ -198,6 +209,7 @@ try {
   await page.route('**/localizer.bin', route => route.abort());
   await page.locator('#slice-file').setInputFiles({ name: 'fallback.png', mimeType: 'image/png', buffer: bytes });
   await page.locator('#clear-image').waitFor();
+  await analyzeButton.click();
   await allPredictions();
   assert.equal(await inputType.innerText(), 'Central crop');
   assert.match(await page.locator('#interpretation-crop').innerText(), /uses? the center|use the center/);
