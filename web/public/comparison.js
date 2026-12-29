@@ -1,3 +1,5 @@
+export const MODEL_IDS = Object.freeze(['baseline', 'crop', 'finetuned']);
+
 // Scores for one image are kept separate from the patient-level comparison.
 export function summarizeChange(original, masked, label) {
   const labeled = Number.isInteger(label) && label >= 0 && label < original.probabilities.length;

@@ -1,3 +1,5 @@
+import { MODEL_IDS } from './comparison.js';
+
 // Aggregate patient results come from the same export as the inference weights.
 const content = {
   en: {
@@ -167,7 +169,7 @@ function matrix(model, index, t, percent) {
 const scorePercent = lang => new Intl.NumberFormat(lang, {
   style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2,
 }).format;
-const studyModels = lab => ['baseline', 'crop', 'finetuned'].map(id => lab.models.find(model => model.id === id));
+const studyModels = lab => MODEL_IDS.map(id => lab.models.find(model => model.id === id));
 
 function bestResult(models, t, percent) {
   const best = models.reduce((leader, model) => model.macroF1 > leader.macroF1 ? model : leader);

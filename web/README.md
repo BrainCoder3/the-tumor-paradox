@@ -25,6 +25,13 @@ python -m http.server 8000 --bind 127.0.0.1 --directory web/dist
 
 Open http://127.0.0.1:8000. The deployment uses stronger headers defined in `vercel.json`. The Playwright local test serves these same headers.
 
+## Frontend modules
+
+- `public/app.js` manages navigation, import state and prediction runs.
+- `public/lab-copy.js` contains the English and French text. `public/lab-view.js` renders the lab layout, and `public/predictions-view.js` renders the score cards and their explanations.
+- `public/viewer.js` draws the MRI, its contour and Grad-CAM, and converts pointer positions to coordinates on the source image.
+- `public/import.js` validates and prepares imported images. `public/engine/` loads and runs the exported models. `public/study.js` renders the study results and method.
+
 ## Test an installation
 
 ```bash
