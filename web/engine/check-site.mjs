@@ -136,11 +136,14 @@ try {
   const request = await context.request.get(origin + '/engine/case-06.png');
   assert.equal(request.status(), 200);
   const bytes = await request.body();
-  const [chooser] = await Promise.all([
-    page.waitForEvent('filechooser'),
-    page.locator('#new-upload').click(),
-  ]);
-  await chooser.setFiles(process.env.MRI_EXTERNAL_FIXTURE || { name: 'fixture.png', mimeType: 'image/png', buffer: bytes });
+  async function chooseFile(button, file) {
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.locator(button).click(),
+    ]);
+    await chooser.setFiles(file);
+  }
+  await chooseFile('#new-upload', process.env.MRI_EXTERNAL_FIXTURE || { name: 'fixture.png', mimeType: 'image/png', buffer: bytes });
   assert.match(await page.locator('.external-scan a').getAttribute('href'), /AFIP-00405558-Glioblastoma-Radiology\.jpg$/);
   await page.locator('#clear-image').waitFor();
   assert.equal(await examples.inputValue(), '');
@@ -159,8 +162,23 @@ try {
   if (process.env.MRI_EXTERNAL_FIXTURE) console.log(`External image: ${await inputType.innerText()}.`);
   assert.equal(await page.locator('#remove-region').isEnabled(), false);
   assert.match(await page.locator('#reference').innerText(), /No reference label/);
-  assert.match(await page.locator('#interpretation-reference').innerText(), /no verified label/);
+  assert.match(await page.locator('#interpretation-reference').innerText(), /cannot verify.*brain MRI/);
   assert.match(await page.locator('#private-note').innerText(), /stays in this browser/);
+  const colorPng = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ff0000';
+    ctx.fillRect(0, 0, 128, 128);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await chooseFile('#new-upload', { name: 'color.png', mimeType: 'image/png', buffer: Buffer.from(colorPng, 'base64') });
+  const lowerAlert = page.locator('#new-upload-error');
+  await lowerAlert.waitFor();
+  assert.match(await lowerAlert.innerText(), /Image rejected.*grayscale/s);
+  assert.equal(await page.locator('#upload-error').isVisible(), false);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'new-upload-error');
+  await allPredictions();
   await page.locator('#preview-region').click();
   assert.match(await page.locator('#stage-label').innerText(), /Model crop · Original/);
   await page.locator('#draw').click();
@@ -184,9 +202,11 @@ try {
   await page.locator('#clear-image').click();
   await allPredictions();
   assert.equal(await examples.inputValue(), 'case-06');
-  await page.locator('#slice-file').setInputFiles({ name: 'wrong.png', mimeType: 'image/png', buffer: Buffer.from('not an MRI') });
+  await chooseFile('#open-upload', { name: 'wrong.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') });
   await page.locator('#upload-error').waitFor();
-  assert.match(await page.locator('#upload-error').innerText(), /image|file/i);
+  assert.match(await page.locator('#upload-error').innerText(), /Image rejected.*PNG or JPEG/s);
+  assert.equal(await lowerAlert.isVisible(), false);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'upload-error');
   assert.equal(await examples.inputValue(), 'case-06');
   await allPredictions();
 
@@ -194,6 +214,7 @@ try {
   await page.locator('#language').click();
   await allPredictions();
   assert.equal(await page.locator('html').getAttribute('lang'), 'fr');
+  assert.match(await page.locator('#upload-error').innerText(), /Image refusée.*PNG ou JPEG/s);
   assert.equal(await page.locator('h1').innerText(), 'Comprendre les prédictions sur une IRM');
   assert.equal(await page.locator('.intro-copy small').innerText(), 'Hors diagnostic');
   assert.equal(await page.locator('[data-view="crop"]').isVisible(), true);

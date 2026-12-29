@@ -240,6 +240,9 @@ export async function importSlice(file) {
   if (!(file instanceof Blob)) fail('FORMAT', 'Choose one PNG or JPEG file.');
   if (file.size === 0) fail('EMPTY', 'The selected file is empty.');
   if (file.size > MAX_BYTES) fail('SIZE', 'Choose a file of 12 MiB or less.');
+  if (file.type && file.type !== 'image/png' && file.type !== 'image/jpeg') {
+    fail('FORMAT', 'Choose a grayscale PNG or JPEG image.');
+  }
   const bytes = await file.arrayBuffer().catch(() => fail('DECODE', 'The file could not be read.'));
   const shape = inspect(bytes, file.type);
   const { gray, width, height, preview } = await decode(file, shape);

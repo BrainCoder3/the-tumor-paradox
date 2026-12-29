@@ -10,6 +10,8 @@ Use opaque, grayscale PNG or JPEG exports without identifying text. Each side mu
 
 If you do not have a file, download the original JPEG from the [AFIP glioblastoma MRI page on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:AFIP-00405558-Glioblastoma-Radiology.jpg). This slice comes from outside the Cheng dataset. The built-in gallery instead groups the nine annotated Cheng study examples by reference class.
 
+Rejected files show the reason next to the import control you used. The file checks cover format, grayscale, transparency, size, dimensions and usable contrast. The lab cannot verify that a compatible file contains a brain MRI.
+
 File decoding, pixel preparation and inference run locally. The application makes ordinary read-only requests for its static files. It has no upload endpoint, analytics, or saved patient images. Removal of a slice releases its local object URL. The lab is a research illustration for three tumor classes and has no healthy class or clinical validation.
 
 ## Local build

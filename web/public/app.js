@@ -13,7 +13,7 @@ const copy = {
     scope: 'Not for diagnosis',
     examples: 'Choose an example', upload: 'Import an image', dataset: 'Cheng MRI dataset',
     exampleHint: 'All three models run on annotated examples.', uploadLabel: 'Try your own MRI',
-    uploadHint: 'PNG or JPEG · automatic crop in your browser', goPredictions: 'See predictions',
+    uploadHint: 'Grayscale brain MRI only · PNG or JPEG', goPredictions: 'See predictions',
     gallery: 'Browse the nine sample scans', galleryHint: 'Choose a scan to run the three models. The groups show the reference class.',
     external: 'Try a scan outside the Cheng dataset', externalHint: 'Open the AFIP atlas JPEG, save it, then choose Import an image.',
     experiment: 'Try the report’s masking experiment', openCase: 'Open Case 06',
@@ -25,8 +25,9 @@ const copy = {
     originalNote: 'The pale blue outline marks the expert annotation.',
     inputNote: 'The model sees this 128 × 128 input, with pixels set to zero in masked mode.',
     heatNote: 'A stronger blue overlay indicates greater positive Grad-CAM attribution for the current prediction.',
-    localNote: 'Training and test results apply to the Cheng dataset. An imported image has no known reference label here.',
+    localNote: 'File format accepted. The lab cannot verify that an imported image is a brain MRI.',
     format: 'Use a de-identified, grayscale MRI slice in PNG or JPEG. Each side must be 128–4096 px, up to 12 MiB.',
+    checkingUpload: 'Checking the image file…', rejectedUpload: 'Image rejected',
     privacy: 'Your image stays in this browser. The lab does not send or save it.',
     clearImage: 'Remove imported image', noImage: 'Choose an image to begin.',
     draw: 'Adjust the region', finish: 'Cancel drawing', reset: 'Restore automatic crop',
@@ -51,7 +52,7 @@ const copy = {
     readComparison: 'Why might the models disagree?',
     readInputs: 'The two CNNs share an architecture and learn separately from different inputs. Cropping enlarges the region and removes some surrounding context. MobileNet sees the same crop and uses a different architecture and training procedure.',
     readReference: label => `The dataset lists ${label} as the reference for this example. The badge shows whether the model matches that label.`,
-    readImported: 'The lab has no verified label for an imported slice. Agreement between models is not proof that the prediction is correct.',
+    readImported: 'The lab checks the file format. It cannot verify that the image is a brain MRI or that the predicted class is correct.',
     readTools: 'Masking, Grad-CAM and patient results',
     readPoints: 'Masking changes the pixels inside the region. Compare the score for the same class before and after. A score from 40% to 93% rises by 53 percentage points (pp).',
     readHeat: 'Grad-CAM highlights areas that support the model’s current prediction. The highlighted areas may include surrounding tissue.',
@@ -75,7 +76,7 @@ const copy = {
     scope: 'Hors diagnostic',
     examples: 'Choisir un exemple', upload: 'Importer une image', dataset: 'IRM de Cheng',
     exampleHint: 'Les trois modèles se lancent sur les exemples annotés.', uploadLabel: 'Tester votre IRM',
-    uploadHint: 'PNG ou JPEG · recadrage automatique dans votre navigateur', goPredictions: 'Voir les prédictions',
+    uploadHint: 'IRM cérébrale en niveaux de gris · PNG ou JPEG', goPredictions: 'Voir les prédictions',
     gallery: 'Parcourir les neuf IRM d’exemple', galleryHint: 'Choisissez une coupe pour lancer les trois modèles. Les images sont regroupées par classe de référence.',
     external: 'Tester une IRM hors du jeu de Cheng', externalHint: 'Ouvrez le JPEG de l’atlas AFIP, enregistrez-le puis importez-le.',
     experiment: 'Reproduire l’expérience de masquage du rapport', openCase: 'Ouvrir le cas 06',
@@ -87,8 +88,9 @@ const copy = {
     originalNote: 'Le contour bleu clair délimite la région annotée par un expert.',
     inputNote: 'Cette entrée mesure 128 × 128 pixels. En mode masqué, les pixels de la zone sont mis à zéro.',
     heatNote: 'Un bleu plus marqué indique une attribution positive plus forte pour la classe prédite selon Grad-CAM.',
-    localNote: 'Les scores de l’étude concernent le jeu de Cheng. Une image importée n’a pas d’étiquette de référence ici.',
+    localNote: 'Format accepté. Le site ne peut pas vérifier que l’image importée est une IRM cérébrale.',
     format: 'Utilisez une coupe IRM désidentifiée et en niveaux de gris, au format PNG ou JPEG. Chaque côté doit mesurer entre 128 et 4 096 px, pour un maximum de 12 Mio.',
+    checkingUpload: 'Vérification du fichier…', rejectedUpload: 'Image refusée',
     privacy: 'Votre image reste dans ce navigateur. Elle n’est ni envoyée ni sauvegardée.',
     clearImage: 'Retirer l’image importée', noImage: 'Choisissez une image pour commencer.',
     draw: 'Ajuster la zone', finish: 'Annuler le tracé', reset: 'Rétablir le recadrage automatique',
@@ -113,7 +115,7 @@ const copy = {
     readComparison: 'Pourquoi les modèles peuvent-ils diverger ?',
     readInputs: 'Les deux CNN partagent la même architecture et ont appris séparément sur des entrées différentes. Le recadrage agrandit la zone et retire une partie du contexte. MobileNet reçoit le même recadrage. Son architecture et son entraînement diffèrent.',
     readReference: label => `La classe de référence de cet exemple est « ${label} ». La mention sur chaque fiche indique si le modèle retrouve cette classe.`,
-    readImported: 'Le site ne connaît pas la classe de référence d’une coupe importée. Les modèles peuvent s’accorder et se tromper ensemble.',
+    readImported: 'Le site vérifie le fichier. Il ne peut pas confirmer qu’il s’agit d’une IRM cérébrale ni que la classe prédite est correcte.',
     readTools: 'Masquage, Grad-CAM et résultats par patient',
     readPoints: 'Le masquage modifie les pixels à l’intérieur du contour. Comparez le score de la même classe avant et après. Passer de 40 % à 93 % représente une hausse de 53 points de pourcentage (pp).',
     readHeat: 'Grad-CAM met en évidence les zones qui appuient la prédiction actuelle du modèle. Ces zones peuvent inclure des tissus autour de la tumeur.',
@@ -158,6 +160,8 @@ let drawing = false;
 let drag = null;
 let pending = false;
 let importing = 0;
+let uploadSource = 'upload';
+let uploadFeedback = null;
 let runVersion = 0;
 let outcomes = {};
 let failure = null;
@@ -197,6 +201,15 @@ function updateLocale() {
 function segments(label, values, attribute) {
   return `<div class="segments" role="group" aria-label="${label}">${values.map(([key, title]) =>
     `<button type="button" data-${attribute}="${key}" aria-pressed="false">${title}</button>`).join('')}</div>`;
+}
+
+function uploadMessages(source) {
+  return `<p class="upload-check" id="${source}-check" role="status" hidden>${t.checkingUpload}</p>
+    <div class="upload-rejection" id="${source}-error" role="alert" tabindex="-1" hidden>
+      <strong>${t.rejectedUpload}</strong>
+      <p class="upload-reason"></p>
+      <p>${t.format}</p>
+    </div>`;
 }
 
 function render() {
@@ -246,7 +259,7 @@ function render() {
         <p>${t.galleryHint}</p><div class="sample-groups">${gallery}</div>
       </details>
       <p id="private-note" hidden>${t.format} ${t.privacy}</p>
-      <p class="notice error" id="upload-error" role="alert" tabindex="-1" hidden></p>
+      ${uploadMessages('upload')}
     </div>
     <div class="experiment-bar">
       <div><strong>${t.experiment}</strong><p>${t.experimentHint} <a href="./report.pdf#page=76" target="_blank" rel="noopener">${t.reportExperiment} ↗</a></p></div>
@@ -323,6 +336,7 @@ function render() {
             <button type="button" class="button" id="new-upload" aria-describedby="private-note">${t.newUpload}</button>
             <a href="#results">${t.linked} →</a>
           </div>
+          ${uploadMessages('new-upload')}
         </section>
       </section>
     </div>${testOverview(lab, lang)}`;
@@ -333,6 +347,18 @@ function render() {
 function setPressed(selector, activeKey, name) {
   view.querySelectorAll(selector).forEach(button =>
     button.setAttribute('aria-pressed', String(button.dataset[name] === activeKey)));
+}
+
+function refreshUploadFeedback() {
+  if (page() !== 'lab' || !$('#upload-error')) return;
+  $('#private-note').hidden = !local;
+  for (const source of ['upload', 'new-upload']) {
+    const feedback = uploadFeedback?.source === source ? uploadFeedback : null;
+    const alert = $(`#${source}-error`);
+    $(`#${source}-check`).hidden = !feedback || Boolean(feedback.error);
+    alert.hidden = !feedback?.error;
+    $('.upload-reason', alert).textContent = feedback?.error ? textError(feedback.error) : '';
+  }
 }
 
 function modelCards() {
@@ -368,7 +394,7 @@ function refresh() {
   setPressed('[data-view]', mode, 'view');
   setPressed('[data-occlusion]', masked ? 'hidden' : 'visible', 'occlusion');
   $('#clear-image').hidden = !local;
-  $('#private-note').hidden = !local && $('#upload-error').hidden;
+  refreshUploadFeedback();
   $('#analyze-bar').hidden = !local;
   $('#reanalyze-image').setAttribute('aria-disabled', String(locating || pending));
   $('#analyze-note').textContent = locating ? t.locating : pending ? t.loading : '';
@@ -574,6 +600,7 @@ function applyBounds(next, source = 'custom') {
 
 function removeLocal() {
   importing++;
+  uploadFeedback = null;
   if (!local) return;
   previews.delete(local.preview);
   releaseSlice(local);
@@ -586,23 +613,27 @@ function removeLocal() {
 async function chooseFile(file) {
   if (!file) return;
   const attempt = ++importing;
-  setError('#upload-error', null);
+  const source = uploadSource;
+  uploadFeedback = { source };
+  refreshUploadFeedback();
+  let imported;
   try {
-    const imported = await importSlice(file);
-    if (attempt !== importing) { releaseSlice(imported); return; }
-    removeLocal();
-    local = imported;
-    resetRun();
-    const preparation = analyzeImage(imported);
-    $('#viewer-title')?.focus();
-    await preparation;
+    imported = await importSlice(file);
   } catch (error) {
     if (attempt === importing) {
-      setError('#upload-error', error);
-      $('#upload-error')?.focus();
+      uploadFeedback = { source, error };
+      refreshUploadFeedback();
+      $(`#${source}-error`)?.focus();
     }
+    return;
   }
-  refresh();
+  if (attempt !== importing) { releaseSlice(imported); return; }
+  removeLocal();
+  local = imported;
+  resetRun();
+  const preparation = analyzeImage(imported);
+  $('#viewer-title')?.focus();
+  await preparation;
 }
 
 async function analyzeImage(imported) {
@@ -699,7 +730,6 @@ function chooseExample(id) {
   selected = id;
   removeLocal();
   resetRun();
-  setError('#upload-error', null);
   run();
 }
 
@@ -731,7 +761,10 @@ function clickLab(event) {
     outcomes = {};
     run();
   }
-  else if (button.id === 'open-upload' || button.id === 'new-upload') $('#slice-file').click();
+  else if (button.id === 'open-upload' || button.id === 'new-upload') {
+    uploadSource = button.id === 'new-upload' ? 'new-upload' : 'upload';
+    $('#slice-file').click();
+  }
   else if (button.id === 'open-report-case') {
     chooseExample(reportCase);
     $('[data-occlusion="hidden"]').focus();
@@ -739,7 +772,6 @@ function clickLab(event) {
   else if (button.id === 'jump-predictions') $('#analysis-title').focus();
   else if (button.id === 'clear-image') {
     removeLocal();
-    setError('#upload-error', null);
     $('#example').focus();
     run();
   }
