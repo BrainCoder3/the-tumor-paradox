@@ -7,9 +7,10 @@ import { centralRegion } from './engine/localizer.js';
 const copy = {
   en: {
     brand: 'MRI research lab', nav: ['MRI Lab', 'Results', 'Method'], report: 'Report', code: 'Source code',
-    title: 'Compare three models on one MRI',
-    intro: 'Compare the predictions of three models on an example or an MRI slice you import. For an imported image, select Analyze MRI to start.',
-    scope: 'Research demo · Not for diagnosis',
+    title: 'Understanding MRI predictions',
+    intro: 'The lab shows how the part of an MRI slice a model receives can change the tumor type it predicts. It produces three predictions for the same slice.',
+    introInputs: ['Uses the whole MRI slice.', 'Uses the cropped region.', 'Uses the same crop with a pretrained network adapted to MRI.'],
+    scope: 'Not for diagnosis',
     examples: 'Choose an example', upload: 'Import an image', dataset: 'Cheng MRI dataset',
     exampleHint: 'All three models run on annotated examples.', uploadLabel: 'Try your own MRI',
     uploadHint: 'PNG or JPEG · automatic crop in your browser', goPredictions: 'See predictions',
@@ -46,9 +47,9 @@ const copy = {
     newUpload: 'Import another image', readResults: 'What these results mean',
     readScore: 'What does the percentage mean?',
     readExample: (label, score) => `On this input, the baseline CNN gives ${label} its highest score (${score}). It displays that class as its prediction.`,
-    readScoreGuide: 'Each model distributes its scores across the three tumor types. The three percentages add up to about 100% after rounding. Open Analysis tools to see the full distribution. A high score can still accompany an error.',
+    readScoreGuide: 'Each model distributes its scores across the three tumor types. The three percentages add up to about 100% after rounding. A high score can still accompany an error.',
     readComparison: 'Why might the models disagree?',
-    readInputs: 'The baseline CNN sees the whole slice. The cropped CNN and fine-tuned MobileNet see the same smaller region, but were trained differently.',
+    readInputs: 'The two CNNs share an architecture and learn separately from different inputs. Cropping enlarges the region and removes some surrounding context. MobileNet sees the same crop and uses a different architecture and training procedure.',
     readReference: label => `The dataset lists ${label} as the reference for this example. The badge shows whether the model matches that label.`,
     readImported: 'The lab has no verified label for an imported slice. Agreement between models is not proof that the prediction is correct.',
     readTools: 'Masking, Grad-CAM and patient results',
@@ -68,9 +69,10 @@ const copy = {
   },
   fr: {
     brand: 'Laboratoire de recherche IRM', nav: ['Labo IRM', 'Résultats', 'Méthode'], report: 'Rapport', code: 'Code source',
-    title: 'Comparer trois modèles sur une IRM',
-    intro: 'Comparez les prédictions de trois modèles sur un exemple ou une coupe IRM importée. Pour une image importée, cliquez sur Analyser l’IRM.',
-    scope: 'Démo de recherche · Hors diagnostic',
+    title: 'Comprendre les prédictions sur une IRM',
+    intro: 'La plateforme sert à observer comment la zone analysée peut changer le type de tumeur prédit. Elle réalise trois prédictions à partir de la même coupe IRM.',
+    introInputs: ['Analyse la coupe entière.', 'Analyse la zone recadrée.', 'Analyse le même recadrage avec un réseau préentraîné puis adapté aux IRM.'],
+    scope: 'Hors diagnostic',
     examples: 'Choisir un exemple', upload: 'Importer une image', dataset: 'IRM de Cheng',
     exampleHint: 'Les trois modèles se lancent sur les exemples annotés.', uploadLabel: 'Tester votre IRM',
     uploadHint: 'PNG ou JPEG · recadrage automatique dans votre navigateur', goPredictions: 'Voir les prédictions',
@@ -107,9 +109,9 @@ const copy = {
     newUpload: 'Importer une nouvelle image', readResults: 'Comment lire ces résultats',
     readScore: 'Que signifie le pourcentage ?',
     readExample: (label, score) => `Pour cette image, le CNN de référence donne son score le plus élevé à « ${label} » (${score}). C’est la classe qu’il affiche.`,
-    readScoreGuide: 'Chaque modèle répartit ses scores entre les trois types de tumeurs. Les trois pourcentages totalisent environ 100 % après arrondi. Ouvrez les outils d’analyse pour les afficher. Un score élevé peut accompagner une erreur.',
+    readScoreGuide: 'Chaque modèle répartit ses scores entre les trois types de tumeurs. Les trois pourcentages totalisent environ 100 % après arrondi. Un score élevé peut accompagner une erreur.',
     readComparison: 'Pourquoi les modèles peuvent-ils diverger ?',
-    readInputs: 'Le CNN de référence voit la coupe entière. Le CNN recadré et MobileNet fine-tuné voient la même zone, mais ils ont été entraînés différemment.',
+    readInputs: 'Les deux CNN partagent la même architecture et ont appris séparément sur des entrées différentes. Le recadrage agrandit la zone et retire une partie du contexte. MobileNet reçoit le même recadrage. Son architecture et son entraînement diffèrent.',
     readReference: label => `La classe de référence de cet exemple est « ${label} ». La mention sur chaque fiche indique si le modèle retrouve cette classe.`,
     readImported: 'Le site ne connaît pas la classe de référence d’une coupe importée. Les modèles peuvent s’accorder et se tromper ensemble.',
     readTools: 'Masquage, Grad-CAM et résultats par patient',
@@ -150,7 +152,6 @@ let cropSource = null;
 let locating = false;
 let mode = 'whole';
 let heatModel = 'baseline';
-let advanced = params.get('experiment') === reportCase;
 let showOutline = true;
 let masked = false;
 let drawing = false;
@@ -219,7 +220,10 @@ function render() {
       <span>${caseName(id)}</span></button>`).join('')}</div></section>`).join('');
   view.innerHTML = `
     <section class="lab-intro" aria-labelledby="lab-title">
-      <div class="intro-copy"><h1 id="lab-title">${t.title}</h1><p>${t.intro}</p><small>${t.scope}</small></div>
+      <div class="intro-copy"><h1 id="lab-title">${t.title}</h1><p>${t.intro}</p>
+        <dl class="intro-models">${t.models.map((name, i) => `<div><dt>${name}</dt><dd>${t.introInputs[i]}</dd></div>`).join('')}</dl>
+        <small>${t.scope}</small>
+      </div>
       <figure class="intro-scan">
         <img src="./engine/case-06.png" alt="" width="512" height="512" decoding="async">
         <figcaption>${t.dataset} <span>·</span> ${caseName('case-06')}</figcaption>
@@ -249,7 +253,7 @@ function render() {
       <div><strong>${t.experiment}</strong><p>${t.experimentHint} <a href="./report.pdf#page=76" target="_blank" rel="noopener">${t.reportExperiment} ↗</a></p></div>
       <button type="button" class="button outline" id="open-report-case">${t.openCase}</button>
     </div>
-    <div class="workspace ${advanced ? 'with-tools' : ''}">
+    <div class="workspace">
       <section class="panel viewer" aria-labelledby="viewer-title">
         <div class="panel-heading viewer-header">
           <div><h2 id="viewer-title" tabindex="-1"></h2><p id="viewer-subtitle"></p></div>
@@ -274,14 +278,14 @@ function render() {
           </details>
           <p class="notice error" id="region-error" role="alert" hidden></p>
         </div>
-        <details id="advanced"${advanced ? ' open' : ''}>
-          <summary>${t.advanced}</summary>
+        <section class="viewer-analysis" aria-labelledby="analysis-tools-title">
+          <h3 id="analysis-tools-title">${t.advanced}</h3>
           <div class="viewer-tools">
             ${segments(t.figure, [['whole', t.whole], ['crop', t.crop], ['heat', t.heat]], 'view')}
             <label class="annotation-toggle"><input type="checkbox" id="outline"> ${t.overlay}</label>
             ${segments(t.occlusion, [['visible', t.visible], ['hidden', t.hidden]], 'occlusion')}
           </div>
-        </details>
+        </section>
         <div class="stage">
           <span class="stage-label" id="stage-label" hidden></span>
           <div class="frame" id="frame"><canvas width="512" height="512" id="mri" role="img" aria-label="${t.figure}"></canvas></div>
@@ -341,7 +345,7 @@ function modelCards() {
     const matches = result && current?.label != null && result.predicted === current.label;
     const scoring = result ? `<div class="prediction"><strong>${t.classes[result.predicted]}</strong>${current.label == null ? '' :
       `<span class="outcome ${matches ? '' : 'diff'}">${matches ? t.correct : t.incorrect}</span>`}</div>${t.classes.map((label, k) =>
-        `<div class="score-row${result.predicted === k ? ' winning' : ' extra-score'}"><span>${label}</span><meter aria-label="${label} · ${t.raw}" min="0" max="1" value="${result.probabilities[k]}"></meter><span>${perc(result.probabilities[k])}</span></div>`).join('')}` :
+        `<div class="score-row${result.predicted === k ? ' winning' : ''}"><span>${label}</span><meter aria-label="${label} · ${t.raw}" min="0" max="1" value="${result.probabilities[k]}"></meter><span>${perc(result.probabilities[k])}</span></div>`).join('')}` :
       `<p class="prediction">${readyToAnalyze() ? t.empty : locating ? t.locating : id !== 'baseline' && !maskAvailable ? t.disabled : t.empty}</p>`;
     const delta = data?.change;
     const value = delta ? (delta.referenceDelta ?? delta.originalClassDelta) * 100 : null;
@@ -638,25 +642,28 @@ async function run() {
   const version = ++runVersion;
   const maskAvailable = hasMask(current);
   const include = maskAvailable ? modelIds : ['baseline'];
-  const target = masked ? 'hidden' : 'visible';
+  const targets = maskAvailable ? (masked ? ['hidden', 'visible'] : ['visible', 'hidden']) : ['visible'];
   notice = null;
   pending = true;
   refresh();
   try {
-    const results = await Promise.allSettled(include.map(async id => {
-      const result = await predict(current, id, target === 'hidden');
-      if (runVersion === version) {
-        const scores = { ...outcomes[id], [target]: result };
-        if (scores.visible && scores.hidden) {
-          scores.change = summarizeChange(scores.visible, scores.hidden, current.label);
+    let failed;
+    for (const target of targets) {
+      const results = await Promise.allSettled(include.map(async id => {
+        const result = await predict(current, id, target === 'hidden');
+        if (runVersion === version) {
+          const scores = { ...outcomes[id], [target]: result };
+          if (scores.visible && scores.hidden) {
+            scores.change = summarizeChange(scores.visible, scores.hidden, current.label);
+          }
+          outcomes[id] = scores;
+          refresh();
         }
-        outcomes[id] = scores;
-        refresh();
-      }
-    }));
-    if (runVersion !== version) return;
+      }));
+      if (runVersion !== version) return;
+      failed ??= results.find(result => result.status === 'rejected');
+    }
     if (!include.includes(heatModel)) heatModel = include[0];
-    const failed = results.find(result => result.status === 'rejected');
     notice = failed ? { error: textError(failed.reason) } : { ready: true };
   } finally {
     if (runVersion === version) { pending = false; refresh(); }
@@ -672,15 +679,6 @@ function bind() {
   };
   $('#outline').onchange = event => { showOutline = event.target.checked; drawViewer(); };
   $('#example').onchange = event => chooseExample(event.target.value);
-  $('#advanced').ontoggle = event => {
-    advanced = event.target.open;
-    $('.workspace', view).classList.toggle('with-tools', advanced);
-    if (!advanced && (masked || mode !== 'whole')) {
-      masked = false;
-      mode = 'whole';
-      run();
-    }
-  };
   $('#coordinates').onsubmit = event => {
     event.preventDefault();
     applyBounds(Array.from(event.currentTarget.querySelectorAll('input'), input => Number(input.value) / 100));
@@ -737,7 +735,6 @@ function clickLab(event) {
   else if (button.id === 'analyze-image') analyzeImage();
   else if (button.id === 'open-upload' || button.id === 'new-upload') $('#slice-file').click();
   else if (button.id === 'open-report-case') {
-    $('#advanced').open = true;
     chooseExample(reportCase);
     $('[data-occlusion="hidden"]').focus();
   }

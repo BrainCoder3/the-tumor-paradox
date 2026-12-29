@@ -50,6 +50,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .intro-copy { padding: clamp(26px, 4.6vw, 54px); }
 .lab-intro h1 { max-width: 17ch; margin: 0 0 14px; font: 500 clamp(2.55rem, 4.65vw, 4.2rem)/1.01 var(--editorial); letter-spacing: -.048em; }
 .lab-intro p { max-width: 51ch; margin: 0; color: #e3e9f4; font-size: clamp(.95rem, 1.45vw, 1.08rem); line-height: 1.55; }
+.intro-models { display: grid; gap: 7px; margin: 17px 0 0; font-size: .85rem; }
+.intro-models div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.intro-models dt { font-weight: 750; }
+.intro-models dd { margin: 0; color: #d5e3f9; }
 .intro-copy small { display: block; margin-top: 22px; color: #bdcff0; font-size: .72rem; font-weight: 650; letter-spacing: .025em; }
 .intro-scan { position: relative; display: grid; place-items: center; align-self: stretch; min-height: 264px; margin: 0; overflow: hidden; border-left: 1px solid #ffffff20; background: #111d30; }
 .intro-scan img { position: absolute; top: 50%; left: 50%; width: min(100%, 360px); height: auto; transform: translate(-50%, -53%); mix-blend-mode: screen; opacity: .87; }
@@ -115,9 +119,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .reference { color: var(--blue); border-radius: 5px; background: var(--pale); padding: 5px 8px; font: 700 .73rem/1.4 var(--font); text-align: right; }
 .viewer-tools { padding: 9px 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .viewer-tools .segments { flex: 1 0 max-content; }
-#advanced summary { cursor: pointer; padding: 10px 18px; color: var(--blue); font-weight: 650; font-size: .84rem; }
-#advanced summary:hover { background: var(--pale); }
-#advanced[open] summary { border-bottom: 1px solid var(--line); }
+.viewer-analysis h3 { margin: 0; padding: 10px 18px 0; color: var(--blue); font-size: .84rem; font-weight: 750; }
 .annotation-toggle { white-space: nowrap; font-size: .76rem; font-weight: 600; }
 .annotation-toggle input { vertical-align: middle; accent-color: var(--blue); }
 .stage { position: relative; background: #10151e; color: #d4dae4; width: 100%; min-height: 240px; display: grid; align-items: center; justify-items: center; overflow: hidden; }
@@ -152,8 +154,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .outcome { display: inline-block; padding: 4px 7px; border: 1px solid transparent; border-radius: 5px; background: var(--pale); color: var(--navy); font: 700 .7rem/1.2 var(--font); }
 .outcome.diff { border-color: #9db3d3; background: var(--paper); color: var(--blue); }
 .score-row { display: grid; grid-template-columns: minmax(88px, 1fr) minmax(44px, 1.12fr) 62px; gap: 10px; align-items: center; font-size: .76rem; margin-top: 5px; }
-.workspace:not(.with-tools) .extra-score, .workspace:not(.with-tools) .model-actions, .workspace:not(.with-tools) .model-comparison, .workspace:not(.with-tools) .winning span:first-child { display: none; }
-.workspace:not(.with-tools) .winning { grid-template-columns: minmax(0, 1fr) 62px; }
 .score-row span:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .winning span:last-child { color: var(--navy); }
 .score-row meter { appearance: none; display: block; width: 100%; height: 6px; border: 0; border-radius: 4px; background: var(--pale); }
@@ -216,6 +216,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
   .intro-copy { padding: 23px 20px 20px; }
   .lab-intro h1 { max-width: 18ch; margin-bottom: 10px; font-size: clamp(2rem, 8.2vw, 3rem); }
   .lab-intro p { font-size: .88rem; }
+  .intro-models { margin-top: 13px; }
   .intro-copy small { margin-top: 13px; }
   .intro-scan { display: none; }
   .input-bar { grid-template-columns: minmax(0, 1fr); margin-block: 12px 16px; }

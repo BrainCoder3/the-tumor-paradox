@@ -2,7 +2,7 @@
 
 [Open the public lab](https://tumor-paradox-lab.vercel.app/) · [Read the report](../extensions/report/Tumor_Paradox.pdf)
 
-The lab runs the three fitted classifiers described in Appendix F. Choose one of nine annotated examples from the Cheng release to see all three predictions. Open **Analysis tools** for the full class scores, Grad-CAM or masking. To repeat Table F.2, [open Case 06](https://tumor-paradox-lab.vercel.app/?experiment=case-06) and switch from **Original** to **Masked**. The crop CNN's glioma score rises from 40.53% to 92.84%, and the predicted class changes. The scores compare the same class in both conditions. The Results tab displays Table F.1's patient-level metrics for 35 patients and 420 slices.
+The lab runs the three fitted classifiers described in Appendix F. Choose one of nine annotated examples from the Cheng release to see the predictions, all class scores and the paired masking scores. **Analysis tools** is visible next to the image. To repeat Table F.2, [open Case 06](https://tumor-paradox-lab.vercel.app/?experiment=case-06). The crop CNN's glioma score rises from 40.53% to 92.84%. Select **Masked** to see how the predicted class changes on the masked input. The scores compare the same class in both conditions. The Results tab displays Table F.1's patient-level metrics for 35 patients and 420 slices.
 
 ## Images you import
 

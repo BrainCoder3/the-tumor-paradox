@@ -61,8 +61,8 @@ try {
   const response = await page.goto(origin, { waitUntil: 'domcontentloaded' });
   assert.equal(response.status(), 200);
   assert.match(response.headers()['content-security-policy'], /img-src 'self' blob:/);
-  assert.equal(await page.locator('h1').innerText(), 'Compare three models on one MRI');
-  assert.match(await page.locator('.intro-copy p').innerText(), /Analyze MRI to start/);
+  assert.equal(await page.locator('h1').innerText(), 'Understanding MRI predictions');
+  assert.equal(await page.locator('.intro-models dt').count(), 3);
   const examples = page.locator('#example');
   const predictions = model => page.locator(`[data-model="${model}"] meter`);
   const winningScore = model => page.locator(`[data-model="${model}"] .winning meter`);
@@ -72,7 +72,16 @@ try {
       assert.equal(await predictions(model).count(), 3);
     }
   };
+  const allComparisons = async () => {
+    for (const model of ['baseline', 'crop', 'finetuned']) {
+      await page.locator(`[data-model="${model}"] .model-comparison`).waitFor({ timeout: 45000 });
+    }
+  };
   await allPredictions();
+  await allComparisons();
+  const comparison = page.locator('[data-model="crop"] .model-comparison');
+  assert.match(await comparison.innerText(), /Original 40\.53% → Masked 92\.84%/);
+  assert.equal(await page.locator('[data-occlusion="visible"]').getAttribute('aria-pressed'), 'true');
   assert.match(await page.locator('#interpretation-state').innerText(), /favor different classes/);
   assert.match(await page.locator('#interpretation-example').innerText(), /Glioma.*97\.53%/);
   assert.match(await page.locator('#interpretation-reference').innerText(), /Glioma.*reference/);
@@ -93,10 +102,8 @@ try {
   assert.match(await page.locator('#viewer-title').innerText(), /Case 05/);
   await examples.selectOption('case-06');
   await allPredictions();
-  const advanced = page.locator('#advanced');
-  assert.equal(await advanced.evaluate(element => element.open), false);
+  assert.equal(await page.locator('[data-view="crop"]').isVisible(), true);
   await page.locator('#open-report-case').click();
-  assert.equal(await advanced.evaluate(element => element.open), true);
   assert.match(await page.locator('[data-model="crop"] .prediction').innerText(), /Meningioma/);
   await page.locator('[data-occlusion="hidden"]').click();
   await allPredictions();
@@ -142,6 +149,7 @@ try {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await analyzeButton.click();
   await allPredictions();
+  await allComparisons();
   assert.equal(await analyzeButton.isVisible(), false);
   const inputType = page.locator('[data-model="crop"] .model-top small');
   assert.match(await inputType.innerText(), /Automatic crop|Central crop/);
@@ -164,7 +172,6 @@ try {
   await page.locator('#remove-region').click();
   await allPredictions();
   assert.match(await inputType.innerText(), /Automatic crop|Central crop/);
-  if (!await advanced.evaluate(element => element.open)) await advanced.locator('summary').click();
   assert.equal(await page.locator('[data-occlusion="hidden"]').isEnabled(), true);
   await page.locator('[data-occlusion="hidden"]').click();
   await allPredictions();
@@ -184,8 +191,9 @@ try {
   await page.locator('#language').click();
   await allPredictions();
   assert.equal(await page.locator('html').getAttribute('lang'), 'fr');
-  assert.equal(await page.locator('h1').innerText(), 'Comparer trois modèles sur une IRM');
-  assert.match(await page.locator('.intro-copy p').innerText(), /cliquez sur Analyser l’IRM/);
+  assert.equal(await page.locator('h1').innerText(), 'Comprendre les prédictions sur une IRM');
+  assert.equal(await page.locator('.intro-copy small').innerText(), 'Hors diagnostic');
+  assert.equal(await page.locator('[data-view="crop"]').isVisible(), true);
   assert.equal(await page.locator('#interpretation-title').innerText(), 'Comment lire ces résultats');
   assert.match(await page.locator('#interpretation-example').innerText(), /Gliome.*97,53\s%/);
   await page.locator('#jump-predictions').click();
@@ -203,7 +211,7 @@ try {
   const hiddenFixture = await context.request.get(origin + '/engine/reference.json');
   assert.equal(hiddenFixture.status(), 404);
   await page.goto(origin + '/?experiment=case-06');
-  assert.equal(await advanced.evaluate(element => element.open), true);
+  assert.equal(await page.locator('[data-view="crop"]').isVisible(), true);
   assert.equal(await examples.inputValue(), 'case-06');
   await allPredictions();
   await page.route('**/localizer.bin', route => route.abort());

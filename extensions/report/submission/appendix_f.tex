@@ -45,7 +45,7 @@ The cropped ImageNet model in D.1 made one error. We asked whether training its 
 
 \clearpage
 \section{A glioma slice that changes the answer}
-\OpenCaseSix\quad The three models run automatically on this glioma slice. In \textbf{Analysis tools}, switch from \textbf{Original} to \textbf{Masked}. Each model then shows both scores for the same reference class. Which class would you expect to lose the most support if you hid the tumor?
+\OpenCaseSix\quad The three models run on the original and masked versions of this glioma slice. Each card compares both scores for the same reference class. Select \textbf{Masked} in \textbf{Analysis tools} to see the predictions on the masked image. Which class would you expect to lose the most support if you hid the tumor?
 
 \begin{center}
 \includegraphics[width=\linewidth]{assets/slice-experiment.png}
@@ -80,7 +80,7 @@ MobileNet & 99.99\% & 99.61\% & Glioma / glioma & $-0.38$\\\bottomrule
 
 \textbf{How to read the percentages.} Each model assigns three softmax scores that add to 100\% before rounding and predicts the class with the largest value. These are scores for one slice. In Case~06, the crop CNN's glioma score rises by 52.31 percentage points, from 40.53\% to 92.84\% after masking. Table~F.1 instead measures performance across patients with known labels.
 
-\textbf{Choose an example.} Browse the nine annotated MRI thumbnails by reference class or select a case from the list. Each example runs the baseline CNN, the crop CNN and the progressively fine-tuned MobileNetV3-Small. Open \textbf{Analysis tools} to inspect the input, mask the region or view Grad-CAM. The \textbf{Results} tab shows the patient metrics and confusion matrices for Table~F.1.
+\textbf{Choose an example.} Browse the nine annotated MRI thumbnails by reference class or select a case from the list. Each example runs the three models on both inputs and displays the paired scores. Use \textbf{Analysis tools} to inspect the input, switch views or examine Grad-CAM. The \textbf{Results} tab shows the patient metrics and confusion matrices for Table~F.1.
 
 \textbf{Import an image.} Use a de-identified grayscale PNG or JPEG, with each side between 128 and 4,096 pixels and a maximum file size of 12~MiB. Check the preview, then select \textbf{Analyze MRI} to run the crop estimator and the three classifiers. The baseline sees the whole slice and the two crop models see the proposed region. The interface shows the proposal and allows manual adjustment. Images stay in the browser.
 
